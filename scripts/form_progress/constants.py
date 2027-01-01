@@ -581,6 +581,8 @@ COMMON: tuple[str, ...] = (COMMON_DIVISOR, COMMON_MULTIPLE)
 FAILS: str = "fails"
 NEVER: str = "never"
 ZERO_AND_LIMITS: str = "on zero and the type's limits"
+SMALLEST_OVER_MINUS_ONE: str = "on the smallest number over -1"
+WHOLE_BITS: tuple[int, ...] = (8, 16, 32, 64, 128)
 FEWEST_LIMITED_BITS: int = 64
 CAST_WHOLE: str = "cast to a whole number"
 CAST_DECIMAL: str = "cast to a decimal"
@@ -709,7 +711,7 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     DIVIDE: (ROUNDING, ON_ZERO),
     ROUND_QUOTIENT: (DIGITS, ROUNDING),
     WHOLE_DIVIDE: (ON_ZERO,),
-    REMAINDER: (REST_SIGN, ON_ZERO),
+    REMAINDER: (REST_SIGN, ON_ZERO, FAILS),
     ADD: (STEPS,),
     SUBTRACT: (STEPS,),
     MULTIPLY: (STEPS,),
@@ -800,6 +802,11 @@ OWN_WIDTH: str = "the source's own width"
 MISSED_FAILURES: tuple[str, ...] = (MISSED_ZERO, MISSED_ROOT, MISSED_LARGE)
 WRAPPED: str = "ClickHouse answer that wrapped round"
 COMMON_FAILS: str = "ClickHouse gcd or lcm that fails"
+REMAINDER_FAILS: str = "ClickHouse remainder that fails"
+FAILURE_NAMES: dict[str, str] = {
+    ZERO_AND_LIMITS: COMMON_FAILS,
+    SMALLEST_OVER_MINUS_ONE: REMAINDER_FAILS,
+}
 CAST_NULL: str = "ClickHouse cast that fails on NULL"
 WRAPPED_PMOD: str = "Databricks pmod that wrapped round"
 WRAPPED_ROUNDING: str = "rounding past 38 digits that wrapped round"

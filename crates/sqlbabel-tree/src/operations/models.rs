@@ -202,6 +202,8 @@ pub enum Operation {
         sign: RemainderSign,
         /// What dividing by zero does.
         on_zero: OnZero,
+        /// Which numbers fail although they have an answer.
+        fails: RemainderFails,
     },
     /// A whole number as an exact decimal, which is how it is used beside one. The type may have fewer digits than the largest values, which may then fail or be exact.
     WholeToDecimal {
@@ -412,6 +414,15 @@ pub enum CommonFails {
     Never,
     /// ClickHouse's: 0 on either side, the smallest number of a signed type beside -1 of another, and, where the answer's type is signed and has 64 bits or more, the smallest or largest number of that type on either side.
     ZeroAndLimits,
+}
+
+/// Which numbers `Remainder` fails on although they have an answer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum RemainderFails {
+    /// None.
+    Never,
+    /// ClickHouse's between two signed columns: the smallest number of the dividend's own type over -1, which leaves 0. Neither side is NULL there.
+    SmallestOverMinusOne,
 }
 
 /// Which of two values `Extreme` gives.

@@ -3,8 +3,8 @@
 use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::main::sql::safe_divide::safe_divide;
 use sqlbabel_tree::operations::models::{
-    DivideResult, FloatOnZero, OnZero, Operation, PastFloat, PastRounding, PastType, Rounding,
-    Steps,
+    DivideResult, FloatOnZero, OnZero, Operation, PastFloat, PastRounding, PastType,
+    RemainderFails, Rounding, Steps,
 };
 use sqlbabel_tree::writing::models::Piece;
 
@@ -136,6 +136,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             result,
             sign,
             on_zero: OnZero::Error,
+            fails: RemainderFails::Never,
         } => remainder(dividend, divisor, result, sign),
         Operation::ExactDivide {
             on_zero: OnZero::Null | OnZero::Zero | OnZero::ZeroEvenIfDivisorNull,

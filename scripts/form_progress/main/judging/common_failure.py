@@ -1,4 +1,4 @@
-"""Where ClickHouse's gcd and lcm fail although there is an answer."""
+"""Where ClickHouse's gcd, lcm and remainder fail although there is an answer."""
 
 from __future__ import annotations
 
@@ -9,9 +9,10 @@ from scripts.form_progress._helpers.steps import kind_of, steps_of
 from scripts.form_progress.constants import (
     DIVIDE_BY_ZERO,
     FAILS,
+    FAILURE_NAMES,
     FEWEST_LIMITED_BITS,
     OUT_OF_RANGE,
-    ZERO_AND_LIMITS,
+    SMALLEST_OVER_MINUS_ONE,
 )
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Row, Values
@@ -19,11 +20,14 @@ from scripts.form_requirements._helpers.wholes import whole_limits
 from scripts.form_requirements.models import WholeType
 
 
-def common_failure(*, requirement: Requirement, row: Row) -> str | None:
-    """The error of the first one that fails there, by the rule measured on every pair of types."""
+def common_failure(
+    *, requirement: Requirement, row: Row, named: list[str] | None = None
+) -> str | None:
+    """The error of the first one that fails there, by the measured rule, if its name is `named`."""
     values: Values = values_of(requirement=requirement, row=row)
     for step in reversed(steps_of(requirement.asks)):
-        if step.settings.get(FAILS) != ZERO_AND_LIMITS:
+        name: str | None = FAILURE_NAMES.get(step.settings.get(FAILS, ""))
+        if name is None or (named is not None and name not in named):
             continue
         numbers: list[Fraction | None] = [
             worked_out(operand=one, values=values, requirement=requirement, wraps=True).number
@@ -38,7 +42,8 @@ def common_failure(*, requirement: Requirement, row: Row) -> str | None:
 def _failure(*, step: Step, numbers: list[Fraction | None], requirement: Requirement) -> str | None:
     if None in numbers:
         return None
-    if 0 in numbers:
+    is_remainder: bool = step.settings[FAILS] == SMALLEST_OVER_MINUS_ONE
+    if 0 in numbers and not is_remainder:
         return DIVIDE_BY_ZERO
     kinds: list[WholeType] = [
         kind
@@ -48,6 +53,8 @@ def _failure(*, step: Step, numbers: list[Fraction | None], requirement: Require
     smallest: list[bool] = [
         number == whole_limits(kind)[0] for kind, number in zip(kinds, numbers, strict=True)
     ]
+    if is_remainder:
+        return OUT_OF_RANGE if smallest[0] and numbers[1] == -1 else None
     if all(kind.signed for kind in kinds) and (
         (smallest[0] and numbers[1] == -1) or (smallest[1] and numbers[0] == -1)
     ):

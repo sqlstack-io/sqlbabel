@@ -11,8 +11,8 @@ use sqlbabel_tree::operations::main::exact::rounds_past::rounds_past;
 use sqlbabel_tree::operations::models::{
     BelowZero, CastNull, CommonFails, CommonOf, DecimalType, DivideResult, ExtremeOf, FloatOnZero,
     FloatSource, LengthOf, NanBeside, Nulls, NumberType, OnZero, Operation, Operator, PastFloat,
-    PastRounding, PastType, Pick, PowerRules, RemainderSign, Rounding, SeededFunction, Steps,
-    WholeType,
+    PastRounding, PastType, Pick, PowerRules, RemainderFails, RemainderSign, Rounding,
+    SeededFunction, Steps, WholeType,
 };
 use sqlbabel_tree::tree::main::can_overflow::can_overflow;
 use sqlbabel_tree::tree::main::is_nonzero_number::is_nonzero_number;
@@ -49,9 +49,9 @@ use crate::writers::constants::{
     CAST_NULL, COMMON_FAILS, FEWEST_DECIMALS, FLOAT_LIMITS, LARGEST_WHOLE, LENGTH_DIGITS,
     MATHS_DIGITS, MAX_PRECISION, MISSED_LARGE, MISSED_ROOT, MISSED_ZERO, MOST_DECIMALS,
     MOST_DIGITS, NULL_OVER_ZERO, NULL_PAST_LIMITS, NULL_SKIPPED, NULL_WHEN_LARGE, OVER_NULL,
-    POWER_DIGITS, POWER_INSIDE, QUOTIENT_DECIMALS, REGROUPED, ROOT_PAST_LIMITS, ROUNDED_DOWN,
-    ROUNDED_TWICE, TOO_LARGE, TOO_LARGE_ELSEWHERE, UNNOTICED_INSIDE, WRAPPED, WRAPPED_INSIDE,
-    WRAPPED_PMOD, WRAPPED_ROUNDING,
+    POWER_DIGITS, POWER_INSIDE, QUOTIENT_DECIMALS, REGROUPED, REMAINDER_FAILS,
+    REMAINDER_FAILS_INSIDE, ROOT_PAST_LIMITS, ROUNDED_DOWN, ROUNDED_TWICE, TOO_LARGE,
+    TOO_LARGE_ELSEWHERE, UNNOTICED_INSIDE, WRAPPED, WRAPPED_INSIDE, WRAPPED_PMOD, WRAPPED_ROUNDING,
 };
 use crate::writers::models::{Differences, KnownDifference, Target};
 
@@ -202,13 +202,7 @@ fn settle_inside(
     }
     let failing = fails_when_large(source, &operands, target);
     let answering = answers_every_number(source, &operands, target);
-    let first = match (failing, answering) {
-        (Some(_), _) => (can_be_too_large(source) && !operands.iter().all(is_far_inside))
-            .then_some(NULL_WHEN_LARGE),
-        (_, Some(_)) => Some(COMMON_FAILS),
-        _ => None,
-    };
-    if let Some(difference) = first {
+    if let Some(difference) = replaced_failure(source, &operands, [failing, answering], inside)? {
         used = with_difference(used, difference, source, target)?;
     }
     let source = failing.or(answering).unwrap_or(source);
@@ -671,26 +665,49 @@ fn fails_when_large(operation: Operation, operands: &[Node], target: Target) -> 
         .then_some(other)
 }
 
-/// The same greatest divisor or lowest multiple without ClickHouse's failures on numbers that have an answer, when `target` does not fail on them itself.
+/// The difference `source` makes when another step stands in for it: one that fails for an answer too large (`failing`), or one without ClickHouse's own failures (`answering`). Nothing is calculated with a remainder that may fail, because the checker does not predict the answer around one.
+fn replaced_failure(
+    source: Operation,
+    operands: &[Node],
+    [failing, answering]: [Option<Operation>; 2],
+    inside: bool,
+) -> Result<Option<KnownDifference>, Refusal> {
+    if failing.is_some() {
+        let can_differ = can_be_too_large(source) && !operands.iter().all(is_far_inside);
+        return Ok(can_differ.then_some(NULL_WHEN_LARGE));
+    }
+    match answering {
+        Some(Operation::Remainder { .. }) if inside => Err(Refusal::NoRecipe {
+            operation: REMAINDER_FAILS_INSIDE,
+        }),
+        Some(Operation::Remainder { .. }) => Ok(Some(REMAINDER_FAILS)),
+        Some(_) => Ok(Some(COMMON_FAILS)),
+        None => Ok(None),
+    }
+}
+
+/// The same greatest divisor, lowest multiple or remainder without ClickHouse's failures on numbers that have an answer, when `target` does not fail on them itself.
 fn answers_every_number(
     operation: Operation,
     operands: &[Node],
     target: Target,
 ) -> Option<Operation> {
     let mut other = operation;
-    let Operation::Common { fails, .. } = &mut other else {
-        return None;
+    let fails_somewhere = match &mut other {
+        Operation::Common { fails, .. } => {
+            std::mem::replace(fails, CommonFails::Never) != CommonFails::Never
+        }
+        Operation::Remainder { fails, .. } => {
+            std::mem::replace(fails, RemainderFails::Never) != RemainderFails::Never
+        }
+        _ => return None,
     };
     let typed = on_constant_types(
         on_written_types(operation, operands),
         operands,
         target.warehouse,
     );
-    if *fails == CommonFails::Never || (target.recipe)(typed).is_some() {
-        return None;
-    }
-    *fails = CommonFails::Never;
-    Some(other)
+    (fails_somewhere && (target.recipe)(typed).is_none()).then_some(other)
 }
 
 /// The same cast that keeps NULL, when `operation` fails on it and `target` has no such cast.
@@ -877,12 +894,14 @@ fn unwrapped(
             result,
             sign: RemainderSign::NegativeWhenBothAreOrWraps,
             on_zero,
+            fails,
         } => Operation::Remainder {
             dividend,
             divisor,
             result,
             sign: RemainderSign::NegativeWhenBothAre,
             on_zero,
+            fails,
         },
         _ => return None,
     };

@@ -2,9 +2,10 @@
 
 use sqlbabel_tree::operations::main::exact::exact_decimal::exact_decimal;
 use sqlbabel_tree::operations::main::exact::exact_quotient::exact_quotient;
+use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::main::sql::signed_remainder::signed_remainder;
 use sqlbabel_tree::operations::models::{
-    DecimalType, NumberType, OnZero, Operation, RemainderSign,
+    DecimalType, NumberType, OnZero, Operation, RemainderFails, RemainderSign, WholeType,
 };
 use sqlbabel_tree::writing::models::Piece;
 
@@ -12,6 +13,8 @@ use crate::recipes::_helpers::numbers::whole::accurate_cast;
 
 /// The most digits a ClickHouse decimal holds.
 const MAX_PRECISION: u8 = 76;
+/// ClickHouse's own answers grow no further than this many bits.
+const LARGEST_GROWN: u16 = 64;
 /// The bits both whole numbers are widened to.
 const WIDEST: u16 = 256;
 
@@ -30,7 +33,16 @@ pub(crate) fn cut(operation: Operation) -> Option<Vec<Piece>> {
             result,
             sign,
             on_zero,
+            fails: RemainderFails::Never,
         } => remainder([dividend, divisor], result, sign, on_zero),
+        Operation::Remainder {
+            dividend: NumberType::Whole(dividend),
+            divisor: NumberType::Whole(divisor),
+            result: NumberType::Whole(result),
+            sign: RemainderSign::Dividend,
+            on_zero,
+            fails: RemainderFails::SmallestOverMinusOne,
+        } => own_remainder([dividend, divisor], result, on_zero),
         _ => None,
     }
 }
@@ -49,6 +61,29 @@ fn whole_divide(
     pieces.push(Piece::Sql(")"));
     let every = exact_quotient(exact_decimal(dividend)?, exact_decimal(divisor)?)?;
     in_type(pieces, result, Some(every.precision))
+}
+
+/// ClickHouse's own `%` of two signed numbers, which fails on the smallest one over -1. `None` unless it answers in `result`.
+fn own_remainder(
+    [dividend, divisor]: [WholeType; 2],
+    result: WholeType,
+    on_zero: OnZero,
+) -> Option<Vec<Piece>> {
+    let own = WholeType {
+        bits: if divisor.bits < LARGEST_GROWN {
+            divisor.bits.saturating_mul(2)
+        } else {
+            divisor.bits
+        },
+        signed: true,
+    };
+    (dividend.signed && divisor.signed && own == result).then(|| {
+        filled(if on_zero == OnZero::Error {
+            "# % CASE WHEN # IS NULL THEN NULL ELSE @ END"
+        } else {
+            "# % @"
+        })
+    })
 }
 
 /// `%` on two sides of one type, where it has the dividend's sign.

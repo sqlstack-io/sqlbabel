@@ -51,6 +51,13 @@ pub const COMMON_FAILS: KnownDifference = KnownDifference {
     largest_gap: "none: no number changes, but an error can become the right number",
 };
 
+/// ClickHouse's `%` of two signed columns fails on a remainder of 0.
+pub const REMAINDER_FAILS: KnownDifference = KnownDifference {
+    name: "ClickHouse remainder that fails",
+    reason: "ClickHouse's `%` of two signed columns fails on the smallest number of the first column's type when the second is -1, such as -9223372036854775808 in an Int64. Nothing is left there, so the SQL here gives 0.",
+    largest_gap: "none: no number changes, but an error can become the right number, 0",
+};
+
 /// Databricks's `pmod` adds two negative whole numbers without checking the sum.
 pub const WRAPPED_PMOD: KnownDifference = KnownDifference {
     name: "Databricks pmod that wrapped round",
@@ -145,6 +152,8 @@ pub const LENGTH_DIGITS: KnownDifference = KnownDifference {
 /// What is refused where a calculation uses a power or a maths function, whose last digits it could make larger.
 pub(crate) const POWER_INSIDE: &str = "calculating with a power or a maths function";
 /// What is refused where a calculation uses a rounding whose wrong number `WRAPPED_ROUNDING` replaces, since that difference only explains the rounding's own answer.
+pub(crate) const REMAINDER_FAILS_INSIDE: &str =
+    "calculating with a ClickHouse remainder that may fail";
 pub(crate) const WRAPPED_INSIDE: &str = "calculating with a rounding that may wrap round";
 /// What is refused where a calculation would turn that 0 into another number, which `MISSED_ZERO` does not cover.
 pub(crate) const UNNOTICED_INSIDE: &str =

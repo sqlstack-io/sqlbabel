@@ -2,7 +2,7 @@
 
 use sqlbabel_syntax::Expression;
 use sqlbabel_tree::operations::models::{
-    DecimalType, NumberType, OnZero, Operation, RemainderSign, WholeType,
+    DecimalType, NumberType, OnZero, Operation, RemainderFails, RemainderSign, WholeType,
 };
 use sqlbabel_tree::tree::main::can_fail_unnoticed::can_fail_unnoticed;
 use sqlbabel_tree::tree::models::{Node, Unread, Value};
@@ -82,11 +82,22 @@ pub(crate) fn whole_divide(
     if let Some((left_type, right_type)) = whole_sides(left_kind, right_kind) {
         let is_minus_one = matches!(right, Node::Value(Value::Integer(-1)));
         let is_written = matches!(right, Node::Value(_));
+        let fails = if left_type.signed && right_type.signed && !is_written {
+            RemainderFails::SmallestOverMinusOne
+        } else {
+            RemainderFails::Never
+        };
         let result = match asked {
             Asked::WholeDivide => quotient(left_type, right_type),
-            Asked::Remainder(RemainderSign::Dividend) => {
-                rest(left_type, right_type, is_written && !is_minus_one)
+            Asked::Remainder(RemainderSign::Dividend)
+                if is_minus_one
+                    || (left_type.signed
+                        && right_type.signed
+                        && matches!(left, Node::Value(_))) =>
+            {
+                None
             }
+            Asked::Remainder(RemainderSign::Dividend) => rest(left_type, right_type),
             Asked::Remainder(_) => (!left_type.signed || !right_type.signed).then_some(WholeType {
                 bits: right_type.bits,
                 signed: false,
@@ -97,6 +108,7 @@ pub(crate) fn whole_divide(
             asked,
             [left_type, right_type, result].map(NumberType::Whole),
             on_zero,
+            fails,
         );
         return Ok((node(operation, left, right)?, Kind::Whole(result)));
     }
@@ -138,6 +150,7 @@ pub(crate) fn whole_divide(
             result,
         ],
         on_zero,
+        RemainderFails::Never,
     );
     Ok((node(operation, left, right)?, kind))
 }
@@ -149,13 +162,13 @@ fn quotient(dividend: WholeType, divisor: WholeType) -> Option<WholeType> {
     is_exact.then_some(dividend)
 }
 
-/// The type of `%`: the divisor's size, or the next one up when the dividend is signed. Between two signed columns it can fail on the smallest number over -1, whose remainder is 0, so there only a divisor `written` in the query is read. A signed dividend of more than 64 bits wraps round beside a large unsigned divisor.
-fn rest(dividend: WholeType, divisor: WholeType, written: bool) -> Option<WholeType> {
+/// The type of `%`: the divisor's size, or the next one up when the dividend is signed. A signed dividend of more than 64 bits wraps round beside a large unsigned divisor.
+fn rest(dividend: WholeType, divisor: WholeType) -> Option<WholeType> {
     let wraps = dividend.signed
         && !divisor.signed
         && dividend.bits > divisor.bits
         && divisor.bits >= LARGEST_EXACT;
-    if wraps || (dividend.signed && divisor.signed && !written) {
+    if wraps {
         return None;
     }
     Some(WholeType {
@@ -181,6 +194,7 @@ fn operation(
     asked: Asked,
     [dividend, divisor, result]: [NumberType; 3],
     on_zero: OnZero,
+    fails: RemainderFails,
 ) -> Operation {
     match asked {
         Asked::WholeDivide => Operation::WholeDivide {
@@ -195,6 +209,7 @@ fn operation(
             result,
             sign,
             on_zero,
+            fails,
         },
     }
 }

@@ -12,6 +12,7 @@ from scripts.form_progress.constants import (
     CAST_OF_NULL,
     CASTS,
     FAILS,
+    FAILURE_NAMES,
     NULL_PAST,
     NULL_STEPS,
     OUT_OF_RANGE,
@@ -21,7 +22,6 @@ from scripts.form_progress.constants import (
     SEEDED_FUNCTION,
     STEPS,
     WHOLE_DIGITS,
-    ZERO_AND_LIMITS,
 )
 from scripts.form_progress.main.casts.cast_of_null import is_cast_of_null
 from scripts.form_progress.main.casts.cast_past import is_cast_past
@@ -112,7 +112,7 @@ def _is_explained(*, requirement: Requirement, row: Row, error: str) -> bool:
     if (
         not is_safe
         and not is_cast
-        and not any(step.settings.get(FAILS) == ZERO_AND_LIMITS for step in steps)
+        and not any(step.settings.get(FAILS) in FAILURE_NAMES for step in steps)
     ):
         return True
     values: Values = values_of(requirement=requirement, row=row)

@@ -4,7 +4,8 @@ use sqlbabel_tree::operations::models::{
     DivideResult, ExtremeOf, FloatIs, FloatOnZero, FloatRemainderRule, FloatSource, FloatWidth,
     Hides, LengthOf, Letters, ListNulls, MathsFunction, MathsRules, Nulls, NumberType, OnZero,
     OnePower, Operation, Operator, PastFloat, PastRounding, PastType, Pick, PowerLimit, PowerRules,
-    RemainderSign, Replaces, Rounding, SeededFunction, Steps, ToFloatRule, WholeType, WorkedOut,
+    RemainderFails, RemainderSign, Replaces, Rounding, SeededFunction, Steps, ToFloatRule,
+    WholeType, WorkedOut,
 };
 use sqlbabel_tree::tree::models::{Column, DecimalConstant, Node, Value};
 
@@ -276,6 +277,25 @@ pub(crate) fn clickhouse_common(of: CommonOf, past: PastType) -> Node {
             fails: CommonFails::ZeroAndLimits,
         },
         operands: vec![plain_column("a"), plain_column("b")],
+    }
+}
+
+/// ClickHouse's `%` of two 64-bit columns.
+pub(crate) fn clickhouse_remainder() -> Node {
+    let int = NumberType::Whole(WholeType {
+        bits: 64,
+        signed: true,
+    });
+    Node::Operation {
+        operation: Operation::Remainder {
+            dividend: int,
+            divisor: int,
+            result: int,
+            sign: RemainderSign::Dividend,
+            on_zero: OnZero::Null,
+            fails: RemainderFails::SmallestOverMinusOne,
+        },
+        operands: ["a", "b"].map(plain_column).to_vec(),
     }
 }
 
@@ -702,6 +722,7 @@ pub(crate) fn missed_large(dividend: Node, divisor: Node) -> Node {
                 result: whole,
                 sign: RemainderSign::Dividend,
                 on_zero: OnZero::Null,
+                fails: RemainderFails::Never,
             },
             operands: vec![dividend, divisor],
         }],
@@ -732,6 +753,7 @@ pub(crate) fn wrapping_pmod() -> Node {
             result: int,
             sign: RemainderSign::NegativeWhenBothAreOrWraps,
             on_zero: OnZero::Error,
+            fails: RemainderFails::Never,
         },
         operands: ["a", "b"].map(plain_column).to_vec(),
     }

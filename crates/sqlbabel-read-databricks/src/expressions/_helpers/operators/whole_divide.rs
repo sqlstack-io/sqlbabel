@@ -2,7 +2,7 @@
 
 use sqlbabel_syntax::Expression;
 use sqlbabel_tree::operations::models::{
-    DecimalType, NumberType, OnZero, Operation, RemainderSign, WholeType,
+    DecimalType, NumberType, OnZero, Operation, RemainderFails, RemainderSign, WholeType,
 };
 use sqlbabel_tree::tree::models::{Node, Unread, Value};
 
@@ -127,6 +127,7 @@ pub(crate) fn whole_divide(
             result,
             sign,
             on_zero,
+            fails: RemainderFails::Never,
         },
     };
     let kind = match result {

@@ -66,6 +66,9 @@ as:
   are, or wraps"` is Databricks's `pmod` between INT or BIGINT: it adds the divisor to every negative remainder, and
   between two negative numbers that sum can wrap round to a wrong one without an error. Other warehouses must then
   give the right number, which is the known difference "Databricks pmod that wrapped round".
+- `fails` of a `remainder`: `"on the smallest number over -1"` is ClickHouse's between two signed columns. The smallest number of the
+  first column's own type over -1 fails with "out of range", although 0 is left. Other warehouses must give 0 there, which is the known
+  difference "ClickHouse remainder that fails". Any other failure is wrong, and calculating with such a remainder is refused.
 - `rounding` and `on_zero`: how a divide ends. `"NULL, also when too large"` is Databricks's `try_divide`
   and BigQuery's `SAFE_DIVIDE`: an answer that does not fit its type once rounded is NULL there as well. Elsewhere such a
   divide fails, or gives the right number where a larger type holds it, which is the known difference "NULL for an answer too

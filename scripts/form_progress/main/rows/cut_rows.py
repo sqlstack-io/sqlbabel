@@ -3,14 +3,23 @@
 from __future__ import annotations
 
 from decimal import Decimal
+from itertools import product
 
 from scripts.form_progress._helpers.operation_rows import cut_pairs
 from scripts.form_progress._helpers.steps import column_of
-from scripts.form_progress.constants import FLOAT_REMAINDER, MAX_PRECISION, WHOLE_DIVIDE
+from scripts.form_progress.constants import (
+    FAILS,
+    FLOAT_REMAINDER,
+    MAX_PRECISION,
+    SMALLEST_OVER_MINUS_ONE,
+    WHOLE_BITS,
+    WHOLE_DIVIDE,
+)
 from scripts.form_progress.main.rows.remainder_rows import remainder_rows
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Row
-from scripts.form_requirements.models import DecimalType
+from scripts.form_requirements._helpers.wholes import holds, whole_limits
+from scripts.form_requirements.models import DecimalType, WholeType
 from scripts.form_requirements.types import NumberType
 
 
@@ -28,7 +37,11 @@ def cut_rows(*, requirement: Requirement, step: Step) -> list[Row]:
         if divisor
         else DecimalType(MAX_PRECISION, max(0, -int(Decimal(str(right)).as_tuple().exponent)))
     )
-    rows: list[Row] = []
+    rows: list[Row] = (
+        _smallest_rows(requirement.columns[dividend])
+        if step.settings.get(FAILS) == SMALLEST_OVER_MINUS_ONE
+        else []
+    )
     for left, other in cut_pairs(
         dividend=requirement.columns[dividend],
         divisor=kind,
@@ -38,3 +51,13 @@ def cut_rows(*, requirement: Requirement, step: Step) -> list[Row]:
         texts: dict[str | None, str] = {divisor: other, dividend: left}
         rows.append(tuple(texts[name] for name in requirement.columns if name in texts))
     return [row for row in dict.fromkeys(rows) if len(row) == len(requirement.columns)]
+
+
+def _smallest_rows(kind: NumberType) -> list[Row]:
+    """The smallest number of every size that fits, the next one and NULL, over -1 and -2."""
+    starts: list[str | None] = [None]
+    for bits in WHOLE_BITS:
+        smallest: int = whole_limits(WholeType(bits, True))[0]
+        if isinstance(kind, WholeType) and holds(kind=kind, number=smallest):
+            starts += [str(smallest), str(smallest + 1)]
+    return list(product(starts, ("-1", "-2")))

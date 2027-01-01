@@ -2,7 +2,7 @@
 
 use sqlbabel_syntax::Expression;
 use sqlbabel_tree::operations::models::{
-    DecimalType, NumberType, OnZero, Operation, RemainderSign,
+    DecimalType, NumberType, OnZero, Operation, RemainderFails, RemainderSign,
 };
 use sqlbabel_tree::tree::models::{Node, Unread};
 
@@ -120,6 +120,7 @@ fn operation(
             result,
             sign,
             on_zero,
+            fails: RemainderFails::Never,
         },
     }
 }

@@ -7,8 +7,8 @@ use sqlbabel_tree::operations::models::{
     FloatDivisor, FloatOnZero, FloatRemainderRule, FloatSource, FloatWidth, Hides, LengthOf,
     Letters, ListNulls, MathsFunction, MathsRules, MinusOneAndBelow, NanBeside, NanSign, Nulls,
     NumberType, OnZero, OnePower, Operation, PastFloat, PastRounding, PastType, PowerLimit,
-    PowerRules, RemainderSign, Replaces, Rounding, SeededFunction, SignOf, SignType, Steps,
-    ToFloatRule, WholeType, WorkedOut, ZeroSign,
+    PowerRules, RemainderFails, RemainderSign, Replaces, Rounding, SeededFunction, SignOf,
+    SignType, Steps, ToFloatRule, WholeType, WorkedOut, ZeroSign,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
 use sqlbabel_tree::writing::main::operation_name::operation_name;
@@ -98,6 +98,7 @@ fn operation_shape(operation: Operation) -> Json {
             result,
             sign,
             on_zero,
+            fails,
         } => json!({
             "dividend": exact(dividend),
             "divisor": exact(divisor),
@@ -109,6 +110,10 @@ fn operation_shape(operation: Operation) -> Json {
                 RemainderSign::NegativeWhenBothAreOrWraps => "negative when both are, or wraps",
             },
             "on_zero": zero_setting(on_zero),
+            "fails": match fails {
+                RemainderFails::Never => "never",
+                RemainderFails::SmallestOverMinusOne => "on the smallest number over -1",
+            },
         }),
         Operation::Negate { value, past } => {
             json!({"value": decimal(value), "past": past_name(past)})

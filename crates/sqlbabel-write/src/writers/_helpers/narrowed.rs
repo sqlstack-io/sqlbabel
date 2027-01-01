@@ -266,6 +266,7 @@ fn tightened_divide(operation: Operation) -> Option<Operation> {
             result,
             sign,
             on_zero,
+            fails,
         } => Some(Operation::Remainder {
             dividend,
             divisor,
@@ -275,6 +276,7 @@ fn tightened_divide(operation: Operation) -> Option<Operation> {
             )?,
             sign,
             on_zero,
+            fails,
         }),
         _ => None,
     }
@@ -380,12 +382,14 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
             result,
             sign,
             on_zero,
+            fails,
         } => Operation::Remainder {
             dividend: number_written(0, dividend),
             divisor: number_written(1, divisor),
             result,
             sign,
             on_zero,
+            fails,
         },
         Operation::Extreme {
             pick,

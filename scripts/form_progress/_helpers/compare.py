@@ -22,7 +22,6 @@ from scripts.form_progress._helpers.steps import (
 from scripts.form_progress.constants import (
     BOTH_DIFFER,
     CAST_NULL,
-    COMMON_FAILS,
     DIVIDE_BY_ZERO,
     DIVIDES,
     EXACT,
@@ -148,7 +147,7 @@ def direction_outcome(
             overflows = overflows or outcome == OVERFLOW_DIFFERS
             continue
         pair: tuple[Answer, Answer] = (own.answers[row], theirs.answers[row])
-        if COMMON_FAILS in differences and common_failure(requirement=requirement, row=row):
+        if common_failure(requirement=requirement, row=row, named=differences):
             if not is_common_answered(
                 requirement=requirement, row=row, theirs=pair[1], target=target
             ):

@@ -2,7 +2,7 @@
 
 use sqlbabel_syntax::Expression;
 use sqlbabel_tree::operations::models::{
-    DecimalType, NumberType, OnZero, Operation, RemainderSign,
+    DecimalType, NumberType, OnZero, Operation, RemainderFails, RemainderSign,
 };
 use sqlbabel_tree::tree::models::{ColumnType, Node, Unread};
 
@@ -57,6 +57,7 @@ pub(crate) fn remainder(
         result: NumberType::Decimal(result),
         sign: RemainderSign::Dividend,
         on_zero,
+        fails: RemainderFails::Never,
     };
     Ok((between(operation, left, right), ColumnType::Decimal(result)))
 }
