@@ -12,7 +12,7 @@ from scripts.form_requirements.models import FloatResult, FloatType
 
 
 def list_length(*, of: str, numbers: list[float]) -> FloatResult:
-    """Each square is rounded first, then the sum is exact, and it or its root is rounded once."""
+    """The sum of the rounded squares is exact, but it is `past` only if adding them in order is."""
     double: FloatType = FloatType(64)
     sizes: list[float] = [abs(number) for number in numbers]
     if of == LARGEST_SIZE:
@@ -24,11 +24,12 @@ def list_length(*, of: str, numbers: list[float]) -> FloatResult:
         return FloatResult(number=math.inf, past=False)
     terms: list[float] = sizes if of == SUM_OF_SIZES else [size * size for size in sizes]
     first: int = terms.index(math.inf) if math.inf in terms else len(terms)
-    sums: list[Fraction] = list(accumulate(Fraction(term) for term in terms[:first]))
-    total: Fraction = sums[-1] if sums else Fraction(0)
-    past: bool = math.isinf(nearest_float(value=total, kind=double))
-    if past or first < len(terms):
-        return FloatResult(number=math.inf, past=past)
+    overflows: bool = math.inf in accumulate(terms[:first])
+    if first < len(terms):
+        return FloatResult(number=math.inf, past=overflows)
+    total: Fraction = sum(map(Fraction, terms), Fraction(0))
+    if math.isinf(nearest_float(value=total, kind=double)):
+        return FloatResult(number=math.inf, past=overflows)
     if of == SUM_OF_SIZES:
         return FloatResult(number=nearest_float(value=total, kind=double), past=False)
     return FloatResult(number=_root(total), past=False)

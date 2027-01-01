@@ -27,6 +27,17 @@ types = [{ a = "float64 list", result = "float64" }]
 
 [[requirement]]
 warehouse = "clickhouse"
+features = ["root"]
+sql = "root"
+operation = "length of a list as a vector"
+operands = ["a"]
+of = "root of the sum of the squares"
+past = "infinity or zero"
+list_nulls = "never"
+types = [{ a = "float64 list", result = "float64" }]
+
+[[requirement]]
+warehouse = "clickhouse"
 features = ["largest"]
 sql = "largest"
 operation = "length of a list as a vector"
@@ -36,8 +47,10 @@ past = "infinity or zero"
 list_nulls = "never"
 types = [{ a = "float64 list", result = "float64" }]
 """
-_SIZES, _LARGEST = parse_requirements(_FILE)
+_SIZES, _ROOT, _LARGEST = parse_requirements(_FILE)
 _WITH_NULL: set[Row] = {(None,), ("[NULL]",), ("[3, NULL, 4]",)}
+_FINITE_FIRST: str = "[1.3407807929942596e154, 9e145, 9e145, 9e145, 9e145, 1e200]"
+_LARGE_FIRST: str = "[9e145, 9e145, 9e145, 9e145, 1.3407807929942596e154, 1e200]"
 _DIGITS: list[str] = ["last digits of a vector's length"]
 _BOTH: list[str] = [*_DIGITS, "outside what floating point holds"]
 _NULL_INSIDE: dict[str, str] = {"error": "NULL in a list"}
@@ -93,6 +106,42 @@ _TOO_LARGE: dict[str, str] = {"error": "out of range"}
             ("[1, -inf]",),
             "inf",
             _TOO_LARGE,
+            _BOTH,
+            "wrong",
+        ),
+        FloatRowTestCase(
+            "additions in order that stay finite",
+            _ROOT,
+            (_FINITE_FIRST,),
+            "inf",
+            "inf",
+            _BOTH,
+            "known_difference",
+        ),
+        FloatRowTestCase(
+            "no failure where they stay finite",
+            _ROOT,
+            (_FINITE_FIRST,),
+            "inf",
+            _TOO_LARGE,
+            _BOTH,
+            "wrong",
+        ),
+        FloatRowTestCase(
+            "a failure where they do not",
+            _ROOT,
+            (_LARGE_FIRST,),
+            "inf",
+            _TOO_LARGE,
+            _BOTH,
+            "known_difference",
+        ),
+        FloatRowTestCase(
+            "infinity where they do not",
+            _ROOT,
+            (_LARGE_FIRST,),
+            "inf",
+            "inf",
             _BOTH,
             "wrong",
         ),
