@@ -20,7 +20,6 @@ read = { sql = "bround(a)", a = "float64" }
 claim = "a floating-point column rounded to decimals or to tens"
 warehouse = "clickhouse"
 refused = [
-  { sql = "round(a, 2)", a = "float64" },
   { sql = "round(a, -1)", a = "float64" },
 ]
 read = { sql = "round(a)", a = "float64" }
@@ -1548,4 +1547,56 @@ rounding = "half to even"
 zero = "keeps its sign"
 types = [
   { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.round"]
+sql = "round(a, 1)"
+operation = "replace a floating-point number"
+operands = [{ operation = "divide floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = ["a", "1e1"], past = "infinity or zero" }], rounding = "half to even", zero = "keeps its sign" }, "1e1"], on_zero = "infinity or NaN", past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.round"]
+sql = "round(a, 2)"
+operation = "replace a floating-point number"
+operands = [{ operation = "divide floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = ["a", "1e2"], past = "infinity or zero" }], rounding = "half to even", zero = "keeps its sign" }, "1e2"], on_zero = "infinity or NaN", past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.round"]
+sql = "round(a, 4)"
+operation = "replace a floating-point number"
+operands = [{ operation = "divide floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = ["a", "1e4"], past = "infinity or zero" }], rounding = "half to even", zero = "keeps its sign" }, "1e4"], on_zero = "infinity or NaN", past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.round"]
+sql = "round(a, 9)"
+operation = "replace a floating-point number"
+operands = [{ operation = "divide floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = ["a", "1e9"], past = "infinity or zero" }], rounding = "half to even", zero = "keeps its sign" }, "1e9"], on_zero = "infinity or NaN", past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
 ]

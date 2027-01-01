@@ -4,7 +4,7 @@ use sqlbabel_tree::operations::models::{
     FloatOnZero, FloatSource, FloatWidth, NumberType, Operation, Operator, PastFloat, Replaces,
     Rounding, ToFloatRule, WorkedOut, ZeroSign,
 };
-use sqlbabel_tree::tree::models::{Node, Unread};
+use sqlbabel_tree::tree::models::{DoubleConstant, Node, Unread, Value};
 
 use crate::expressions::models::Kind;
 
@@ -17,6 +17,8 @@ const MIXED_BITS: u16 = 32;
 const SINGLE_BITS: u16 = 16;
 /// The most bits of a whole number that ClickHouse rounds only once, and that can be added to, taken from or multiplied by a floating-point one.
 const ONCE_ROUNDED_BITS: u16 = 64;
+/// The most decimals a floating-point number is rounded to here, as far as was measured.
+const MOST_FLOAT_DECIMALS: i8 = 9;
 
 /// Whether an operation works in floating point: when either side is, and in a divide of two whole numbers. `operator` is `None` for a divide.
 pub(crate) fn is_float(operator: Option<Operator>, left: Kind, right: Kind) -> bool {
@@ -133,6 +135,49 @@ pub(crate) fn float_round(
             zero: ZeroSign::Kept,
         },
         operands: vec![value],
+    };
+    Ok((node, Kind::Float(width)))
+}
+
+/// `round` to decimals. ClickHouse multiplies by a power of ten, rounds halves to even and divides. It gives back the number itself where that product is too large.
+pub(crate) fn float_round_decimals(
+    value: Node,
+    width: FloatWidth,
+    decimals: i8,
+) -> Result<(Node, Kind), Unread> {
+    if !(1..=MOST_FLOAT_DECIMALS).contains(&decimals) {
+        return Err(Unread::UnsupportedTypes);
+    }
+    let past = PastFloat::InfinityOrZero;
+    let power = || {
+        Node::Value(Value::Double(DoubleConstant {
+            bits: 10_f64.powi(decimals.into()).to_bits(),
+        }))
+    };
+    let larger = Node::Operation {
+        operation: Operation::FloatArithmetic {
+            operator: Operator::Multiply,
+            width,
+            past,
+        },
+        operands: vec![value.clone(), power()],
+    };
+    let (whole, _) = float_round(larger, width, Rounding::HalfAwayFromZero)?;
+    let node = Node::Operation {
+        operation: Operation::FloatDivide {
+            width,
+            on_zero: FloatOnZero::InfinityOrNan,
+            past,
+        },
+        operands: vec![whole, power()],
+    };
+    let node = Node::Operation {
+        operation: Operation::FloatReplace {
+            width,
+            replaces: Replaces::NotFiniteOrNull,
+            worked_out: WorkedOut::Always,
+        },
+        operands: vec![node, value],
     };
     Ok((node, Kind::Float(width)))
 }
