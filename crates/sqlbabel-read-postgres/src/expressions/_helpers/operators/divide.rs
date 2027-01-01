@@ -69,7 +69,7 @@ pub(crate) fn decimal(kind: Kind, other: Kind) -> Option<DecimalType> {
     }
 }
 
-/// A divide in `node` rounded to `digits`, and its type. Where the dividend has at most 16 digits once its point is moved by the divisor's decimals and `digits`, PostgreSQL's own quotient reaches no half and no whole number that the exact one does not, so it is one exact rounding. Past that both of PostgreSQL's roundings are kept. Digits below zero are not read, as they give no more room. `None` for any other node.
+/// A divide in `node` rounded to `digits`, and its type. Where the dividend has at most 16 digits once its point is moved by the divisor's decimals and `digits`, PostgreSQL's own quotient reaches no half and no whole number that the exact one does not, so it is one exact rounding. Past that both of PostgreSQL's roundings are kept. Digits below zero give no more room than none. `None` for any other node.
 pub(crate) fn rounded_quotient(
     node: &Node,
     digits: i8,
@@ -82,11 +82,8 @@ pub(crate) fn rounded_quotient(
     else {
         return None;
     };
-    let Ok(digits) = u8::try_from(digits) else {
-        return None;
-    };
     let (steps, result) = quotient_once(*divide, digits, rounding)?;
-    let is_exact = result.precision <= MAX_PRECISION && is_sure(*divide, digits);
+    let is_exact = result.precision <= MAX_PRECISION && is_sure(*divide, u8::try_from(digits).unwrap_or(0));
     let (steps, operands) = if is_exact {
         (steps, operands.clone())
     } else {

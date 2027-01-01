@@ -64,8 +64,8 @@ pub enum Operation {
     },
     /// PostgreSQL's quotient of two decimals, whose decimals the values decide, rounded a second time to a written number of digits. Its operand is that divide. The two roundings together can give another answer than one: a quotient just below a half may be rounded up to the half first.
     RoundQuotient {
-        /// The digits kept after the point.
-        digits: u8,
+        /// The digits kept after the point, or below zero how many before it become zeros.
+        digits: i8,
         /// How the last digit kept is rounded.
         rounding: Rounding,
         /// A type that holds every answer.

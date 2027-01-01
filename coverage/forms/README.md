@@ -85,8 +85,8 @@ as:
   whole number can become it first: `floor(1999999999999999999::numeric / 1000000000000000000)` is 2 there. Other warehouses round
   the exact quotient once, which is the known difference "PostgreSQL divide rounded twice", and only where no other operation uses the
   answer. Each side then has to be exactly its own number, even where both are equal. Where the dividend needs at most 16
-  digits, once its point is moved by the divisor's decimals and `digits`, both ways give the same. That is an
-  `exact divide` rounded as asked, or for `floor` and `ceil` one that keeps enough decimals inside a `round`.
+  digits, once its point is moved by the divisor's decimals and `digits`, both ways give the same; `digits` below zero move it no less than 0 does. That is an
+  `exact divide` rounded as asked, or for `floor`, `ceil` and `digits` below zero one that keeps enough decimals inside a `round`.
 - `keeps` of a `square root of a decimal`: `9`, `9, in binary` or `by value`. Only BigQuery and PostgreSQL answer with a decimal. Other
   warehouses give a 64-bit floating-point root, which is the known difference "digits of a decimal's square root", and only where no
   other operation uses the answer. Each side then has to be exactly its own number, even where both are equal.

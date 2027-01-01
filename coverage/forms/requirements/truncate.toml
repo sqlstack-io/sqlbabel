@@ -6,7 +6,6 @@ form = "Truncate"
 [not_covered.columns]
 "a BigQuery whole-number column rounded to tens, such as TRUNC(a, -1)" = "answers in floating point, as for a floating-point column; next"
 "a floating-point column rounded to decimals or to tens" = "BigQuery rounds the exact number, Databricks its text and DuckDB looks at the exact product; next"
-"a PostgreSQL divide rounded to tens, such as trunc(a / b, -1)" = "not read yet"
 
 [[left_out]]
 claim = "a BigQuery whole-number column rounded to tens, such as TRUNC(a, -1)"
@@ -24,14 +23,6 @@ refused = [
   { sql = "TRUNC(a, -1)", a = "float64" },
 ]
 read = { sql = "TRUNC(a)", a = "float64" }
-
-[[left_out]]
-claim = "a PostgreSQL divide rounded to tens, such as trunc(a / b, -1)"
-warehouse = "postgres"
-refused = [
-  { sql = "trunc(a / b, -1)", a = [10, 2], b = [5, 2] },
-]
-read = { sql = "trunc(a / b, 1)", a = [10, 2], b = [5, 2] }
 
 [[requirement]]
 warehouse = "snowflake"
@@ -1778,4 +1769,57 @@ worked_out = "always"
 constant_type = "float64"
 types = [
   { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.trunc"]
+sql = "trunc(a / b, -1)"
+operation = "round"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }]
+digits = -1
+rounding = "toward zero"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [16, 5], result = [11, 0], answer_type = "by value" },
+  { a = [16, 2], b = [5, 0], inner = [22, 7], result = [15, 0], answer_type = "by value" },
+  { a = [12, 0], b = [9, 4], inner = [26, 9], result = [17, 0], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.trunc"]
+sql = "trunc(a / NULLIF(b, 0), -3)"
+operation = "round"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "NULL" }]
+digits = -3
+rounding = "toward zero"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [16, 5], result = [11, 0], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.trunc"]
+sql = "trunc(a / b, -1)"
+operation = "round a PostgreSQL divide"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }]
+digits = -1
+rounding = "toward zero"
+types = [
+  { a = [17, 2], b = [5, 2], inner = "by value", result = [18, 0], answer_type = "by value" },
+  { a = [18, 2], b = [18, 2], inner = "by value", result = [19, 0], answer_type = "by value" },
+  { a = [18, 4], b = [10, 0], inner = "by value", result = [15, 0], answer_type = "by value" },
+  { a = "int64", b = [5, 2], inner = "by value", inner_as_decimal = { a = [19, 0] }, result = [22, 0], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.trunc"]
+sql = "trunc(a / NULLIF(b, 0), -3)"
+operation = "round a PostgreSQL divide"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "NULL" }]
+digits = -3
+rounding = "toward zero"
+types = [
+  { a = [18, 2], b = [18, 2], inner = "by value", result = [19, 0], answer_type = "by value" },
 ]

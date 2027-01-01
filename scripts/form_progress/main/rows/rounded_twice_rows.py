@@ -30,7 +30,7 @@ def rounded_twice_rows(*, requirement: Requirement, step: Step) -> list[Row]:
     ):
         raise UnsupportedColumnsError(requirement.sql)
     dividend, divisor = (decimal_of(operand=one, requirement=requirement) for one in (left, right))
-    unit: Fraction = Fraction(1, 10 ** step.settings[DIGITS])
+    unit: Fraction = Fraction(10) ** -step.settings[DIGITS]
     rows: list[Row] = []
     for zeros, part in product(range(divisor.precision), (Fraction(1, 2), Fraction(1))):
         below: int = 10**zeros

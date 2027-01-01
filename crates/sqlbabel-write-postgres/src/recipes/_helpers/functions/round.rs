@@ -43,11 +43,8 @@ fn round(
 }
 
 /// A divide rounded as PostgreSQL does it, in its own type. FLOOR and CEIL take no digits.
-fn round_quotient(digits: u8, rounding: Rounding) -> Option<Vec<Piece>> {
+fn round_quotient(digits: i8, rounding: Rounding) -> Option<Vec<Piece>> {
     let own = vec![Piece::Operand(0)];
-    let Ok(digits) = i8::try_from(digits) else {
-        return None;
-    };
     match (rounding, digits) {
         (Rounding::HalfAwayFromZero | Rounding::TowardZero, _) => rounded(own, digits, rounding),
         (Rounding::Down, 0) => Some(filled("FLOOR(#)")),
