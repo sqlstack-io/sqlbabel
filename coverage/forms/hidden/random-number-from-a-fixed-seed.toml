@@ -39,3 +39,15 @@ answers = "605b15510103537c8e83c5bcafb4a62e35b52bdd071f7b024def4667e5e3bc81"
 source = "c3729da30a15700818c9e8cc635fde37617009046dee23b7069a5f980e92775c"
 readers = { "databricks" = { read = 1 } }
 directions = { "databricks to snowflake" = { refused = 1 }, "databricks to databricks" = { kept_as_written = 1 }, "databricks to bigquery" = { refused = 1 }, "databricks to postgres" = { refused = 1 }, "databricks to clickhouse" = { refused = 1 }, "databricks to duckdb" = { refused = 1 } }
+
+[[entry]]
+kind = "result"
+sealed = "988588da017a94e935fc4b1cb80850955ad6e5a3c0f565c92b7dc85840b3ea83"
+head = "63c42c3147c621fb411ddf2ec736e436fd5c2141"
+outcome = "passed"
+problems = 0
+made = "41591866ffd77c5e0a39825bdd1d7f2c999b2949e93ab83af81f989b01475f56"
+answers = "605b15510103537c8e83c5bcafb4a62e35b52bdd071f7b024def4667e5e3bc81"
+source = "9b38360737986d91b94203b639f35d192b4b36b629bc477180c07d9bbb70b315"
+readers = { "databricks" = { read = 1 } }
+directions = { "databricks to snowflake" = { refused = 1 }, "databricks to databricks" = { kept_as_written = 1 }, "databricks to bigquery" = { refused = 1 }, "databricks to postgres" = { refused = 1 }, "databricks to clickhouse" = { refused = 1 }, "databricks to duckdb" = { refused = 1 } }

@@ -45,3 +45,15 @@ answers = "a6f05562f925eec96ee1897ae2bb8696975736b63173e984650a675f5ef2db77"
 source = "9ef7ddc7b96b694de96dc44643031338b06c5922da0db6f9e02adfc2ff8880c1"
 readers = { "databricks" = { read = 1 } }
 directions = { "databricks to snowflake" = { known_difference = 1 }, "databricks to databricks" = { known_difference = 1 }, "databricks to bigquery" = { known_difference = 1 }, "databricks to postgres" = { known_difference = 1 }, "databricks to clickhouse" = { known_difference = 1 }, "databricks to duckdb" = { known_difference = 1 } }
+
+[[entry]]
+kind = "result"
+sealed = "73162fce5adc81d42f20c02f055ba1e8d19805102256549f3b18aa4beb851148"
+head = "63c42c3147c621fb411ddf2ec736e436fd5c2141"
+outcome = "passed"
+problems = 0
+made = "5a8c5acacef4e34a5555629a87d498f3e31eba95778869fa151ddbd493d6d164"
+answers = "a6f05562f925eec96ee1897ae2bb8696975736b63173e984650a675f5ef2db77"
+source = "7773908a0ce016becd98fe92985d15af401caf57cdffc4c5e4f79b8fe63cacd8"
+readers = { "databricks" = { read = 1 } }
+directions = { "databricks to snowflake" = { known_difference = 1 }, "databricks to databricks" = { known_difference = 1 }, "databricks to bigquery" = { known_difference = 1 }, "databricks to postgres" = { known_difference = 1 }, "databricks to clickhouse" = { known_difference = 1 }, "databricks to duckdb" = { known_difference = 1 } }
