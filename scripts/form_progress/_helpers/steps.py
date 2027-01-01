@@ -13,7 +13,7 @@ from scripts.form_progress.constants import (
     BUCKET_FLOAT,
     CAST_DECIMAL,
     DIVIDES,
-    FLOAT_DIVIDE,
+    FLOAT_DIVIDES,
     MULTIPLE_BELOW,
     MULTIPLY,
     NEGATE,
@@ -105,7 +105,7 @@ def shape_of(kind: AnswerType) -> list[int] | str:
 
 def nulls_divisor(step: Step) -> bool:
     """Whether it divides and turns a zero divisor into NULL."""
-    return step.operation in (*DIVIDES, FLOAT_DIVIDE) and step.settings[ON_ZERO] == NULL_ON_ZERO
+    return step.operation in (*DIVIDES, *FLOAT_DIVIDES) and step.settings[ON_ZERO] == NULL_ON_ZERO
 
 
 def divides_wholes(*, step: Step, requirement: Requirement) -> bool:

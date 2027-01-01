@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import math
 from decimal import Decimal
+from fractions import Fraction
 from typing import Any
 
-from scripts.form_progress._helpers.steps import kind_of, shape_of
+from scripts.form_progress._helpers.steps import constant_of, kind_of, shape_of
 from scripts.form_progress.constants import (
     ABSOLUTE,
     ABSOLUTE_FLOAT,
@@ -19,10 +21,13 @@ from scripts.form_progress.constants import (
     CASTS,
     COUNT_BITS,
     DIVIDES,
+    DIVISOR_EXPONENT,
     DOUBLE,
+    EXACT_RULE,
     FLOAT_CHECKS,
     FLOAT_EXTREMES,
     FLOAT_OPERATIONS,
+    FLOAT_REMAINDER,
     HIDES,
     INTEGER,
     LIST_ANSWERS,
@@ -39,6 +44,7 @@ from scripts.form_progress.constants import (
     ROUND_DECIMALS,
     ROUND_FLOAT,
     ROUND_WHOLE,
+    RULE,
     SEEDED,
     SIGN,
     SIGN_FLOAT,
@@ -87,6 +93,8 @@ def _is_step(*, node: dict[str, Any], step: Step, requirement: Requirement) -> b
         **_types(step=step, requirement=requirement),
         **step.settings,
     }
+    if step.operation == FLOAT_REMAINDER:
+        expected[DIVISOR_EXPONENT] = _exponent_of(step=step, requirement=requirement)
     return (
         {key: value for key, value in node.items() if key != OPERANDS} == expected
         and len(found) == len(step.operands)
@@ -108,6 +116,7 @@ def _types(*, step: Step, requirement: Requirement) -> dict[str, Any]:
     if step.operation in (
         *FLOAT_OPERATIONS,
         *FLOAT_EXTREMES,
+        FLOAT_REMAINDER,
         ROUND_DECIMALS,
         ROUND_FLOAT,
         SQUARE_ROOT,
@@ -142,6 +151,15 @@ def _types(*, step: Step, requirement: Requirement) -> dict[str, Any]:
         ("dividend", "divisor") if step.operation in DIVIDES else ("left", "right")
     )
     return dict(zip(names, kinds, strict=True)) | {"result": result}
+
+
+def _exponent_of(*, step: Step, requirement: Requirement) -> int | None:
+    """What an exact remainder must say: the k of a written divisor whose size is 2 to the k."""
+    written: str | None = constant_of(step.operands[1])
+    if step.settings[RULE] != EXACT_RULE or written is None or written in requirement.columns:
+        return None
+    digits, power = math.frexp(abs(float(written)))
+    return power - 1 if digits == float(Fraction(1, 2)) else None
 
 
 def _every_bound(bounds: tuple[Operand, ...]) -> list[int]:

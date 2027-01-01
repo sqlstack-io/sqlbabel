@@ -13,7 +13,7 @@ from scripts.form_progress.constants import (
     DIVIDES,
     ERROR,
     ERROR_EVEN_FOR_NULL,
-    FLOAT_DIVIDE,
+    FLOAT_DIVIDES,
     MISSED_LARGE,
     MISSED_ROOT,
     MISSED_ZERO,
@@ -65,7 +65,7 @@ def missed_failure(
     for step in marked:
         if step.hides == BESIDE_ZERO or own is None:
             inside += steps_of(step)[1:]
-    divides: list[Step] = [step for step in inside if step.operation in (*DIVIDES, FLOAT_DIVIDE)]
+    divides: list[Step] = [step for step in inside if step.operation in (*DIVIDES, *FLOAT_DIVIDES)]
     is_over_zero: bool = any(
         _is_over_zero(step=step, values=values, requirement=requirement) for step in divides
     )
@@ -85,7 +85,7 @@ def _hides_a_root(*, step: Step, values: Values, requirement: Requirement) -> bo
 
 def _is_over_zero(*, step: Step, values: Values, requirement: Requirement) -> bool:
     """Whether it fails there. NULL over zero is NULL, and a safe divide never fails."""
-    if step.operation == FLOAT_DIVIDE:
+    if step.operation in FLOAT_DIVIDES:
         return (
             DIVIDE_BY_ZERO
             in worked_float(operand=step, values=values, requirement=requirement).errors

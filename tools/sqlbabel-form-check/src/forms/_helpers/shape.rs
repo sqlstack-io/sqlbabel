@@ -241,11 +241,11 @@ fn operation_shape(operation: Operation) -> Json {
         }),
         Operation::FloatRemainder { rule, on_zero } => {
             let (rule, divisor, past) = match rule {
-                FloatRemainderRule::Exact(FloatDivisor::Any) => ("exact", None, None),
+                FloatRemainderRule::Exact(FloatDivisor::Any) => ("exact", None, "never"),
                 FloatRemainderRule::Exact(FloatDivisor::PowerOfTwo(exponent)) => {
-                    ("exact", Some(exponent), None)
+                    ("exact", Some(exponent), "never")
                 }
-                FloatRemainderRule::Divided(past) => ("divided", None, Some(past_float(past))),
+                FloatRemainderRule::Divided(past) => ("divided", None, past_float(past)),
             };
             json!({
                 "result": float(FloatWidth::Double),

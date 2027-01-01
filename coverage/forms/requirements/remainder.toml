@@ -7,11 +7,11 @@ form = "Remainder"
 "ch.functions.arithmetic.modornull" = "another name for moduloOrNull"
 "ch.functions.arithmetic.moduloornull" = "what it gives where % fails was not measured"
 "ch.functions.arithmetic.moduloorzero" = "what it gives where % fails was not measured"
-"dd.functions.numeric.fmod" = "answers in floating point; next, with floating-point rows"
+"dd.functions.numeric.fmod" = "gives 0 where % gives -0, which was measured only on rows written in a query"
 
 [not_covered.columns]
 "a calculation inside SAFE.MOD on BigQuery" = "a failure of the calculation must not become NULL, and that was not tested"
-"a floating-point column" = "next, with floating-point rows"
+"a 32-bit floating-point column, or a floating-point one beside a decimal or whole one" = "only two 64-bit sides, or one beside a written number, were measured"
 "two signed ClickHouse columns" = "fails on the smallest number over -1, whose remainder is 0; waits for a named difference"
 "decimals that need more than 38 digits once lined up" = "Snowflake fails and DuckDB answers in floating point"
 "ClickHouse decimals of which twice the decimals do not fit their storage" = "fails on every row"
@@ -58,37 +58,36 @@ refused = [
 read = { sql = "a % b", a = [10, 2], b = [5, 2] }
 
 [[left_out]]
-claim = "a floating-point column"
+claim = "a 32-bit floating-point column, or a floating-point one beside a decimal or whole one"
 warehouse = "snowflake"
 refused = [
-  { sql = "MOD(a, b)", a = "float64", b = "float64" },
   { sql = "MOD(a, b)", a = [10, 2], b = "float64" },
 ]
 read = { sql = "MOD(a, b)", a = [10, 2], b = [5, 2] }
 
 [[left_out]]
-claim = "a floating-point column"
+claim = "a 32-bit floating-point column, or a floating-point one beside a decimal or whole one"
 warehouse = "databricks"
 refused = [
-  { sql = "a % b", a = "float64", b = "float64" },
+  { sql = "a % b", a = "float32", b = "float32" },
   { sql = "a % b", a = [10, 2], b = "float64" },
 ]
 read = { sql = "a % b", a = [10, 2], b = [5, 2] }
 
 [[left_out]]
-claim = "a floating-point column"
+claim = "a 32-bit floating-point column, or a floating-point one beside a decimal or whole one"
 warehouse = "duckdb"
 refused = [
-  { sql = "a % b", a = "float64", b = "float64" },
+  { sql = "a % b", a = "float32", b = "float32" },
   { sql = "a % b", a = [10, 2], b = "float64" },
 ]
 read = { sql = "a % b", a = [10, 2], b = [5, 2] }
 
 [[left_out]]
-claim = "a floating-point column"
+claim = "a 32-bit floating-point column, or a floating-point one beside a decimal or whole one"
 warehouse = "clickhouse"
 refused = [
-  { sql = "a % b", a = "float64", b = "float64" },
+  { sql = "a % b", a = "float32", b = "float32" },
   { sql = "a % b", a = [10, 2], b = "float64" },
 ]
 read = { sql = "a % b", a = [10, 2], b = [5, 2] }
@@ -626,4 +625,464 @@ sign = "the dividend's"
 on_zero = "NULL"
 types = [
   { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 0] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.modulo"]
+sql = "a % b"
+operation = "remainder of floating-point numbers"
+operands = ["a", "b"]
+rule = "divided"
+on_zero = "error"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.modulo"]
+sql = "a % NULLIF(b, 0)"
+operation = "remainder of floating-point numbers"
+operands = ["a", "b"]
+rule = "divided"
+on_zero = "NULL"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.modulo"]
+sql = "(a + b) % b"
+operation = "remainder of floating-point numbers"
+operands = [{ operation = "add floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }, "b"]
+rule = "divided"
+on_zero = "error"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.modulo"]
+sql = "a % 2"
+operation = "remainder of floating-point numbers"
+operands = ["a", "2"]
+rule = "divided"
+on_zero = "error"
+past = "infinity or zero"
+constant_type = [1, 0]
+types = [
+  { a = "float64", as_float = { "2" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.modulo"]
+sql = "a % 0.1"
+operation = "remainder of floating-point numbers"
+operands = ["a", "0.1"]
+rule = "divided"
+on_zero = "error"
+past = "infinity or zero"
+constant_type = [2, 1]
+types = [
+  { a = "float64", as_float = { "0.1" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.modulo"]
+sql = "a % (-4)"
+operation = "remainder of floating-point numbers"
+operands = ["a", "-4"]
+rule = "divided"
+on_zero = "error"
+past = "infinity or zero"
+constant_type = [1, 0]
+types = [
+  { a = "float64", as_float = { "-4" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.mod"]
+sql = "MOD(a, b)"
+operation = "remainder of floating-point numbers"
+operands = ["a", "b"]
+rule = "divided"
+on_zero = "error"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.percentsign"]
+sql = "a % b"
+operation = "remainder of floating-point numbers"
+operands = ["a", "b"]
+rule = "exact"
+on_zero = "error"
+past = "never"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.percentsign"]
+sql = "a % nullif(b, 0)"
+operation = "remainder of floating-point numbers"
+operands = ["a", "b"]
+rule = "exact"
+on_zero = "NULL"
+past = "never"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.percentsign"]
+sql = "(a + b) % b"
+operation = "remainder of floating-point numbers"
+operands = [{ operation = "add floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }, "b"]
+rule = "exact"
+on_zero = "error"
+past = "never"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.percentsign"]
+sql = "a % 2"
+operation = "remainder of floating-point numbers"
+operands = ["a", "2"]
+rule = "exact"
+on_zero = "error"
+past = "never"
+constant_type = "int32"
+types = [
+  { a = "float64", as_float = { "2" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.percentsign"]
+sql = "a % 0.1"
+operation = "remainder of floating-point numbers"
+operands = ["a", "0.1"]
+rule = "exact"
+on_zero = "error"
+past = "never"
+constant_type = [1, 1]
+types = [
+  { a = "float64", as_float = { "0.1" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.percentsign"]
+sql = "a % (-4)"
+operation = "remainder of floating-point numbers"
+operands = ["a", "-4"]
+rule = "exact"
+on_zero = "error"
+past = "never"
+constant_type = "int32"
+types = [
+  { a = "float64", as_float = { "-4" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.mod"]
+sql = "mod(a, b)"
+operation = "remainder of floating-point numbers"
+operands = ["a", "b"]
+rule = "exact"
+on_zero = "error"
+past = "never"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-percent"]
+sql = "a % b"
+operation = "remainder of floating-point numbers"
+operands = ["a", "b"]
+rule = "exact"
+on_zero = "NaN"
+past = "never"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-percent"]
+sql = "a % nullif(b, 0)"
+operation = "remainder of floating-point numbers"
+operands = ["a", "b"]
+rule = "exact"
+on_zero = "NULL"
+past = "never"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-percent"]
+sql = "(a + b) % b"
+operation = "remainder of floating-point numbers"
+operands = [{ operation = "add floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }, "b"]
+rule = "exact"
+on_zero = "NaN"
+past = "never"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-percent"]
+sql = "a % 2"
+operation = "remainder of floating-point numbers"
+operands = ["a", "2"]
+rule = "exact"
+on_zero = "NaN"
+past = "never"
+constant_type = "int32"
+types = [
+  { a = "float64", as_float = { "2" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-percent"]
+sql = "a % 0.1"
+operation = "remainder of floating-point numbers"
+operands = ["a", "0.1"]
+rule = "exact"
+on_zero = "NaN"
+past = "never"
+constant_type = [2, 1]
+types = [
+  { a = "float64", as_float = { "0.1" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-percent"]
+sql = "a % (-4)"
+operation = "remainder of floating-point numbers"
+operands = ["a", "-4"]
+rule = "exact"
+on_zero = "NaN"
+past = "never"
+constant_type = "int32"
+types = [
+  { a = "float64", as_float = { "-4" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.multiplication-and-division-operators", "ch.expressions.operator.multiplication-and-division-operators-2", "ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators"]
+sql = "a % b"
+operation = "remainder of floating-point numbers"
+operands = ["a", "b"]
+rule = "divided"
+on_zero = "NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.multiplication-and-division-operators", "ch.expressions.operator.multiplication-and-division-operators-2", "ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators"]
+sql = "a % nullIf(b, 0)"
+operation = "remainder of floating-point numbers"
+operands = ["a", "b"]
+rule = "divided"
+on_zero = "NULL"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.multiplication-and-division-operators", "ch.expressions.operator.multiplication-and-division-operators-2", "ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators"]
+sql = "(a + b) % b"
+operation = "remainder of floating-point numbers"
+operands = [{ operation = "add floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }, "b"]
+rule = "divided"
+on_zero = "NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.multiplication-and-division-operators", "ch.expressions.operator.multiplication-and-division-operators-2", "ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators"]
+sql = "a % 2"
+operation = "remainder of floating-point numbers"
+operands = ["a", "2"]
+rule = "divided"
+on_zero = "NaN"
+past = "infinity or zero"
+constant_type = "uint8"
+types = [
+  { a = "float64", as_float = { "2" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.multiplication-and-division-operators", "ch.expressions.operator.multiplication-and-division-operators-2", "ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators"]
+sql = "a % 0.1"
+operation = "remainder of floating-point numbers"
+operands = ["a", "0.1"]
+rule = "divided"
+on_zero = "NaN"
+past = "infinity or zero"
+constant_type = "float64"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.mod"]
+sql = "mod(a, b)"
+operation = "remainder of floating-point numbers"
+operands = ["a", "b"]
+rule = "divided"
+on_zero = "NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.try-mod"]
+sql = "try_mod(a, b)"
+operation = "remainder of floating-point numbers"
+operands = ["a", "b"]
+rule = "exact"
+on_zero = "NULL"
+past = "never"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-percent"]
+sql = "a % 5e-324"
+operation = "remainder of floating-point numbers"
+operands = ["a", "5e-324"]
+rule = "exact"
+on_zero = "NaN"
+past = "never"
+constant_type = "float64"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-percent"]
+sql = "a % 1.1125369292536007e-308"
+operation = "remainder of floating-point numbers"
+operands = ["a", "1.1125369292536007e-308"]
+rule = "exact"
+on_zero = "NaN"
+past = "never"
+constant_type = "float64"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-percent"]
+sql = "a % 2.2250738585072014e-308"
+operation = "remainder of floating-point numbers"
+operands = ["a", "2.2250738585072014e-308"]
+rule = "exact"
+on_zero = "NaN"
+past = "never"
+constant_type = "float64"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-percent"]
+sql = "a % 9.97920154767360e+291"
+operation = "remainder of floating-point numbers"
+operands = ["a", "9.97920154767360e+291"]
+rule = "exact"
+on_zero = "NaN"
+past = "never"
+constant_type = "float64"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-percent"]
+sql = "a % 1.99584030953472e+292"
+operation = "remainder of floating-point numbers"
+operands = ["a", "1.99584030953472e+292"]
+rule = "exact"
+on_zero = "NaN"
+past = "never"
+constant_type = "float64"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-percent"]
+sql = "a % 3.99168061906944e+292"
+operation = "remainder of floating-point numbers"
+operands = ["a", "3.99168061906944e+292"]
+rule = "exact"
+on_zero = "NaN"
+past = "never"
+constant_type = "float64"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-percent"]
+sql = "a % 8.98846567431158e+307"
+operation = "remainder of floating-point numbers"
+operands = ["a", "8.98846567431158e+307"]
+rule = "exact"
+on_zero = "NaN"
+past = "never"
+constant_type = "float64"
+types = [
+  { a = "float64", result = "float64" },
 ]

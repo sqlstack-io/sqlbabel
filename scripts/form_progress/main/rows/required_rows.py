@@ -28,6 +28,7 @@ from scripts.form_progress.constants import (
     EXTREMES,
     FLOAT_EXTREMES,
     FLOAT_OPERATIONS,
+    FLOAT_REMAINDER,
     HARD_NUMBERS,
     MULTIPLY,
     NEGATE,
@@ -52,6 +53,7 @@ from scripts.form_progress.main.rows.extreme_rows import extreme_rows
 from scripts.form_progress.main.rows.held_rows import held_rows
 from scripts.form_progress.main.rows.maths_rows import maths_rows
 from scripts.form_progress.main.rows.power_rows import power_rows
+from scripts.form_progress.main.rows.remainder_rows import remainder_rows
 from scripts.form_progress.main.rows.round_rows import round_rows
 from scripts.form_progress.main.rows.square_root_rows import square_root_rows
 from scripts.form_progress.models import Requirement, Step
@@ -80,6 +82,8 @@ def required_rows(requirement: Requirement) -> tuple[Row, ...]:
             rows += round_rows(requirement=requirement, step=step)
         if step.operation in (WHOLE_DIVIDE, REMAINDER):
             rows += cut_rows(requirement=requirement, step=step)
+        if step.operation == FLOAT_REMAINDER:
+            rows += remainder_rows(requirement=requirement, step=step)
         if step.operation == WHOLE_DIGITS:
             rows += digit_rows(requirement=requirement, step=step)
         if step.operation in (BUCKET, BUCKET_FLOAT):
@@ -130,6 +134,7 @@ def _two_columns(*, requirement: Requirement, steps: tuple[Step, ...]) -> list[R
             continue
         if step.operation in (
             *FLOAT_OPERATIONS,
+            FLOAT_REMAINDER,
             AS_FLOAT,
             WHOLE_DIVIDE,
             REMAINDER,

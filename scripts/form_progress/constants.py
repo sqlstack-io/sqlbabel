@@ -621,6 +621,25 @@ FLOAT_OPERATIONS: dict[str, str] = {
     "multiply floating-point numbers": MULTIPLY,
     FLOAT_DIVIDE: QUOTIENT,
 }
+FLOAT_REMAINDER: str = "remainder of floating-point numbers"
+FLOAT_DIVIDES: tuple[str, ...] = (FLOAT_DIVIDE, FLOAT_REMAINDER)
+EXACT_RULE: str = "exact"
+DIVISOR_EXPONENT: str = "divisor_exponent"
+HARD_REMAINDERS: tuple[tuple[float, float], ...] = (
+    (1e17, 11.0),
+    (1e17, 169.0),
+    (1.0, 0.1),
+    (0.3, 0.1),
+    (5.5, -2.0),
+    (6.0, 2.0),
+    (1e300, 3.0),
+    (1e300, 1e-300),
+    (1.7976931348623157e308, 835.9293388159498),
+    (1.0, 5e-324),
+    (5e-324, 2.0),
+    (9007199254740993.0, 2.0),
+)
+WHOLE_FROM: tuple[int, int] = (2**52, 2**53)
 NEGATE_FLOAT: str = "negate a floating-point number"
 ROUND_FLOAT: str = "round a floating-point number"
 ROUND_DECIMALS: str = "round a floating-point number to decimals"
@@ -737,6 +756,7 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     **dict.fromkeys(WHOLE_OPERATIONS, (PAST,)),
     **dict.fromkeys(FLOAT_OPERATIONS, (PAST,)),
     FLOAT_DIVIDE: (ON_ZERO, PAST),
+    FLOAT_REMAINDER: (RULE, ON_ZERO, PAST),
     NEGATE_FLOAT: (),
     ROUND_FLOAT: (ROUNDING, ZERO),
     ROUND_DECIMALS: (DIGITS, RULE, ZERO),
