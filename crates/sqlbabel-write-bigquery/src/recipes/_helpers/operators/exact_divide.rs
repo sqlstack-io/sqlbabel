@@ -72,6 +72,7 @@ fn exact_divide(
         && result.scale == NUMERIC_SCALE
         && fits_numeric(dividend)
         && fits_numeric(divisor)
+        && fits_numeric(result)
     {
         return Some(vec![
             Piece::Sql("CAST("),

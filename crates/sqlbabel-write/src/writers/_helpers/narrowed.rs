@@ -596,7 +596,8 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
                 result,
             }
         }
-        Operation::FloatArithmetic { .. }
+        Operation::RoundQuotient { .. }
+        | Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. }
         | Operation::FloatRemainder { .. }
         | Operation::FloatNegate(_)
@@ -649,6 +650,7 @@ pub(crate) fn written_type(node: &Node) -> Option<DecimalType> {
             ..
         }
         | Operation::Round { result, .. }
+        | Operation::RoundQuotient { result, .. }
         | Operation::WholeDivide {
             result: NumberType::Decimal(result),
             ..

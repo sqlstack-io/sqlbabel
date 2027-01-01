@@ -10,7 +10,7 @@ use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::functions::extreme::extreme;
 use crate::recipes::_helpers::functions::float_function::float_function;
-use crate::recipes::_helpers::functions::round::round;
+use crate::recipes::_helpers::functions::round::round_decimal;
 use crate::recipes::_helpers::functions::sign::sign;
 use crate::recipes::_helpers::functions::whole_function::whole_function;
 use crate::recipes::_helpers::numbers::float::{float_arithmetic, float_divide, to_float};
@@ -45,13 +45,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             result,
             steps: Steps::Exact | Steps::HeldIn128,
         } => arithmetic(operator, left, right, result),
-        Operation::Round {
-            value,
-            digits,
-            rounding,
-            result,
-            past: PastRounding::Error,
-        } => round(value, digits, rounding, result),
+        Operation::Round { .. } | Operation::RoundQuotient { .. } => round_decimal(operation),
         Operation::Negate {
             past: PastType::Error,
             ..
@@ -163,7 +157,6 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::Absolute { .. }
         | Operation::WholeNegate { .. }
         | Operation::WholeRound { .. }
-        | Operation::Round { .. }
         | Operation::SeededRandom(_)
         | Operation::MayHideFailure(_) => None,
     }

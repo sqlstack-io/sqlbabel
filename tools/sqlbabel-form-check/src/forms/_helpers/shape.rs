@@ -188,6 +188,15 @@ fn operation_shape(operation: Operation) -> Json {
             "result": decimal(result),
             "past": past_rounding(past),
         }),
+        Operation::RoundQuotient {
+            digits,
+            rounding,
+            result,
+        } => json!({
+            "digits": digits,
+            "rounding": rounding_name(rounding),
+            "result": decimal(result),
+        }),
         Operation::WholeArithmetic {
             operator: _,
             left,

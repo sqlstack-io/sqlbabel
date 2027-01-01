@@ -63,6 +63,7 @@ from scripts.form_progress.constants import (
     REPLACED,
     REST_SIGN,
     ROUND,
+    ROUND_QUOTIENT,
     ROUND_WHOLE,
     ROUNDING,
     SIGN,
@@ -81,6 +82,7 @@ from scripts.form_progress.constants import (
 )
 from scripts.form_progress.exceptions import UnsupportedColumnsError
 from scripts.form_progress.main.judging.wrapped_round import wrapped_round
+from scripts.form_progress.main.roundings.rounded_quotient import rounded_quotient
 from scripts.form_progress.models import Requirement, Step, Worked
 from scripts.form_progress.types import Answer, Operand, Row, Values
 from scripts.form_requirements._helpers.floats import float_of
@@ -186,6 +188,8 @@ def worked_out(
         return _sign_of_float(step=operand, kind=kind, values=values, requirement=requirement)
     if operand.operation == TRUTH_AS_NUMBER:
         return _checked_column(step=operand, values=values, requirement=requirement)
+    if operand.operation == ROUND_QUOTIENT:
+        return _rounded_quotient(step=operand, values=values, requirement=requirement, twice=wraps)
     sides: list[Worked] = [
         worked_out(
             operand=one,
@@ -280,6 +284,24 @@ def worked_out(
     if not keeps_large and is_safe and is_unheld(answer=answer, kind=operand.result):
         return Worked(number=None, too_large=fails_inside)
     return Worked(number=answer, too_large=too_large or is_past)
+
+
+def _rounded_quotient(
+    *, step: Step, values: Values, requirement: Requirement, twice: bool
+) -> Worked:
+    """A PostgreSQL divide and the rounding around it: both as it does them, or one exact one."""
+    (divide,) = step.operands
+    left, right = (
+        worked_out(operand=one, values=values, requirement=requirement)
+        for one in steps_of(divide)[0].operands
+    )
+    too_large: bool = left.too_large or right.too_large
+    if left.number is None or not right.number:
+        return Worked(number=None, too_large=too_large)
+    answer: Fraction = rounded_quotient(
+        requirement=requirement, step=step, sides=(left.number, right.number), twice=twice
+    )
+    return Worked(number=answer, too_large=too_large)
 
 
 def is_unheld(*, answer: Fraction, kind: DecimalType) -> bool:

@@ -2,6 +2,7 @@
 
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::Literal;
+use sqlbabel_tree::operations::main::exact::quotient_once::quotient_once;
 use sqlbabel_tree::operations::models::{DecimalType, DivideResult, OnZero, Operation, Rounding};
 use sqlbabel_tree::tree::models::{Node, Unread};
 
@@ -68,21 +69,14 @@ pub(crate) fn decimal(kind: Kind, other: Kind) -> Option<DecimalType> {
     }
 }
 
-/// The divide in `node` with decimals that do not depend on its values, when rounding it to `digits` gives what rounding PostgreSQL's own quotient does. Halves away from zero and toward zero, the divide is rounded that way itself. Down and up, it keeps enough decimals for a quotient beside a whole number to stay beside it. Only where the dividend has at most 16 digits once its point is moved by the divisor's decimals and `digits`: past that, PostgreSQL's quotient could reach a half or a whole number. Digits below zero are not read, as they give no more room. `None` for any other node.
-pub(crate) fn quotient_to_round(
+/// A divide in `node` rounded to `digits`, and its type. Where the dividend has at most 16 digits once its point is moved by the divisor's decimals and `digits`, PostgreSQL's own quotient reaches no half and no whole number that the exact one does not, so it is one exact rounding. Past that both of PostgreSQL's roundings are kept. Digits below zero are not read, as they give no more room. `None` for any other node.
+pub(crate) fn rounded_quotient(
     node: &Node,
     digits: i8,
     rounding: Rounding,
 ) -> Option<(Node, DecimalType)> {
     let Node::Operation {
-        operation:
-            Operation::ExactDivide {
-                dividend,
-                divisor,
-                result: DivideResult::NumericQuotientScale,
-                on_zero,
-                ..
-            },
+        operation: divide,
         operands,
     } = node
     else {
@@ -91,40 +85,47 @@ pub(crate) fn quotient_to_round(
     let Ok(digits) = u8::try_from(digits) else {
         return None;
     };
-    let moved = divisor
-        .scale
-        .checked_add(digits)?
-        .saturating_sub(dividend.scale);
-    let needed = dividend.precision.checked_add(moved)?;
-    if needed > SURE_DIGITS {
-        return None;
-    }
-    let (scale, rounding) = match rounding {
-        Rounding::Down | Rounding::Up => {
-            let more = dividend.scale.saturating_sub(divisor.scale);
-            (
-                divisor.precision.checked_add(more)?,
-                Rounding::HalfAwayFromZero,
-            )
-        }
-        _ => (digits, rounding),
-    };
-    let whole = dividend.precision.checked_sub(dividend.scale)?;
-    let precision = [divisor.scale, scale, 1]
-        .into_iter()
-        .try_fold(whole, u8::checked_add)?;
-    let result = DecimalType { precision, scale };
-    let node = Node::Operation {
-        operation: Operation::ExactDivide {
-            dividend: *dividend,
-            divisor: *divisor,
-            result: DivideResult::Fixed(result),
+    let (steps, result) = quotient_once(*divide, digits, rounding)?;
+    let is_exact = result.precision <= MAX_PRECISION && is_sure(*divide, digits);
+    let (steps, operands) = if is_exact {
+        (steps, operands.clone())
+    } else {
+        let twice = Operation::RoundQuotient {
+            digits,
             rounding,
-            on_zero: *on_zero,
-        },
-        operands: operands.clone(),
+            result,
+        };
+        (vec![twice], vec![node.clone()])
     };
-    (precision <= MAX_PRECISION).then_some((node, result))
+    steps
+        .into_iter()
+        .fold(operands, |operands, operation| {
+            vec![Node::Operation {
+                operation,
+                operands,
+            }]
+        })
+        .pop()
+        .map(|node| (node, result))
+}
+
+/// Whether PostgreSQL's quotient has every digit that rounding it to `digits` depends on.
+fn is_sure(divide: Operation, digits: u8) -> bool {
+    let Operation::ExactDivide {
+        dividend, divisor, ..
+    } = divide
+    else {
+        return false;
+    };
+    divisor
+        .scale
+        .checked_add(digits)
+        .and_then(|moved| {
+            dividend
+                .precision
+                .checked_add(moved.saturating_sub(dividend.scale))
+        })
+        .is_some_and(|needed| needed <= SURE_DIGITS)
 }
 
 /// What is divided by, and what a zero there does: NULL when `divisor` is `NULLIF(value, 0)`, else `own`. A number written in the query is not looked for there, as NULLIF can change its type.

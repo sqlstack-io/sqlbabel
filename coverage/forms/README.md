@@ -56,7 +56,7 @@ as:
   `greatest`, `least`, `same value` for a sign that changes nothing, or
   an exact divide when there is none. Between whole numbers they are `add whole numbers`, `subtract whole
   numbers`, `multiply whole numbers`, `negate a whole number`, `absolute value of a whole number`
-  and `round a whole number`. `sign` takes any number, and gives -1, 0 or 1.
+  and `round a whole number`. `sign` takes any number, and gives -1, 0 or 1. `round a PostgreSQL divide` is below.
 - `operands`: which input goes first. One that is a table is an operation of its own, and one that is a
   list of two is the same operation again. `inner` in `types` is the type the warehouse gives its answer, and
   `inner_type` that type where the operation asks for a smaller one, as ClickHouse's `divideDecimal` does.
@@ -73,6 +73,13 @@ as:
 - `digits` and `rounding` of a `round` or a `round a whole number`: the decimals it keeps, or below zero how many digits before the point
   become zeros, and which way: `half away from zero`, `half to even`, `toward zero`, `down` or `up`. Floor is
   `down`, ceiling is `up` and truncate is `toward zero`.
+- `digits` and `rounding` of a `round a PostgreSQL divide`, whose one operand is an `exact divide` with `inner = "by value"`.
+  PostgreSQL rounds the quotient to decimals it picks from the two values, and then rounds that as asked. A quotient just below a half or a
+  whole number can become it first: `floor(1999999999999999999::numeric / 1000000000000000000)` is 2 there. Other warehouses round
+  the exact quotient once, which is the known difference "PostgreSQL divide rounded twice", and only where no other operation uses the
+  answer. Each side then has to be exactly its own number, even where both are equal. Where the dividend needs at most 16
+  digits, once its point is moved by the divisor's decimals and `digits`, both ways give the same. That is an
+  `exact divide` rounded as asked, or for `floor` and `ceil` one that keeps enough decimals inside a `round`.
 - `steps = "signed 128-bit"`: on ClickHouse, a number on the way or the answer can wrap round to a wrong
   one without an error. `steps = "exact, NULL when too large"` is what `try_add` and `SAFE_ADD` do between decimals.
   Most other warehouses fail there, or give the right number where a larger type holds it, which is the known difference "NULL for an
@@ -319,7 +326,7 @@ its directions untested. `under_null` is what ClickHouse's `assumeNotNull` gave 
 expression's columns. It must be 0 where `null` is `NULL or error`. A value that does not fit a column's type is an error of the test, never an answer.
 
 The source warehouse's own number, or NULL, must be what the required operations give, worked out with exact
-fractions and with any wrapping they name. PostgreSQL's divide is left out, as the values decide its decimals.
+fractions and with any wrapping they name. PostgreSQL's divide is left out, as the values decide its decimals, unless it is inside a rounding.
 
 A floating-point answer is compared to the last bit, zero's sign included, in the width of the source's
 answer. NaN is the same as any other NaN. The source warehouse's own answer must also be what the required

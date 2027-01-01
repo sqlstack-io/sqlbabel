@@ -16,10 +16,12 @@ from scripts.form_progress.constants import (
     MULTIPLY,
     NEGATE,
     ROUND,
+    ROUND_QUOTIENT,
     SUBTRACT,
 )
 from scripts.form_progress.exceptions import UnsupportedColumnsError
 from scripts.form_progress.main.rows.product_over_column import product_over_column
+from scripts.form_progress.main.rows.rounded_twice_rows import rounded_twice_rows
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Row
 from scripts.form_requirements._helpers.decimals import decimal_text, largest_steps
@@ -33,6 +35,8 @@ from scripts.form_requirements.types import AnswerType
 
 def round_rows(*, requirement: Requirement, step: Step) -> list[Row]:
     """The rows whose rounded number is beside a point where the answer changes."""
+    if step.operation == ROUND_QUOTIENT:
+        return rounded_twice_rows(requirement=requirement, step=step)
     (operand,) = step.operands
     while isinstance(operand, Step) and operand.operation in (
         AS_DECIMAL,

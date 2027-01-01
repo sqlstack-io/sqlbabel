@@ -9,7 +9,7 @@ use sqlbabel_tree::tree::models::{Node, TypedColumn, Unread};
 
 use crate::expressions::_helpers::numbers::float::float_round;
 use crate::expressions::_helpers::numbers::whole::whole_as_decimal;
-use crate::expressions::_helpers::operators::divide::quotient_to_round;
+use crate::expressions::_helpers::operators::divide::rounded_quotient;
 use crate::expressions::_helpers::reading::typed::typed;
 use crate::expressions::models::Kind;
 
@@ -38,19 +38,17 @@ pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, K
         _ => return Err(Unread::Unsupported),
     };
     let (node, kind) = typed(value, columns)?;
-    let quotient = quotient_to_round(&node, digits, rounding);
     let (node, decimal) = match kind {
-        Kind::Other if let Some((divide, decimal)) = quotient => (divide, decimal),
+        Kind::Other => {
+            return rounded_quotient(&node, digits, rounding)
+                .map(|(node, result)| (node, Kind::Decimal(result)))
+                .ok_or(Unread::UnsupportedTypes);
+        }
         Kind::Decimal(decimal) => (node, decimal),
         Kind::Whole(whole) if call.args.len() > 1 => whole_as_decimal(node, whole)?,
         Kind::Float(width) if call.args.len() == 1 => return float_round(node, width, rounding),
         _ => return Err(Unread::UnsupportedTypes),
     };
-    if matches!(kind, Kind::Other)
-        && matches!(rounding, Rounding::HalfAwayFromZero | Rounding::TowardZero)
-    {
-        return Ok((node, Kind::Decimal(decimal)));
-    }
     let exact = exact_rounded(decimal, digits, rounding).ok_or(Unread::Unsupported)?;
     let result = answer_type(exact, digits)?;
     let node = Node::Operation {

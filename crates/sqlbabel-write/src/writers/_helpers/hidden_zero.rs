@@ -31,6 +31,7 @@ pub(crate) fn changes_zero(operation: Operation) -> bool {
         | Operation::WholeDivide { .. }
         | Operation::Remainder { .. }
         | Operation::Round { .. }
+        | Operation::RoundQuotient { .. }
         | Operation::Negate { .. }
         | Operation::Absolute { .. }
         | Operation::WholeAbsolute { .. }

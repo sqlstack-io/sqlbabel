@@ -552,6 +552,7 @@ NAN: str = "nan"
 NO_NAN: str = "none"
 ROUND: str = "round"
 DIGITS: str = "digits"
+ROUND_QUOTIENT: str = "round a PostgreSQL divide"
 SAME_VALUE: str = "same value"
 COUNT_BITS: str = "count of the 1 bits"
 WHOLE_DIGITS: str = "digits of a whole number"
@@ -702,6 +703,7 @@ BIGNUMERIC_DIGITS: int = 76
 BIGNUMERIC: tuple[int, int] = (BIGNUMERIC_DIGITS, 38)
 SETTINGS: dict[str, tuple[str, ...]] = {
     DIVIDE: (ROUNDING, ON_ZERO),
+    ROUND_QUOTIENT: (DIGITS, ROUNDING),
     WHOLE_DIVIDE: (ON_ZERO,),
     REMAINDER: (REST_SIGN, ON_ZERO),
     ADD: (STEPS,),
@@ -784,6 +786,7 @@ LAST_DIGITS: dict[str, str] = {
 NULL_OVER_ZERO: str = "NULL divided by zero"
 NULL_WHEN_LARGE: str = "NULL for an answer too large"
 QUOTIENT_DECIMALS: str = "decimals of a PostgreSQL divide"
+ROUNDED_TWICE: str = "PostgreSQL divide rounded twice"
 MISSED_ZERO: str = "divide by zero that went unnoticed"
 MISSED_ROOT: str = "square root of a negative number that went unnoticed"
 ROOT_PAST_LIMITS: str = "NULL for the square root of a divide too large below zero"

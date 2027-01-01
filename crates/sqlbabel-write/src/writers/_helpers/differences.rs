@@ -6,6 +6,7 @@ use sqlbabel_tree::operations::main::exact::exact_quotient::exact_quotient;
 use sqlbabel_tree::operations::main::exact::exact_whole::exact_whole;
 use sqlbabel_tree::operations::main::exact::holds_whole::holds_whole;
 use sqlbabel_tree::operations::main::exact::passes_digits::passes_digits;
+use sqlbabel_tree::operations::main::exact::quotient_once::quotient_once;
 use sqlbabel_tree::operations::main::exact::rounds_past::rounds_past;
 use sqlbabel_tree::operations::models::{
     BelowZero, CastNull, CommonFails, CommonOf, DecimalType, DivideResult, ExtremeOf, FloatOnZero,
@@ -49,8 +50,8 @@ use crate::writers::constants::{
     MATHS_DIGITS, MAX_PRECISION, MISSED_LARGE, MISSED_ROOT, MISSED_ZERO, MOST_DECIMALS,
     MOST_DIGITS, NULL_OVER_ZERO, NULL_PAST_LIMITS, NULL_SKIPPED, NULL_WHEN_LARGE, OVER_NULL,
     POWER_DIGITS, POWER_INSIDE, QUOTIENT_DECIMALS, REGROUPED, ROOT_PAST_LIMITS, ROUNDED_DOWN,
-    TOO_LARGE, TOO_LARGE_ELSEWHERE, UNNOTICED_INSIDE, WRAPPED, WRAPPED_INSIDE, WRAPPED_PMOD,
-    WRAPPED_ROUNDING,
+    ROUNDED_TWICE, TOO_LARGE, TOO_LARGE_ELSEWHERE, UNNOTICED_INSIDE, WRAPPED, WRAPPED_INSIDE,
+    WRAPPED_PMOD, WRAPPED_ROUNDING,
 };
 use crate::writers::models::{Differences, KnownDifference, Target};
 
@@ -61,8 +62,60 @@ pub(crate) fn settle(node: &Node, target: Target) -> Result<(Node, Vec<KnownDiff
             operation: operation @ Operation::SeededRandom(function),
             ..
         } => kept_at_home(node, *operation, *function, target.warehouse),
+        Node::Operation {
+            operation: operation @ Operation::RoundQuotient { .. },
+            operands,
+        } if (target.recipe)(*operation).is_none() => {
+            round_exact_quotient(*operation, operands, target)
+        }
         _ => settle_inside(node, target, None, false),
     }
+}
+
+/// A PostgreSQL divide and the rounding around it, rounded once. Only where no other calculation uses the answer, and no divide is inside that one: a small gap could grow there.
+fn round_exact_quotient(
+    operation: Operation,
+    operands: &[Node],
+    target: Target,
+) -> Result<(Node, Vec<KnownDifference>), Refusal> {
+    let refused = Refusal::NoRecipe {
+        operation: operation_name(operation),
+    };
+    let (
+        Operation::RoundQuotient {
+            digits, rounding, ..
+        },
+        [
+            Node::Operation {
+                operation: divide,
+                operands: sides,
+            },
+        ],
+    ) = (operation, operands)
+    else {
+        return Err(refused);
+    };
+    let Some((steps, _)) =
+        quotient_once(*divide, digits, rounding).filter(|_| sides.iter().all(keeps_every_digit))
+    else {
+        return Err(refused);
+    };
+    let nodes = steps
+        .into_iter()
+        .fold(sides.clone(), |operands, operation| {
+            vec![Node::Operation {
+                operation,
+                operands,
+            }]
+        });
+    let [node] = nodes.as_slice() else {
+        return Err(refused);
+    };
+    let (node, used) = settle_inside(node, target, None, false)?;
+    Ok((
+        node,
+        with_difference(used, ROUNDED_TWICE, operation, target)?,
+    ))
 }
 
 /// A random number from a seed, on the warehouse it came from only.
@@ -1030,6 +1083,7 @@ pub(crate) fn can_be_too_large(operation: Operation) -> bool {
         }) => true,
         Operation::ExactDivide { .. }
         | Operation::Extreme { .. }
+        | Operation::RoundQuotient { .. }
         | Operation::SeededRandom(_)
         | Operation::Bucket { .. }
         | Operation::CountBits { .. }

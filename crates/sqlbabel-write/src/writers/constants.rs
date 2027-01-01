@@ -30,6 +30,13 @@ pub const QUOTIENT_DECIMALS: KnownDifference = KnownDifference {
     largest_gap: "5e-17 of the exact answer, plus 5e-17",
 };
 
+/// PostgreSQL rounds a divide to decimals of its own before the rounding asked for.
+pub const ROUNDED_TWICE: KnownDifference = KnownDifference {
+    name: "PostgreSQL divide rounded twice",
+    reason: "PostgreSQL first rounds `a / b` to about 16 digits, and then rounds that as asked. An answer with more digits that is just below a half or a whole number can become it first: `round(2004999999999999999::numeric / 1000000000000000000, 2)` is 2.01 there, and the exact answer rounds to 2.00. The SQL here rounds the exact answer once.",
+    largest_gap: "1 in the last digit kept, plus half a step of PostgreSQL's own divide where that has fewer decimals than were asked for",
+};
+
 /// ClickHouse works out 38-digit adds, subtracts and multiplies in 128 bits without checking every step.
 pub const WRAPPED: KnownDifference = KnownDifference {
     name: "ClickHouse answer that wrapped round",

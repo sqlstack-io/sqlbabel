@@ -16,6 +16,7 @@ from scripts.form_progress.constants import (
     NULL_STEPS,
     OUT_OF_RANGE,
     PAST,
+    ROUND_QUOTIENT,
     SEEDED,
     SEEDED_FUNCTION,
     STEPS,
@@ -92,11 +93,11 @@ def _is_exact_answer(*, requirement: Requirement, row: Row, own: Answer) -> bool
         )
     except OverflowError:
         return False
-    if own is None or worked.number is not None:
+    steps: tuple[Step, ...] = steps_of(requirement.asks)
+    if own is None or worked.number is not None or steps[0].operation == ROUND_QUOTIENT:
         return (None if own is None else Fraction(own)) == worked.number
     return any(
-        step.result is None or (step.hides == BESIDE_ZERO and not Fraction(own))
-        for step in steps_of(requirement.asks)
+        step.result is None or (step.hides == BESIDE_ZERO and not Fraction(own)) for step in steps
     )
 
 

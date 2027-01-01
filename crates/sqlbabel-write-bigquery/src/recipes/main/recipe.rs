@@ -152,6 +152,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::WholeNegate { .. }
         | Operation::WholeRound { .. }
         | Operation::Common { .. }
+        | Operation::RoundQuotient { .. }
         | Operation::SeededRandom(_)
         | Operation::ListProduct { .. }
         | Operation::MayHideFailure(_) => None,

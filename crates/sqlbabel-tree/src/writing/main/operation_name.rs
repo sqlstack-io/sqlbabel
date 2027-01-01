@@ -18,6 +18,7 @@ pub fn operation_name(operation: Operation) -> &'static str {
         Operation::Absolute { .. } => "absolute value",
         Operation::Sign { .. } => "sign",
         Operation::Round { .. } => "round",
+        Operation::RoundQuotient { .. } => "round a PostgreSQL divide",
         Operation::WholeArithmetic { operator, .. } => match operator {
             Operator::Add => "add whole numbers",
             Operator::Subtract => "subtract whole numbers",

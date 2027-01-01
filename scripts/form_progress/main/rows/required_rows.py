@@ -37,6 +37,7 @@ from scripts.form_progress.constants import (
     REMAINDER,
     REPLACE_FLOAT,
     ROUND,
+    ROUND_QUOTIENT,
     ROUND_WHOLE,
     SEEDED,
     SQUARE_ROOT,
@@ -79,7 +80,7 @@ def required_rows(requirement: Requirement) -> tuple[Row, ...]:
             rows += rows_behind_a_sign(requirement=requirement, step=step)
         if step.operation in (ADD, SUBTRACT):
             rows += held_rows(requirement=requirement, step=step)
-        if step.operation in (ROUND, ROUND_WHOLE):
+        if step.operation in (ROUND, ROUND_WHOLE, ROUND_QUOTIENT):
             rows += round_rows(requirement=requirement, step=step)
         if step.operation in (WHOLE_DIVIDE, REMAINDER, FLOAT_REMAINDER):
             rows += cut_rows(requirement=requirement, step=step)
