@@ -59,8 +59,7 @@ def float_row(
         == MISSED_LARGE
     ):
         return WRONG
-    is_replayed_null: bool = target == requirement.warehouse and own is None and theirs is None
-    if not is_replayed_null and not is_own_overflow(
+    if not is_own_overflow(
         requirement=requirement,
         row=row,
         answer=theirs,
