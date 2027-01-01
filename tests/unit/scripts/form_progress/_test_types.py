@@ -396,6 +396,14 @@ class ListRowsTestCase:
 
 
 @dataclass(frozen=True)
+class WrittenDivisorTestCase:
+    description: str
+    first: str
+    divisor: str
+    expected_ends: str
+
+
+@dataclass(frozen=True)
 class BigintEndsTestCase:
     description: str
     requirement: Requirement

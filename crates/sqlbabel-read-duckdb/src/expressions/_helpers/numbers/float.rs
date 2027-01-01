@@ -117,15 +117,12 @@ pub(crate) fn float_round_decimals(
     Ok((node, Kind::Float(width)))
 }
 
-/// Rounding to a whole number. Zero keeps its sign. 32-bit numbers are not read yet.
+/// Rounding to a whole number. Zero keeps its sign. The answer has the width of the number.
 pub(crate) fn float_round(
     value: Node,
     width: FloatWidth,
     rounding: Rounding,
 ) -> Result<(Node, Kind), Unread> {
-    if width != FloatWidth::Double {
-        return Err(Unread::UnsupportedTypes);
-    }
     let node = Node::Operation {
         operation: Operation::FloatRound {
             width,

@@ -89,11 +89,15 @@ pub(crate) fn extreme(pick: Pick, sides: Vec<(Node, Kind)>) -> Result<(Node, Kin
     Ok((node, kind))
 }
 
-/// NaN is the greatest number. 32-bit answers are not read yet.
+/// NaN is the greatest number. Only 32-bit numbers on every side give a 32-bit answer that is read.
 fn float_extreme(pick: Pick, sides: Vec<(Node, Kind)>) -> Result<(Node, Kind), Unread> {
-    let width = FloatWidth::Double;
-    let is_double = |kind: Kind| kind == Kind::Float(width);
-    if !sides.iter().any(|(_, kind)| is_double(*kind)) {
+    let is_single = |kind: Kind| kind == Kind::Float(FloatWidth::Single);
+    let width = if sides.iter().all(|(_, kind)| is_single(*kind)) {
+        FloatWidth::Single
+    } else {
+        FloatWidth::Double
+    };
+    if !sides.iter().any(|(_, kind)| *kind == Kind::Float(width)) {
         return Err(Unread::UnsupportedTypes);
     }
     let nan = match pick {

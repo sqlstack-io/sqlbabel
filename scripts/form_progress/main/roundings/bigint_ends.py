@@ -5,7 +5,14 @@ from __future__ import annotations
 from fractions import Fraction
 
 from scripts.form_progress._helpers.steps import constant_of, kind_of
-from scripts.form_progress.constants import AS_FLOAT, FLOAT_DIVIDE, NEVER, POSSIBLE, SMALL_BITS
+from scripts.form_progress.constants import (
+    AS_FLOAT,
+    FLOAT_DIVIDE,
+    INT64_BITS,
+    NEVER,
+    POSSIBLE,
+    SMALL_BITS,
+)
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_requirements.models import WholeType
 
@@ -33,5 +40,7 @@ def bigint_ends(*, step: Step, requirement: Requirement) -> str:
         if isinstance(inside, str) and inside not in requirement.columns
         else None
     )
-    is_large: bool = written is not None and abs(Fraction(written)) > 1
-    return NEVER if kinds[0].bits <= SMALL_BITS or is_large else POSSIBLE
+    is_halved: bool = written is not None and abs(Fraction(written)) > 1
+    first: WholeType = kinds[0]
+    is_inside: bool = is_halved and first.signed and first.bits <= INT64_BITS
+    return NEVER if first.bits <= SMALL_BITS or is_inside else POSSIBLE

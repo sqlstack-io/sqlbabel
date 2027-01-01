@@ -5,7 +5,6 @@ form = "Ceiling"
 
 [not_covered.columns]
 "a floating-point column rounded to decimals or to tens" = "each warehouse calculates it differently; next"
-"a 32-bit floating-point column" = "next, with its own rows"
 "a Databricks floating-point column given digits, such as ceil(a, 2)" = "a cast to a decimal comes first; next"
 
 [[left_out]]
@@ -27,44 +26,12 @@ refused = [
 read = { sql = "ceiling(a)", a = "float64" }
 
 [[left_out]]
-claim = "a 32-bit floating-point column"
-warehouse = "postgres"
-refused = [
-  { sql = "ceil(a)", a = "float32" },
-]
-read = { sql = "ceil(a)", a = "float64" }
-
-[[left_out]]
-claim = "a 32-bit floating-point column"
-warehouse = "clickhouse"
-refused = [
-  { sql = "ceiling(a)", a = "float32" },
-]
-read = { sql = "ceiling(a)", a = "float64" }
-
-[[left_out]]
-claim = "a 32-bit floating-point column"
-warehouse = "duckdb"
-refused = [
-  { sql = "ceil(a)", a = "float32" },
-]
-read = { sql = "ceil(a)", a = "float64" }
-
-[[left_out]]
 claim = "a Databricks floating-point column given digits, such as ceil(a, 2)"
 warehouse = "databricks"
 refused = [
   { sql = "ceil(a, 0)", a = "float64" },
   { sql = "ceil(a, 2)", a = "float64" },
   { sql = "ceil(a, -1)", a = "float64" },
-]
-read = { sql = "ceil(a)", a = "float64" }
-
-[[left_out]]
-claim = "a 32-bit floating-point column"
-warehouse = "databricks"
-refused = [
-  { sql = "ceil(a)", a = "float32" },
 ]
 read = { sql = "ceil(a)", a = "float64" }
 
@@ -1133,6 +1100,7 @@ rounding = "up"
 zero = "keeps its sign"
 types = [
   { a = "float64", result = "float64" },
+  { a = "float32", as_float = { a = "nearest" }, result = "float64" },
 ]
 
 [[requirement]]
@@ -1143,6 +1111,7 @@ operation = "negate a floating-point number"
 operands = [{ operation = "round a floating-point number", operands = ["a"], rounding = "up", zero = "keeps its sign" }]
 types = [
   { a = "float64", inner = "float64", answer_type = "float64" },
+  { a = "float32", inner_as_float = { a = "nearest" }, inner = "float64", answer_type = "float64" },
 ]
 
 [[requirement]]
@@ -1166,6 +1135,7 @@ rounding = "up"
 zero = "keeps its sign"
 types = [
   { a = "float64", result = "float64" },
+  { a = "float32", result = "float32" },
 ]
 
 [[requirement]]
@@ -1176,6 +1146,7 @@ operation = "negate a floating-point number"
 operands = [{ operation = "round a floating-point number", operands = ["a"], rounding = "up", zero = "keeps its sign" }]
 types = [
   { a = "float64", inner = "float64", answer_type = "float64" },
+  { a = "float32", inner = "float32", answer_type = "float32" },
 ]
 
 [[requirement]]
@@ -1187,6 +1158,7 @@ operands = [{ operation = "round a floating-point number", operands = ["a"], rou
 past = "infinity or zero"
 types = [
   { a = "float64", inner = "float64", result = "float64" },
+  { a = "float32", inner = "float32", as_float = { inner = "nearest", a = "nearest" }, result = "float64" },
 ]
 
 [[requirement]]
@@ -1199,6 +1171,7 @@ rounding = "up"
 zero = "keeps its sign"
 types = [
   { a = "float64", result = "float64" },
+  { a = "float32", result = "float32" },
 ]
 
 [[requirement]]
@@ -1209,6 +1182,7 @@ operation = "negate a floating-point number"
 operands = [{ operation = "round a floating-point number", operands = ["a"], rounding = "up", zero = "keeps its sign" }]
 types = [
   { a = "float64", inner = "float64", answer_type = "float64" },
+  { a = "float32", inner = "float32", answer_type = "float32" },
 ]
 
 [[requirement]]
@@ -1220,6 +1194,7 @@ operands = [{ operation = "round a floating-point number", operands = ["a"], rou
 past = "infinity or zero"
 types = [
   { a = "float64", inner = "float64", result = "float64" },
+  { a = "float32", inner = "float32", result = "float32" },
 ]
 
 [[requirement]]
@@ -1434,6 +1409,7 @@ operands = ["a"]
 rounding = "up"
 types = [
   { a = "float64", result = "int64" },
+  { a = "float32", as_float = { a = "nearest" }, result = "int64" },
 ]
 
 [[requirement]]
@@ -1445,6 +1421,7 @@ operands = [{ operation = "round a floating-point number into a BIGINT", operand
 past = "error"
 types = [
   { a = "float64", inner = "int64", result = "int64" },
+  { a = "float32", inner_as_float = { a = "nearest" }, inner = "int64", result = "int64" },
 ]
 
 [[requirement]]

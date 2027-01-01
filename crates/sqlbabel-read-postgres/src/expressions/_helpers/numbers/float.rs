@@ -68,15 +68,14 @@ pub(crate) fn float_negate(value: Node, width: FloatWidth) -> (Node, Kind) {
     (node, Kind::Float(width))
 }
 
-/// Rounding to a whole number. Zero keeps its sign. Its `round` sends halves to even, though the one for decimals does not. 32-bit numbers are not read yet.
+/// Rounding to a whole number. Zero keeps its sign. Its `round` sends halves to even, though the one for decimals does not. A 32-bit number becomes a 64-bit one first.
 pub(crate) fn float_round(
     value: Node,
     width: FloatWidth,
     rounding: Rounding,
 ) -> Result<(Node, Kind), Unread> {
-    if width != FloatWidth::Double {
-        return Err(Unread::UnsupportedTypes);
-    }
+    let value = to_float(value, Kind::Float(width), FloatWidth::Double)?;
+    let width = FloatWidth::Double;
     let rounding = match rounding {
         Rounding::HalfAwayFromZero => Rounding::HalfToEven,
         other => other,

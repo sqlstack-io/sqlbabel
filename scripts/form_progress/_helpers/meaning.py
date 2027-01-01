@@ -99,6 +99,7 @@ from scripts.form_requirements.models import (
     TruthType,
     WholeType,
 )
+from scripts.form_requirements.types import NumberType
 
 
 def right_answer(*, requirement: Requirement, row: Row) -> Worked:
@@ -376,14 +377,15 @@ def _sign_of_float(
 
 def _rounded_column(*, step: Step, values: Values, requirement: Requirement) -> Worked:
     """A floating-point column rounded into a whole-number type. Nothing inside is worked out."""
-    (operand,) = step.operands
-    if operand not in requirement.columns or not isinstance(step.result, WholeType):
+    name: str | None = column_of(operand=step.operands[0], requirement=requirement)
+    kind: NumberType | None = requirement.columns.get(name) if name else None
+    if name is None or not isinstance(kind, FloatType) or not isinstance(step.result, WholeType):
         raise UnsupportedColumnsError(requirement.sql)
-    text: str | None = values[str(operand)]
+    text: str | None = values[name]
     if text is None:
         return Worked(number=None, too_large=False)
     number: int = rounded_into(
-        value=float(text), rounding=step.settings[ROUNDING], kind=step.result
+        value=float_of(text=text, kind=kind), rounding=step.settings[ROUNDING], kind=step.result
     )
     return Worked(number=Fraction(number), too_large=False)
 

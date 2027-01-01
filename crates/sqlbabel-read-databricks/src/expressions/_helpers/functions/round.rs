@@ -4,11 +4,13 @@ use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::functions::models::Function;
 use sqlbabel_syntax::expressions::names::models::Literal;
 use sqlbabel_tree::operations::main::exact::exact_rounded::exact_rounded;
-use sqlbabel_tree::operations::models::{DecimalType, Operation, PastRounding, Rounding, ZeroSign};
+use sqlbabel_tree::operations::models::{
+    DecimalType, FloatWidth, Operation, PastRounding, Rounding, ZeroSign,
+};
 use sqlbabel_tree::tree::models::{Node, TypedColumn, Unread};
 
 use crate::expressions::_helpers::numbers::float::{
-    BIGINT, float_round, float_round_decimals, float_to_bigint,
+    BIGINT, float_round, float_round_decimals, float_to_bigint, to_float,
 };
 use crate::expressions::_helpers::numbers::whole::{whole_as_decimal, whole_round};
 use crate::expressions::_helpers::reading::typed::{is_plain, typed};
@@ -27,11 +29,13 @@ const FUNCTIONS: [(&str, Rounding); 5] = [
     ("ceiling", Rounding::Up),
 ];
 
-/// Databricks has no function that cuts a number off. `round` and `bround` keep a whole number's type. `floor` and `ceil` make a BIGINT of it, or a decimal when they are given digits, and a BIGINT of a floating-point number too.
+/// Databricks has no function that cuts a number off. `round` and `bround` keep a whole number's type. `floor` and `ceil` make a BIGINT of it, or a decimal when they are given digits, and a BIGINT of a floating-point number too. `rint` always answers in 64 bits.
 pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, Kind), Unread> {
     if let ([value], true) = (call.args.as_slice(), is_plain(call, "rint")) {
         return match typed(value, columns)? {
-            (node, Kind::Float(width)) => {
+            (node, kind @ Kind::Float(_)) => {
+                let width = FloatWidth::Double;
+                let node = to_float(node, kind, width)?;
                 float_round(node, width, Rounding::HalfToEven, ZeroSign::Kept)
             }
             _ => Err(Unread::UnsupportedTypes),

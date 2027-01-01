@@ -2,7 +2,7 @@
 
 use sqlbabel_tree::operations::main::sql::extreme_sql::extreme_sql;
 use sqlbabel_tree::operations::models::{
-    ExtremeFunctions, ExtremeOf, FloatWidth, NanBeside, Nulls, NumberType, Operation, Pick,
+    ExtremeFunctions, ExtremeOf, NanBeside, Nulls, NumberType, Operation, Pick,
 };
 use sqlbabel_tree::writing::models::Piece;
 
@@ -15,8 +15,8 @@ pub(crate) fn extreme(operation: Operation) -> Option<Vec<Piece>> {
     let Operation::Extreme { pick, nulls, value } = operation else {
         return None;
     };
-    if let ExtremeOf::Float { width, nan } = value {
-        return (width == FloatWidth::Double).then(|| float_extreme(pick, nulls, nan));
+    if let ExtremeOf::Float { nan, .. } = value {
+        return Some(float_extreme(pick, nulls, nan));
     }
     let (greatest, least, close) = match nulls {
         Nulls::Skipped => (

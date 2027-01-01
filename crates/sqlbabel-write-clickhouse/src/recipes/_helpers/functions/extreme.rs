@@ -15,13 +15,18 @@ const MAX_PRECISION: u8 = 76;
 /// The most bits of a whole number that ClickHouse casts to a decimal with decimals.
 const LARGEST_CAST: u16 = 64;
 
-/// `greatest` and `least` skip NULL and NaN.
+/// `greatest` and `least` skip NULL and NaN. Its `nan` has 64 bits.
 pub(crate) fn extreme(operation: Operation) -> Option<Vec<Piece>> {
     let Operation::Extreme { pick, nulls, value } = operation else {
         return None;
     };
     if let ExtremeOf::Float { width, nan } = value {
-        return (width == FloatWidth::Double).then(|| float_extreme(pick, nulls, nan));
+        let mut pieces = float_extreme(pick, nulls, nan);
+        if width == FloatWidth::Single && nan == NanBeside::Wins {
+            pieces.insert(0, Piece::Sql("toFloat32("));
+            pieces.push(Piece::Sql(")"));
+        }
+        return Some(pieces);
     }
     extreme_sql(
         operation,

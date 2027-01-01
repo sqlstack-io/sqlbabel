@@ -12,7 +12,7 @@ form = "Least, skipping NULLs"
 "dd.functions.timestamptz.least" = "of timestamps; comes with their own forms"
 
 [not_covered.columns]
-"a 32-bit floating-point answer" = "DuckDB does not always keep the first of 0 and -0; the others follow with it"
+"a 32-bit floating-point answer on DuckDB" = "it does not always keep the first of 0 and -0"
 "decimals that need more than 38 digits together" = "Databricks and DuckDB round them without an error"
 "a DuckDB uint128 column beside a signed one" = "DuckDB gives the answer a type that cannot hold it"
 
@@ -41,31 +41,7 @@ refused = [
 read = { sql = "least(a, b)", a = "int32", b = "int32" }
 
 [[left_out]]
-claim = "a 32-bit floating-point answer"
-warehouse = "databricks"
-refused = [
-  { sql = "least(a, b)", a = "float32", b = "float32" },
-]
-read = { sql = "least(a, b)", a = "float32", b = "float64" }
-
-[[left_out]]
-claim = "a 32-bit floating-point answer"
-warehouse = "postgres"
-refused = [
-  { sql = "least(a, b)", a = "float32", b = "float32" },
-]
-read = { sql = "least(a, b)", a = "float32", b = "float64" }
-
-[[left_out]]
-claim = "a 32-bit floating-point answer"
-warehouse = "clickhouse"
-refused = [
-  { sql = "least(a, b)", a = "float32", b = "float32" },
-]
-read = { sql = "least(a, b)", a = "float32", b = "float64" }
-
-[[left_out]]
-claim = "a 32-bit floating-point answer"
+claim = "a 32-bit floating-point answer on DuckDB"
 warehouse = "duckdb"
 refused = [
   { sql = "least(a, b)", a = "float32", b = "float32" },
@@ -285,6 +261,7 @@ nulls = "skipped"
 nan = "skipped"
 types = [
   { a = "float64", b = "float64", result = "float64" },
+  { a = "float32", b = "float32", result = "float32" },
   { a = "float32", b = "float64", as_float = { a = "nearest" }, result = "float64" },
   { a = "float64", b = [10, 2], as_float = { b = "nearest" }, result = "float64" },
   { a = [38, 10], b = "float64", as_float = { a = "nearest" }, result = "float64" },
@@ -368,6 +345,7 @@ nulls = "skipped"
 nan = "skipped"
 types = [
   { a = "float64", b = "float64", inner = "float64", result = "float64" },
+  { a = "float32", b = "float32", inner = "float32", result = "float32" },
 ]
 
 [[requirement]]
@@ -452,6 +430,7 @@ nulls = "skipped"
 nan = "skipped"
 types = [
   { a = "float64", b = "float64", result = "float64" },
+  { a = "float32", b = "float32", result = "float32" },
   { a = "float32", b = "float64", as_float = { a = "nearest" }, result = "float64" },
   { a = "float64", b = [10, 2], as_float = { b = "nearest" }, result = "float64" },
   { a = [38, 10], b = "float64", as_float = { a = "nearest" }, result = "float64" },
@@ -536,6 +515,7 @@ nulls = "skipped"
 nan = "skipped"
 types = [
   { a = "float64", b = "float64", inner = "float64", result = "float64" },
+  { a = "float32", b = "float32", inner = "float32", result = "float32" },
 ]
 
 [[requirement]]
@@ -607,6 +587,7 @@ nulls = "skipped"
 nan = "skipped"
 types = [
   { a = "float64", b = "float64", result = "float64" },
+  { a = "float32", b = "float32", result = "float32" },
   { a = "float32", b = "float64", as_float = { a = "nearest" }, result = "float64" },
   { a = "int32", b = "float64", as_float = { a = "nearest" }, result = "float64" },
   { a = "float64", b = "uint8", as_float = { b = "nearest" }, result = "float64" },
@@ -677,6 +658,7 @@ nulls = "skipped"
 nan = "skipped"
 types = [
   { a = "float64", b = "float64", inner = "float64", result = "float64" },
+  { a = "float32", b = "float32", inner = "float32", result = "float32" },
 ]
 
 [[requirement]]

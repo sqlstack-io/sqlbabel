@@ -9,11 +9,14 @@ import pytest
 from scripts.form_progress._helpers.read import parse_requirements
 from scripts.form_progress._helpers.trees import is_expected
 from scripts.form_progress.main.judging.true_to_tree import is_true_to_tree
+from scripts.form_progress.main.roundings.bigint_ends import bigint_ends
+from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Row
 from tests.unit.scripts.form_progress._test_types import (
     BigintEndsTestCase,
     FloatRowTestCase,
     OwnFloatTestCase,
+    WrittenDivisorTestCase,
 )
 from tests.unit.scripts.form_progress.helpers import bigint_tree, direction_of
 
@@ -39,6 +42,21 @@ rounding = "down"
 types = [
   { a = "int64", b = "int64", inner = "float64", inner_as_float = { a = "nearest", b = "nearest" }, result = "int64" },
   { a = "int32", b = "int64", inner = "float64", inner_as_float = { a = "nearest", b = "nearest" }, result = "int64" },
+]
+"""
+_WRITTEN: str = """
+form = "Floor"
+
+[[requirement]]
+warehouse = "databricks"
+features = ["floor"]
+sql = "floor(a / DIVISOR)"
+operation = "round a floating-point number into a BIGINT"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "DIVISOR"], on_zero = "error", past = "infinity or zero" }]
+rounding = "down"
+constant_type = "int32"
+types = [
+  { a = "FIRST", inner = "float64", inner_as_float = { a = "nearest", "DIVISOR" = "nearest" }, result = "int64" },
 ]
 """
 _FLOOR, _DIVIDE, _SMALL = parse_requirements(_FILE)
@@ -122,3 +140,26 @@ def test_given_a_quotient_when_read_then_the_tree_says_whether_it_reaches_the_en
     tree: dict[str, Any] = bigint_tree(bits=test_case.bits, ends=test_case.ends)
     found: bool = is_expected(tree=tree, requirement=test_case.requirement)
     assert found == test_case.expected_match
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        WrittenDivisorTestCase("half of 64 bits", "int64", "2", "never"),
+        WrittenDivisorTestCase("minus half of 64 bits", "int64", "-2", "never"),
+        WrittenDivisorTestCase("all of 64 bits", "int64", "1", "possible"),
+        WrittenDivisorTestCase("64 bits with the other sign", "int64", "-1", "possible"),
+        WrittenDivisorTestCase("half of 64 unsigned bits", "uint64", "2", "possible"),
+        WrittenDivisorTestCase("half of 128 bits", "int128", "2", "possible"),
+        WrittenDivisorTestCase("32 bits", "int32", "1", "never"),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_written_divisor_when_divided_then_the_first_number_decides_about_the_ends(
+    test_case: WrittenDivisorTestCase,
+) -> None:
+    written: str = _WRITTEN.replace("DIVISOR", test_case.divisor).replace("FIRST", test_case.first)
+    requirement: Requirement = parse_requirements(written)[0]
+    assert isinstance(requirement.asks, Step)
+    found: str = bigint_ends(step=requirement.asks, requirement=requirement)
+    assert found == test_case.expected_ends

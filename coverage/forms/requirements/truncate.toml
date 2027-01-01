@@ -6,7 +6,6 @@ form = "Truncate"
 [not_covered.columns]
 "a BigQuery whole-number column rounded to tens, such as TRUNC(a, -1)" = "answers in floating point, as for a floating-point column; next"
 "a floating-point column rounded to decimals or to tens" = "each warehouse calculates it differently; next"
-"a 32-bit floating-point column" = "next, with its own rows"
 "a PostgreSQL divide rounded to tens, such as trunc(a / b, -1)" = "not read yet"
 
 [[left_out]]
@@ -50,30 +49,6 @@ warehouse = "duckdb"
 refused = [
   { sql = "trunc(a, 2)", a = "float64" },
   { sql = "trunc(a, -1)", a = "float64" },
-]
-read = { sql = "trunc(a)", a = "float64" }
-
-[[left_out]]
-claim = "a 32-bit floating-point column"
-warehouse = "postgres"
-refused = [
-  { sql = "trunc(a)", a = "float32" },
-]
-read = { sql = "trunc(a)", a = "float64" }
-
-[[left_out]]
-claim = "a 32-bit floating-point column"
-warehouse = "clickhouse"
-refused = [
-  { sql = "trunc(a)", a = "float32" },
-]
-read = { sql = "trunc(a)", a = "float64" }
-
-[[left_out]]
-claim = "a 32-bit floating-point column"
-warehouse = "duckdb"
-refused = [
-  { sql = "trunc(a)", a = "float32" },
 ]
 read = { sql = "trunc(a)", a = "float64" }
 
@@ -1284,6 +1259,7 @@ rounding = "toward zero"
 zero = "keeps its sign"
 types = [
   { a = "float64", result = "float64" },
+  { a = "float32", as_float = { a = "nearest" }, result = "float64" },
 ]
 
 [[requirement]]
@@ -1294,6 +1270,7 @@ operation = "negate a floating-point number"
 operands = [{ operation = "round a floating-point number", operands = ["a"], rounding = "toward zero", zero = "keeps its sign" }]
 types = [
   { a = "float64", inner = "float64", answer_type = "float64" },
+  { a = "float32", inner_as_float = { a = "nearest" }, inner = "float64", answer_type = "float64" },
 ]
 
 [[requirement]]
@@ -1317,6 +1294,7 @@ rounding = "toward zero"
 zero = "keeps its sign"
 types = [
   { a = "float64", result = "float64" },
+  { a = "float32", result = "float32" },
 ]
 
 [[requirement]]
@@ -1327,6 +1305,7 @@ operation = "negate a floating-point number"
 operands = [{ operation = "round a floating-point number", operands = ["a"], rounding = "toward zero", zero = "keeps its sign" }]
 types = [
   { a = "float64", inner = "float64", answer_type = "float64" },
+  { a = "float32", inner = "float32", answer_type = "float32" },
 ]
 
 [[requirement]]
@@ -1338,6 +1317,7 @@ operands = [{ operation = "round a floating-point number", operands = ["a"], rou
 past = "infinity or zero"
 types = [
   { a = "float64", inner = "float64", result = "float64" },
+  { a = "float32", inner = "float32", as_float = { inner = "nearest", a = "nearest" }, result = "float64" },
 ]
 
 [[requirement]]
@@ -1350,6 +1330,7 @@ rounding = "toward zero"
 zero = "keeps its sign"
 types = [
   { a = "float64", result = "float64" },
+  { a = "float32", result = "float32" },
 ]
 
 [[requirement]]
@@ -1360,6 +1341,7 @@ operation = "negate a floating-point number"
 operands = [{ operation = "round a floating-point number", operands = ["a"], rounding = "toward zero", zero = "keeps its sign" }]
 types = [
   { a = "float64", inner = "float64", answer_type = "float64" },
+  { a = "float32", inner = "float32", answer_type = "float32" },
 ]
 
 [[requirement]]
@@ -1371,6 +1353,7 @@ operands = [{ operation = "round a floating-point number", operands = ["a"], rou
 past = "infinity or zero"
 types = [
   { a = "float64", inner = "float64", result = "float64" },
+  { a = "float32", inner = "float32", result = "float32" },
 ]
 
 [[requirement]]

@@ -64,6 +64,7 @@ TYPE_EXTREMES: dict[str, tuple[Extreme, ...]] = {
 
 FLOAT_VALUES: tuple[str, ...] = ("0", "-0.0", "1", "3", "0.1", "-1.5", "inf", "-inf", "nan")
 DIGITS_OF: dict[int, int] = {32: 24, 64: 53}
+STORED_AS: dict[int, tuple[str, str]] = {32: ("<f", "<I"), 64: ("<d", "<Q")}
 LARGEST_POWER: dict[int, int] = {32: 127, 64: 1023}
 SMALLEST_POWER: dict[int, int] = {32: -149, 64: -1074}
 EXTENDED_DIGITS: int = 64

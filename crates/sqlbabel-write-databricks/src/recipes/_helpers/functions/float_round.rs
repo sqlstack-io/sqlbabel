@@ -4,15 +4,12 @@ use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::models::{FloatWidth, Rounding, ZeroSign};
 use sqlbabel_tree::writing::models::Piece;
 
-/// `FLOOR`, `CEIL` and a cast give a BIGINT, which is exact below 2 to the 52nd. Every larger number is whole already. Only 64-bit numbers are written.
+/// `FLOOR`, `CEIL` and a cast give a BIGINT, which is exact below 2 to the 52nd. Every larger number is whole already. Only `ROUND` and `BROUND` answer a 32-bit number in 32 bits.
 pub(crate) fn float_round(
     width: FloatWidth,
     rounding: Rounding,
     zero: ZeroSign,
 ) -> Option<Vec<Piece>> {
-    if width != FloatWidth::Double {
-        return None;
-    }
     let text = match (rounding, zero) {
         (Rounding::HalfAwayFromZero, ZeroSign::Kept) => {
             "CASE WHEN ROUND(#) = 0 THEN # * 0 ELSE ROUND(#) END"
@@ -39,5 +36,10 @@ pub(crate) fn float_round(
             "CASE WHEN ABS(#) < 4503599627370496 THEN CEIL(#) ELSE # END"
         }
     };
-    Some(filled(text))
+    let mut pieces = filled(text);
+    if width == FloatWidth::Single && !matches!(text, "ROUND(#)" | "BROUND(#)") {
+        pieces.insert(0, Piece::Sql("CAST("));
+        pieces.push(Piece::Sql(" AS FLOAT)"));
+    }
+    Some(pieces)
 }

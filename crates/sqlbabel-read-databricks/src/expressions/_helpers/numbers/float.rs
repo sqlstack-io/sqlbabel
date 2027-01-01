@@ -146,16 +146,13 @@ pub(crate) fn float_round_decimals(
     Ok((node, Kind::Float(width)))
 }
 
-/// Rounding to a whole number. `round` and `bround` give a zero without a sign, and `rint` keeps it. 32-bit numbers are not read yet.
+/// Rounding to a whole number. `round` and `bround` give a zero without a sign, and `rint` keeps it.
 pub(crate) fn float_round(
     value: Node,
     width: FloatWidth,
     rounding: Rounding,
     zero: ZeroSign,
 ) -> Result<(Node, Kind), Unread> {
-    if width != FloatWidth::Double {
-        return Err(Unread::UnsupportedTypes);
-    }
     let node = Node::Operation {
         operation: Operation::FloatRound {
             width,
@@ -167,15 +164,13 @@ pub(crate) fn float_round(
     Ok((node, Kind::Float(width)))
 }
 
-/// `floor` and `ceil`, which answer in BIGINT. Only a 64-bit number is read.
+/// `floor` and `ceil`, which answer in BIGINT. A 32-bit number becomes a 64-bit one first.
 pub(crate) fn float_to_bigint(
     value: Node,
     width: FloatWidth,
     rounding: Rounding,
 ) -> Result<(Node, Kind), Unread> {
-    if width != FloatWidth::Double {
-        return Err(Unread::UnsupportedTypes);
-    }
+    let value = to_float(value, Kind::Float(width), FloatWidth::Double)?;
     let node = Node::Operation {
         operation: Operation::FloatToBigint {
             rounding,
@@ -186,7 +181,7 @@ pub(crate) fn float_to_bigint(
     Ok((node, Kind::Whole(BIGINT)))
 }
 
-/// A quotient of two whole numbers stays inside a BIGINT when the first has at most 32 bits, or the second is written and is not 0, 1 or -1.
+/// A quotient of two whole numbers stays inside a BIGINT when the first has at most 32 bits, or is signed with at most 64 and the second is written and not 0, 1 or -1. Half the largest unsigned number is already past the end as floating point.
 fn bigint_ends(value: &Node) -> BigintEnds {
     let Node::Operation {
         operation,
@@ -201,7 +196,9 @@ fn bigint_ends(value: &Node) -> BigintEnds {
             match (whole_side(dividend), whole_side(divisor)) {
                 (Some((whole, _)), Some((_, number)))
                     if whole.bits <= SMALL_BITS
-                        || matches!(number, Node::Value(Value::Integer(number)) if number.unsigned_abs() > 1) =>
+                        || (whole.signed
+                            && whole.bits <= BIGINT.bits
+                            && matches!(number, Node::Value(Value::Integer(number)) if number.unsigned_abs() > 1)) =>
                 {
                     BigintEnds::Never
                 }

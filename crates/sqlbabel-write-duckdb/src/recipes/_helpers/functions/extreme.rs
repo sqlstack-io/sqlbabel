@@ -1,7 +1,9 @@
 //! `extreme`: DuckDB's SQL for the greatest or the least of two values.
 
 use sqlbabel_tree::operations::main::sql::extreme_sql::extreme_sql;
-use sqlbabel_tree::operations::models::{ExtremeFunctions, Nulls, NumberType, Operation};
+use sqlbabel_tree::operations::models::{
+    ExtremeFunctions, ExtremeOf, FloatWidth, Nulls, NumberType, Operation,
+};
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::numbers::whole::{cast, whole_to_decimal};
@@ -10,9 +12,9 @@ use crate::recipes::main::column_type::column_type;
 /// The most digits a DuckDB decimal holds.
 const MAX_PRECISION: u8 = 38;
 
-/// `greatest` and `least` skip NULL, and always work out both sides.
+/// `greatest` and `least` skip NULL, and always work out both sides. Between 0 and -0 the 32-bit ones do not always keep the first, so the 64-bit ones are used.
 pub(crate) fn extreme(operation: Operation) -> Option<Vec<Piece>> {
-    extreme_sql(
+    let pieces = extreme_sql(
         operation,
         ExtremeFunctions {
             greatest: "GREATEST(",
@@ -23,7 +25,30 @@ pub(crate) fn extreme(operation: Operation) -> Option<Vec<Piece>> {
             by_itself: |_, _, _| true,
             cast: in_type,
         },
-    )
+    )?;
+    if !matches!(
+        operation,
+        Operation::Extreme {
+            value: ExtremeOf::Float {
+                width: FloatWidth::Single,
+                ..
+            },
+            ..
+        }
+    ) {
+        return Some(pieces);
+    }
+    let mut single = vec![Piece::Sql("CAST(")];
+    for piece in pieces {
+        match piece {
+            Piece::Operand(_) => {
+                single.extend([Piece::Sql("CAST("), piece, Piece::Sql(" AS DOUBLE)")]);
+            }
+            other => single.push(other),
+        }
+    }
+    single.push(Piece::Sql(" AS FLOAT)"));
+    Some(single)
 }
 
 fn stored(kind: NumberType) -> Option<NumberType> {
