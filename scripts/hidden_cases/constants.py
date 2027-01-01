@@ -6,6 +6,7 @@ HIDDEN_DIRECTORY: str = "coverage/forms/hidden"
 RANDOM_ROWS: int = 60
 NULL_IN: int = 12
 ZERO_IN: int = 12
+LIST_LENGTHS: tuple[int, ...] = (0, 1, 2, 3, 5, 12, 60)
 LARGEST_EXPONENT: dict[int, tuple[int, ...]] = {32: (10, 60, 128), 64: (10, 60, 500, 1024)}
 
 ATTEMPT: str = "attempt"

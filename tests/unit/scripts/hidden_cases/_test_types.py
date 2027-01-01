@@ -40,6 +40,13 @@ class UnprovenTestCase:
 
 
 @dataclass(frozen=True)
+class ListRowsTestCase:
+    description: str
+    warehouse: str
+    expected_null_inside: bool
+
+
+@dataclass(frozen=True)
 class EmptyTestCase:
     description: str
     sealed: Sealed
