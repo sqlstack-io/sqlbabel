@@ -1,9 +1,9 @@
 //! `marked_beside_null`: a step of a function that does not fail on zero, marked where a failure beside NULL can go unnoticed.
 
 use crate::operations::models::{FloatOnZero, Hides, OnZero, Operation};
-use crate::tree::main::can_fail_unnoticed::can_fail_unnoticed;
-use crate::tree::main::can_overflow::can_overflow;
-use crate::tree::main::is_written_number::is_written_number;
+use crate::tree::main::failures::can_fail_unnoticed::can_fail_unnoticed;
+use crate::tree::main::failures::can_overflow::can_overflow;
+use crate::tree::main::numbers::is_written_number::is_written_number;
 use crate::tree::models::Node;
 
 /// `node` with that mark in place of any other. The function turns no failure inside it into NULL or zero, but may not notice one beside a side that is NULL. A dividend that fails is always noticed where a NULL divisor gives zero, and so is the base of a power. A number written in the query is never NULL.

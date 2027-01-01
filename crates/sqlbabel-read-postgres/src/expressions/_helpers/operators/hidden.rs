@@ -1,8 +1,8 @@
 //! Where PostgreSQL may answer without noticing a failure.
 
 use sqlbabel_tree::operations::models::{Hides, Operation};
-use sqlbabel_tree::tree::main::can_fail_unnoticed::can_fail_unnoticed;
-use sqlbabel_tree::tree::main::is_written_number::is_written_number;
+use sqlbabel_tree::tree::main::failures::can_fail_unnoticed::can_fail_unnoticed;
+use sqlbabel_tree::tree::main::numbers::is_written_number::is_written_number;
 use sqlbabel_tree::tree::models::Node;
 
 /// `operation` on `left` and `right`. PostgreSQL does not work one side out when the query defines the other as NULL. A number written in the query is never NULL.

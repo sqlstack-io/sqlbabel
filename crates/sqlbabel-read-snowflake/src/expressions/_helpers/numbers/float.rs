@@ -5,7 +5,7 @@ use sqlbabel_tree::operations::models::{
     FloatOnZero, FloatSource, FloatWidth, NumberType, OnZero, Operation, Operator, PastFloat,
     Rounding, ToFloatRule, ZeroSign,
 };
-use sqlbabel_tree::tree::main::float_remainder as remainder_node;
+use sqlbabel_tree::tree::main::shapes::float_remainder as remainder_node;
 use sqlbabel_tree::tree::models::{ColumnType as Kind, DoubleConstant, Node, Unread, Value};
 
 use crate::expressions::_helpers::operators::hidden::between;

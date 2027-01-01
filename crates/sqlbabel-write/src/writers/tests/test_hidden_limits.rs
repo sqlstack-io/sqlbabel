@@ -163,13 +163,6 @@ fn given_a_side_that_does_not_fit_when_its_divide_can_be_null_then_that_is_named
 
 #[test]
 fn given_a_safe_function_that_is_null_for_a_zero_when_a_side_does_not_fit_then_that_is_named() {
-    let around = |function: Node, sides: Vec<Node>| match function {
-        Node::Operation { operation, .. } => Node::Operation {
-            operation,
-            operands: sides,
-        },
-        other => other,
-    };
     let step = |operation: Operation, left: Node, right: Node| Node::Operation {
         operation,
         operands: vec![left, right],
@@ -198,21 +191,21 @@ fn given_a_safe_function_that_is_null_for_a_zero_when_a_side_does_not_fit_then_t
     let test_cases = [
         DifferenceTestCase {
             description: "a base beside a column that can be NULL",
-            node: around(safe_power(), vec![twice(), plain_column("b")]),
+            node: safe_power(twice(), plain_column("b")),
             warehouse: Warehouse::DuckDb,
             allowed: Differences::Allowed,
             expected_differences: Ok(vec![FLOAT_LIMITS, HIDDEN_LIMITS, POWER_DIGITS]),
         },
         DifferenceTestCase {
             description: "a cosecant of a sum too large is not NULL",
-            node: around(safe_cosecant(), vec![twice()]),
+            node: safe_cosecant(twice()),
             warehouse: Warehouse::DuckDb,
             allowed: Differences::Allowed,
             expected_differences: Ok(vec![FLOAT_LIMITS, MATHS_DIGITS]),
         },
         DifferenceTestCase {
             description: "a cosecant of the zero that a reciprocal makes of it is",
-            node: around(safe_cosecant(), vec![reciprocal]),
+            node: safe_cosecant(reciprocal),
             warehouse: Warehouse::DuckDb,
             allowed: Differences::Allowed,
             expected_differences: Ok(vec![FLOAT_LIMITS, HIDDEN_LIMITS, MATHS_DIGITS]),

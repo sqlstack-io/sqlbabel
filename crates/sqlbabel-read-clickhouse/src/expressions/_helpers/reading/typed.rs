@@ -6,7 +6,7 @@ use sqlbabel_syntax::expressions::names::models::Literal;
 use sqlbabel_tree::operations::models::{
     AtPole, FloatWidth, MathsFunction, MinusOneAndBelow, OnZero, Operator, WholeType,
 };
-use sqlbabel_tree::tree::main::read_double::read_double;
+use sqlbabel_tree::tree::main::numbers::read_double::read_double;
 use sqlbabel_tree::tree::models::{DoubleConstant, Node, TypedColumn, Unread, Value};
 
 use crate::expressions::_helpers::functions::absolute::{absolute, sign};

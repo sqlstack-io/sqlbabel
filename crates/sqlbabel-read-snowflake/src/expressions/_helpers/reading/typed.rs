@@ -5,10 +5,10 @@ use std::num::FpCategory;
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::Literal;
 use sqlbabel_tree::operations::models::{DecimalType, FloatWidth, OnZero, Operator};
-use sqlbabel_tree::tree::main::is_plain_arithmetic::is_plain_arithmetic;
-use sqlbabel_tree::tree::main::marked_beside_null::marked_beside_null;
-use sqlbabel_tree::tree::main::read_decimal::read_decimal;
-use sqlbabel_tree::tree::main::read_double::read_double;
+use sqlbabel_tree::tree::main::failures::marked_beside_null::marked_beside_null;
+use sqlbabel_tree::tree::main::numbers::read_decimal::read_decimal;
+use sqlbabel_tree::tree::main::numbers::read_double::read_double;
+use sqlbabel_tree::tree::main::shapes::is_plain_arithmetic::is_plain_arithmetic;
 use sqlbabel_tree::tree::models::{
     ColumnType, DecimalConstant, DoubleConstant, Node, TypedColumn, Unread, Value,
 };

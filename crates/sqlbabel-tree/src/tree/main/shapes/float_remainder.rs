@@ -3,8 +3,8 @@
 use crate::operations::models::{
     FloatDivisor, FloatOnZero, FloatRemainderRule, Operation, PastFloat,
 };
-use crate::tree::main::can_fail_unnoticed::can_fail_unnoticed;
-use crate::tree::main::power_of_two::power_of_two;
+use crate::tree::main::failures::can_fail_unnoticed::can_fail_unnoticed;
+use crate::tree::main::numbers::power_of_two::power_of_two;
 use crate::tree::models::{Node, Unread};
 
 /// `left` and `right` as an exact remainder, or as a divided one whose steps give infinity or zero past the limits. Not read when a side can fail itself: whether that goes unnoticed was not measured.

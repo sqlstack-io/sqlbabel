@@ -786,8 +786,8 @@ pub(crate) fn float_power() -> Node {
     }
 }
 
-/// BigQuery's `SAFE.POWER` of two floating-point columns.
-pub(crate) fn safe_power() -> Node {
+/// BigQuery's `SAFE.POWER` of two floating-point numbers.
+pub(crate) fn safe_power(base: Node, exponent: Node) -> Node {
     Node::Operation {
         operation: Operation::Power(PowerRules {
             zero_to_negative: PowerLimit::Null,
@@ -800,19 +800,19 @@ pub(crate) fn safe_power() -> Node {
             measured_max_ulps: 1,
             measured_max_ulps_near_one: 1,
         }),
-        operands: ["a", "b"].map(plain_column).to_vec(),
+        operands: vec![base, exponent],
     }
 }
 
 /// BigQuery's `SAFE.CSC`.
-pub(crate) fn safe_cosecant() -> Node {
+pub(crate) fn safe_cosecant(value: Node) -> Node {
     Node::Operation {
         operation: Operation::Maths(MathsRules {
             function: MathsFunction::Cosecant(AtZero::Null),
             past: PastFloat::NullOrZero,
             measured_max_ulps: 2,
         }),
-        operands: vec![plain_column("a")],
+        operands: vec![value],
     }
 }
 

@@ -2,7 +2,7 @@
 
 use sqlbabel_tree::operations::main::exact::exact_result::exact_result;
 use sqlbabel_tree::operations::models::{DecimalType, Operation, Operator, PastType, Steps};
-use sqlbabel_tree::tree::main::regroups::regroups;
+use sqlbabel_tree::tree::main::shapes::regroups::regroups;
 use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::_helpers::numbers::float::{float_arithmetic, float_negate, is_float};

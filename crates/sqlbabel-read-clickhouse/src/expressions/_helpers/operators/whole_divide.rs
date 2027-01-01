@@ -4,8 +4,8 @@ use sqlbabel_syntax::Expression;
 use sqlbabel_tree::operations::models::{
     DecimalType, NumberType, OnZero, Operation, RemainderFails, RemainderSign, WholeType,
 };
-use sqlbabel_tree::tree::main::can_fail_unnoticed::can_fail_unnoticed;
-use sqlbabel_tree::tree::main::is_nonzero_number::is_nonzero_number;
+use sqlbabel_tree::tree::main::failures::can_fail_unnoticed::can_fail_unnoticed;
+use sqlbabel_tree::tree::main::numbers::is_nonzero_number::is_nonzero_number;
 use sqlbabel_tree::tree::models::{Node, Unread, Value};
 
 use crate::expressions::_helpers::numbers::float::float_remainder;

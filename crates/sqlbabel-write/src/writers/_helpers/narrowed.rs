@@ -9,7 +9,7 @@ use sqlbabel_tree::operations::models::{
     BucketOf, DecimalType, DivideResult, ExtremeOf, NumberType, Operation, Operator, PastRounding,
     Rounding, SignOf, SignType, Steps, WholeType,
 };
-use sqlbabel_tree::tree::main::exact_remainder::exact_remainder;
+use sqlbabel_tree::tree::main::shapes::exact_remainder::exact_remainder;
 use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::models::Warehouse;
 

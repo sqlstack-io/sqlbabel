@@ -1,12 +1,12 @@
 //! Joining recipes and operands into SQL, and measuring what each operation adds.
 
 use crate::operations::models::{FloatDivisor, FloatRemainderRule, Operation, Steps};
-use crate::tree::main::answers_on_zero::answers_on_zero;
-use crate::tree::main::can_fail_unnoticed::can_fail_unnoticed;
-use crate::tree::main::can_overflow::can_overflow;
-use crate::tree::main::is_nonzero_number::is_nonzero_number;
-use crate::tree::main::needs_parentheses::needs_parentheses;
-use crate::tree::main::power_of_two::power_of_two;
+use crate::tree::main::failures::answers_on_zero::answers_on_zero;
+use crate::tree::main::failures::can_fail_unnoticed::can_fail_unnoticed;
+use crate::tree::main::failures::can_overflow::can_overflow;
+use crate::tree::main::numbers::is_nonzero_number::is_nonzero_number;
+use crate::tree::main::numbers::power_of_two::power_of_two;
+use crate::tree::main::shapes::needs_parentheses::needs_parentheses;
 use crate::tree::models::Node;
 use crate::writing::_helpers::needless_nullif::without_needless_nullif;
 use crate::writing::_helpers::operand_count::operand_count;

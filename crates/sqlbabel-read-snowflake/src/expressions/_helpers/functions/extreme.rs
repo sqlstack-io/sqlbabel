@@ -5,7 +5,7 @@ use sqlbabel_tree::operations::main::exact::exact_extreme::exact_extreme;
 use sqlbabel_tree::operations::models::{
     DecimalType, ExtremeOf, FloatWidth, NanBeside, Nulls, NumberType, Operation, Pick,
 };
-use sqlbabel_tree::tree::main::extreme_in_order::extreme_in_order;
+use sqlbabel_tree::tree::main::shapes::extreme_in_order::extreme_in_order;
 use sqlbabel_tree::tree::models::{ColumnType, Node, Unread};
 
 use crate::expressions::_helpers::functions::round::is_plain;

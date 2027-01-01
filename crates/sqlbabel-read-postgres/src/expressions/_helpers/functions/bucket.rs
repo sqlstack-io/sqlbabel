@@ -3,10 +3,10 @@
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::Literal;
 use sqlbabel_tree::operations::models::{BucketNan, FloatWidth, NumberType, WholeType};
-use sqlbabel_tree::tree::main::bucket_of_exact::bucket_of_exact;
-use sqlbabel_tree::tree::main::bucket_of_float::bucket_of_float;
-use sqlbabel_tree::tree::main::read_decimal::read_decimal;
-use sqlbabel_tree::tree::main::read_double::read_double;
+use sqlbabel_tree::tree::main::numbers::read_decimal::read_decimal;
+use sqlbabel_tree::tree::main::numbers::read_double::read_double;
+use sqlbabel_tree::tree::main::shapes::bucket_of_exact::bucket_of_exact;
+use sqlbabel_tree::tree::main::shapes::bucket_of_float::bucket_of_float;
 use sqlbabel_tree::tree::models::{DecimalConstant, DoubleConstant, Node, Unread, Value};
 
 use crate::expressions::_helpers::functions::round::is_plain;

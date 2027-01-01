@@ -1,7 +1,7 @@
 //! `is_plain_arithmetic`: whether a node only adds, subtracts, multiplies, divides, rounds and changes signs.
 
 use crate::operations::models::Operation;
-use crate::tree::main::can_overflow::can_overflow;
+use crate::tree::main::failures::can_overflow::can_overflow;
 use crate::tree::models::Node;
 
 /// Whether it is, or is a column or a written number. Then it can fail only on a zero divisor or on a number too large, which are the failures measured inside the functions that do not fail on zero. A rounding or an absolute value that can be too large is not, as that was not measured.

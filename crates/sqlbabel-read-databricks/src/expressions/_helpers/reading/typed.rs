@@ -7,9 +7,9 @@ use sqlbabel_tree::operations::models::{
     AtZero, DecimalType, FloatWidth, MathsFunction, MinusOneAndBelow, OnZero, Operator, PastType,
     WholeType,
 };
-use sqlbabel_tree::tree::main::is_plain_arithmetic::is_plain_arithmetic;
-use sqlbabel_tree::tree::main::read_decimal::read_decimal;
-use sqlbabel_tree::tree::main::read_double::read_double;
+use sqlbabel_tree::tree::main::numbers::read_decimal::read_decimal;
+use sqlbabel_tree::tree::main::numbers::read_double::read_double;
+use sqlbabel_tree::tree::main::shapes::is_plain_arithmetic::is_plain_arithmetic;
 use sqlbabel_tree::tree::models::{
     DecimalConstant, DoubleConstant, Node, TypedColumn, Unread, Value,
 };

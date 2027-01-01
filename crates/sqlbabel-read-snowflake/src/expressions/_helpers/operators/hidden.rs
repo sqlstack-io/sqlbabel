@@ -1,12 +1,12 @@
 //! Where Snowflake may answer without noticing a failure.
 
 use sqlbabel_tree::operations::models::{Hides, Operation, Operator, Steps};
-use sqlbabel_tree::tree::main::answers_on_zero::answers_on_zero;
-use sqlbabel_tree::tree::main::can_fail_unnoticed::can_fail_unnoticed;
-use sqlbabel_tree::tree::main::is_nonzero_number::is_nonzero_number;
-use sqlbabel_tree::tree::main::is_written_number::is_written_number;
-use sqlbabel_tree::tree::main::overflows_after_null::overflows_after_null;
-use sqlbabel_tree::tree::main::overflows_beside_zero::overflows_beside_zero;
+use sqlbabel_tree::tree::main::failures::answers_on_zero::answers_on_zero;
+use sqlbabel_tree::tree::main::failures::can_fail_unnoticed::can_fail_unnoticed;
+use sqlbabel_tree::tree::main::failures::overflows_after_null::overflows_after_null;
+use sqlbabel_tree::tree::main::failures::overflows_beside_zero::overflows_beside_zero;
+use sqlbabel_tree::tree::main::numbers::is_nonzero_number::is_nonzero_number;
+use sqlbabel_tree::tree::main::numbers::is_written_number::is_written_number;
 use sqlbabel_tree::tree::models::Node;
 
 /// The most digits a Snowflake number holds.

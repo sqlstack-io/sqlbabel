@@ -6,7 +6,7 @@ use sqlbabel_tree::operations::main::exact::exact_quotient::exact_quotient;
 use sqlbabel_tree::operations::models::{
     NumberType, OnZero, Operation, RemainderFails, RemainderSign,
 };
-use sqlbabel_tree::tree::main::exact_remainder::exact_remainder;
+use sqlbabel_tree::tree::main::shapes::exact_remainder::exact_remainder;
 use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::_helpers::functions::round::is_plain;

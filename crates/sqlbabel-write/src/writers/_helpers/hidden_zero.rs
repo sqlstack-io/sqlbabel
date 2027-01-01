@@ -5,9 +5,9 @@ use sqlbabel_tree::operations::models::{
     AtPole, AtZero, BelowZero, CheckedNull, CommonOf, FloatOnZero, Hides, MathsFunction,
     MathsRules, Nulls, OnZero, Operation, Operator, PastFloat, PastType, PowerLimit, Replaces,
 };
-use sqlbabel_tree::tree::main::answers_on_zero::answers_on_zero;
-use sqlbabel_tree::tree::main::is_nonzero_number::is_nonzero_number;
-use sqlbabel_tree::tree::main::is_written_number::is_written_number;
+use sqlbabel_tree::tree::main::failures::answers_on_zero::answers_on_zero;
+use sqlbabel_tree::tree::main::numbers::is_nonzero_number::is_nonzero_number;
+use sqlbabel_tree::tree::main::numbers::is_written_number::is_written_number;
 use sqlbabel_tree::tree::models::{Node, Value};
 
 use crate::writers::_helpers::float_limits::is_far_inside;

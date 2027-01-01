@@ -1,6 +1,6 @@
 //! `needless_nullif`: a divisor that is written in the query and is not zero needs no `NULLIF`.
 
-use crate::tree::main::is_nonzero_number::is_nonzero_number;
+use crate::tree::main::numbers::is_nonzero_number::is_nonzero_number;
 use crate::tree::models::Node;
 use crate::writing::models::Piece;
 

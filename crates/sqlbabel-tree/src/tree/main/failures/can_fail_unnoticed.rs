@@ -4,7 +4,7 @@ use crate::operations::models::{
     AtPole, AtZero, BelowZero, FloatOnZero, MathsFunction, OnZero, Operation, PowerLimit,
     RemainderFails,
 };
-use crate::tree::main::is_nonzero_number::is_nonzero_number;
+use crate::tree::main::numbers::is_nonzero_number::is_nonzero_number;
 use crate::tree::models::Node;
 
 /// Whether `node`, or anything inside it, is a square root that fails below zero, a power that fails on 0 or below zero, a maths function that fails where it has no value, a remainder that fails although it has an answer, or a divide that fails on zero and whose divisor is not a written number other than zero.

@@ -13,7 +13,7 @@ from scripts.form_progress._helpers.meaning import (
     values_of,
     worked_out,
 )
-from scripts.form_progress._helpers.steps import kind_of
+from scripts.form_progress._helpers.steps import is_float_answer, kind_of
 from scripts.form_progress.constants import (
     ABSOLUTE_FLOAT,
     ALWAYS,
@@ -27,6 +27,7 @@ from scripts.form_progress.constants import (
     DIGITS_THEN_DIVIDE,
     DIVIDE_BY_ZERO,
     ERROR,
+    ERROR_EVEN_FOR_NULL,
     ERROR_UNLESS_NAN,
     EXACT_RULE,
     FLOAT_CHECKS,
@@ -270,6 +271,31 @@ def worked_float(
     return WorkedFloat(
         number=found.number, errors=errors, past=past or found.past, too_large=too_large
     )
+
+
+def number_of(
+    *, operand: Operand, values: Values, requirement: Requirement
+) -> Fraction | float | None:
+    """What one side gives, in floating point where that is its type."""
+    if is_float_answer(operand=operand, requirement=requirement):
+        return worked_float(operand=operand, values=values, requirement=requirement).number
+    return worked_out(operand=operand, values=values, requirement=requirement).number
+
+
+def is_over_zero_at(*, step: Step, values: Values, requirement: Requirement) -> bool:
+    """Whether it fails there. NULL over zero is NULL, and a safe divide never fails."""
+    if step.operation in FLOAT_DIVIDES:
+        return (
+            DIVIDE_BY_ZERO
+            in worked_float(operand=step, values=values, requirement=requirement).errors
+        )
+    if step.settings[ON_ZERO] not in (ERROR, ERROR_EVEN_FOR_NULL):
+        return False
+    dividend, divisor = (
+        worked_out(operand=one, values=values, requirement=requirement).number
+        for one in step.operands
+    )
+    return dividend is not None and divisor == 0
 
 
 def _rest(*, step: Step, numbers: list[float], kind: FloatType, before: WorkedFloat) -> WorkedFloat:

@@ -14,13 +14,13 @@ use sqlbabel_tree::operations::models::{
     Operator, PastFloat, PastRounding, PastType, Pick, PowerRules, RemainderFails, RemainderSign,
     RootDigits, Rounding, SeededFunction, Steps, ToFloatRule, WholeType,
 };
-use sqlbabel_tree::tree::main::answers_on_zero::answers_on_zero;
-use sqlbabel_tree::tree::main::can_overflow::can_overflow;
-use sqlbabel_tree::tree::main::is_nonzero_number::is_nonzero_number;
-use sqlbabel_tree::tree::main::is_written_number::is_written_number;
-use sqlbabel_tree::tree::main::overflows_after_null::overflows_after_null;
-use sqlbabel_tree::tree::main::overflows_beside_zero::overflows_beside_zero;
-use sqlbabel_tree::tree::main::regroups::regroups;
+use sqlbabel_tree::tree::main::failures::answers_on_zero::answers_on_zero;
+use sqlbabel_tree::tree::main::failures::can_overflow::can_overflow;
+use sqlbabel_tree::tree::main::failures::overflows_after_null::overflows_after_null;
+use sqlbabel_tree::tree::main::failures::overflows_beside_zero::overflows_beside_zero;
+use sqlbabel_tree::tree::main::numbers::is_nonzero_number::is_nonzero_number;
+use sqlbabel_tree::tree::main::numbers::is_written_number::is_written_number;
+use sqlbabel_tree::tree::main::shapes::regroups::regroups;
 use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::errors::Refusal;
 use sqlbabel_tree::writing::main::operation_name::operation_name;
