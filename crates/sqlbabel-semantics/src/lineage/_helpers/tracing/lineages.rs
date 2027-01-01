@@ -5,7 +5,10 @@ use std::rc::Rc;
 
 use crate::dialects::main::dialect_rules::dialect_rules;
 use crate::dialects::types::DialectProfile;
-use crate::lineage::models::{Lineage, Nullability, RowReads, SourceColumn, TransformKind};
+use crate::lineage::_helpers::typing::nested;
+use crate::lineage::models::{
+    Engine, Lineage, Nullability, RowReads, SourceColumn, TransformKind, ValueEvidence,
+};
 use crate::lineage::types::SharedColumns;
 
 /// A value that reads no column.
@@ -19,7 +22,7 @@ pub(crate) fn constant() -> Lineage {
         rows_lost: false,
         data_type: None,
         nullability: Nullability::Unknown,
-        json_null_free: false,
+        evidence: ValueEvidence::None,
     }
 }
 
@@ -84,7 +87,7 @@ pub(crate) fn combined(parts: Vec<Lineage>, floor: TransformKind) -> Lineage {
         rows_lost,
         data_type: None,
         nullability: Nullability::Unknown,
-        json_null_free: false,
+        evidence: ValueEvidence::None,
     }
 }
 
@@ -161,8 +164,11 @@ pub(crate) fn set_merged(parts: Vec<Lineage>, profile: &dyn DialectProfile) -> L
         .collect();
     let parts_typed: Vec<Lineage> = parts.clone();
     let mut lineage: Lineage = merged(parts, profile);
-    lineage.data_type =
-        dialect_rules(profile).set_type(lineage.data_type.take(), &branches, &parts_typed);
+    let rules = dialect_rules(profile);
+    lineage.data_type = rules.set_type(lineage.data_type.take(), &branches, &parts_typed);
+    if rules.coercion_engine() == Engine::DuckDB && nested::mixed_list(&parts_typed) {
+        lineage.evidence = ValueEvidence::MixedList;
+    }
     coerced(lineage, &parts_typed, profile)
 }
 
@@ -194,6 +200,8 @@ pub(crate) fn merged(parts: Vec<Lineage>, profile: &dyn DialectProfile) -> Linea
         .iter()
         .any(|part| !untyped_null(part) && part.data_type.is_none());
     let all_direct: bool = parts.iter().all(|part| part.kind == TransformKind::Direct);
+    let struct_value = parts.iter().any(|part| part.evidence.is_struct());
+    let unnamed_expansion = parts.first().is_some_and(|part| part.evidence.unnamed());
     let (sources, rows) = unions(parts);
     let kind: TransformKind = match (strongest, unknown) {
         (None, _) => TransformKind::Constant,
@@ -211,7 +219,7 @@ pub(crate) fn merged(parts: Vec<Lineage>, profile: &dyn DialectProfile) -> Linea
         rows_lost,
         data_type,
         nullability,
-        json_null_free: false,
+        evidence: ValueEvidence::expansion(struct_value, unnamed_expansion),
     }
 }
 

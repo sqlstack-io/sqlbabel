@@ -1,5 +1,6 @@
 //! Bind a metric to a temporary input before selecting the writer.
 
+use crate::analysis::main::conversion_depth::conversion_depth;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::tokens::models::Dialect;
 
@@ -17,6 +18,9 @@ pub(in crate::duckdb) fn convert_metric(
     sql: &sqlbabel_syntax::Expression,
     (target, options): (Dialect, DuckdbOptions),
 ) -> Option<Result<Converted, Refusal>> {
+    if let Err(refusal) = conversion_depth(setup).and_then(|_| conversion_depth(sql)) {
+        return Some(Err(refusal));
+    }
     let Ok(tree) = metric_query(setup, sql) else {
         return None;
     };

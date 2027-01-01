@@ -1,9 +1,11 @@
 //! Convert one closed DuckDB query and check that ClickHouse reads it whole.
 
+use crate::analysis::main::conversion_depth::conversion_depth;
+
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_parse::clickhouse::parse::main::parse::parse;
-use sqlbabel_syntax::{Expression, ExpressionWalk};
+use sqlbabel_syntax::Expression;
 
 use crate::duckdb::conversion::_helpers::queries::clickhouse::query;
 use crate::duckdb::conversion::_helpers::support::tree::refused;
@@ -15,7 +17,7 @@ pub(in crate::duckdb) fn convert_clickhouse(
     tree: &Expression,
     steps: bool,
 ) -> Result<Converted, Refusal> {
-    if tree.tree_depth() > MAX_TREE_DEPTH {
+    if conversion_depth(tree)? > MAX_TREE_DEPTH {
         return Err(refused(
             "statement",
             "query exceeds the conversion depth limit".to_owned(),
