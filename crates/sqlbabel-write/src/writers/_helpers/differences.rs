@@ -10,7 +10,7 @@ use sqlbabel_tree::operations::main::exact::holds_whole::holds_whole;
 use sqlbabel_tree::operations::main::exact::rounds_past::rounds_past;
 use sqlbabel_tree::operations::models::{
     BelowZero, CommonFails, CommonOf, DecimalType, DivideResult, ExtremeOf, NanBeside, Nulls,
-    NumberType, OnZero, Operation, Operator, PastFloat, PastRounding, PastType, Pick,
+    NumberType, OnZero, Operation, Operator, PastFloat, PastRounding, PastType, Pick, PowerRules,
     RemainderSign, Rounding, Steps, WholeType,
 };
 use sqlbabel_tree::tree::main::can_overflow::can_overflow;
@@ -475,7 +475,10 @@ fn is_null_when_large(operation: Operation) -> bool {
         } | Operation::FloatArithmetic {
             past: PastFloat::NullOrZero,
             ..
-        } | Operation::WholeArithmetic {
+        } | Operation::Power(PowerRules {
+            past: PastFloat::NullOrZero,
+            ..
+        }) | Operation::WholeArithmetic {
             past: PastType::Null,
             ..
         } | Operation::WholeNegate {
@@ -500,7 +503,9 @@ fn fails_when_large(operation: Operation, operands: &[Node], target: Target) -> 
         Operation::Round { past, .. } if *past == PastRounding::Null => {
             *past = PastRounding::Error;
         }
-        Operation::FloatArithmetic { past, .. } if *past == PastFloat::NullOrZero => {
+        Operation::FloatArithmetic { past, .. } | Operation::Power(PowerRules { past, .. })
+            if *past == PastFloat::NullOrZero =>
+        {
             *past = PastFloat::ErrorOrZero;
         }
         _ => return None,
@@ -876,7 +881,11 @@ pub(crate) fn can_be_too_large(operation: Operation) -> bool {
         Operation::FloatArithmetic {
             past: PastFloat::NullOrZero,
             ..
-        } => true,
+        }
+        | Operation::Power(PowerRules {
+            past: PastFloat::NullOrZero,
+            ..
+        }) => true,
         Operation::ExactDivide { .. }
         | Operation::Extreme { .. }
         | Operation::Bucket { .. }

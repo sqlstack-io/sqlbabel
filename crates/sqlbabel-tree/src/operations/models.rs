@@ -724,6 +724,8 @@ pub enum PowerLimit {
     Error,
     /// Infinity or zero.
     Float,
+    /// NULL.
+    Null,
 }
 
 /// What 1 gives to a power that is not a number, or infinite.

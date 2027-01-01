@@ -11,6 +11,7 @@ from scripts.form_progress.constants import (
     NAN_WORD,
     NEGATIVE_TO_FRACTION,
     NEGATIVE_TO_NAN,
+    NULL_PAST,
     ONE,
     ZERO_POWER,
     ZERO_TO_MINUS_INFINITY,
@@ -23,13 +24,15 @@ from scripts.form_requirements.models import FloatResult, FloatType
 
 def power_answer(
     *, step: Step, base: float, exponent: float, kind: FloatType
-) -> tuple[FloatResult, str | None]:
-    """The answer, and the failure in its place if the warehouse has one."""
+) -> tuple[FloatResult | None, str | None]:
+    """The answer or NULL, and the failure in its place if the warehouse has one."""
     rule: str | None = _rule(base=base, exponent=exponent)
     setting: str | None = step.settings[rule] if rule else None
     failure: str = (
         ZERO_POWER if rule in (ZERO_TO_NEGATIVE, ZERO_TO_MINUS_INFINITY) else INVALID_POWER
     )
+    if setting == NULL_PAST:
+        return None, None
     if setting == NAN_WORD:
         return FloatResult(number=math.nan, past=False), None
     return (

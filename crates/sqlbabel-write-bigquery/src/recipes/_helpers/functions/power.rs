@@ -4,7 +4,7 @@ use sqlbabel_tree::operations::main::sql::power_sql::power_sql;
 use sqlbabel_tree::operations::models::{BelowZero, OnePower, PastFloat, PowerLimit, PowerRules};
 use sqlbabel_tree::writing::models::{Piece, PowerWords};
 
-/// `POWER`, which fails on 0 to a power below zero.
+/// `POWER`, which fails on 0 to a power below zero. `SAFE.` makes every failure of it NULL.
 pub(crate) fn power(rules: PowerRules) -> Option<Vec<Piece>> {
     let own = PowerRules {
         zero_to_negative: PowerLimit::Error,
@@ -17,6 +17,21 @@ pub(crate) fn power(rules: PowerRules) -> Option<Vec<Piece>> {
         measured_max_ulps: 1,
         measured_max_ulps_near_one: 1,
     };
+    let safe = PowerRules {
+        zero_to_negative: PowerLimit::Null,
+        negative_to_fraction: BelowZero::Null,
+        past: PastFloat::NullOrZero,
+        ..own
+    };
+    if rules == safe {
+        return Some(vec![
+            Piece::Sql("SAFE.POWER("),
+            Piece::Operand(0),
+            Piece::Sql(", "),
+            Piece::Operand(1),
+            Piece::Sql(")"),
+        ]);
+    }
     power_sql(
         rules,
         PowerWords {

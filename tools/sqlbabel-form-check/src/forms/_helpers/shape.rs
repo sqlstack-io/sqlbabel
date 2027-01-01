@@ -501,6 +501,7 @@ fn power_shape(rules: PowerRules) -> Json {
     let limit = |limit, infinite| match limit {
         PowerLimit::Error => "error",
         PowerLimit::Float => infinite,
+        PowerLimit::Null => "NULL",
     };
     let below_zero = |rule| match rule {
         BelowZero::Error => "error",

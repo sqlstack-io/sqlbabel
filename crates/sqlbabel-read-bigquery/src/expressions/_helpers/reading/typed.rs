@@ -50,6 +50,19 @@ pub(crate) fn typed(
                 square_root(typed(only(&call)?, columns)?, BelowZero::Null)
             }
             (Prefixed::NullForLowest, _) => safe_absolute(typed(only(&call)?, columns)?),
+            (Prefixed::NullPower, _) => match &call {
+                Expression::Function(call) => match call.args.as_slice() {
+                    [base, exponent] => {
+                        let (base, exponent) = (typed(base, columns)?, typed(exponent, columns)?);
+                        if [&base.0, &exponent.0].into_iter().any(is_operation) {
+                            return Err(Unread::Unsupported);
+                        }
+                        power(base, exponent, true)
+                    }
+                    _ => Err(Unread::Unsupported),
+                },
+                _ => Err(Unread::Unsupported),
+            },
             (Prefixed::NullWhenLarge, _) => match &call {
                 Expression::Function(call) => round(call, columns, PastRounding::Null),
                 _ => Err(Unread::Unsupported),
@@ -124,7 +137,7 @@ pub(crate) fn typed(
         },
         Expression::Function(call) if is_plain(call, "POWER") || is_plain(call, "POW") => {
             match call.args.as_slice() {
-                [base, exponent] => power(typed(base, columns)?, typed(exponent, columns)?),
+                [base, exponent] => power(typed(base, columns)?, typed(exponent, columns)?, false),
                 _ => Err(Unread::Unsupported),
             }
         }

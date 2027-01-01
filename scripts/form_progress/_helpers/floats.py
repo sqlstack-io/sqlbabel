@@ -200,6 +200,8 @@ def worked_float(
         return WorkedFloat(number=root, errors=errors, past=past, too_large=too_large)
     if operand.operation == POWER:
         power, failure = power_answer(step=operand, base=numbers[0], exponent=numbers[1], kind=kind)
+        if power is None or (power.past and _is_null_past(step=operand, number=power.number)):
+            return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)
         if failure:
             errors |= {failure}
         elif power.past and _fails_past(setting=operand.settings[PAST], number=power.number):

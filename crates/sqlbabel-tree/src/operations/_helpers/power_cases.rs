@@ -3,7 +3,7 @@
 use crate::operations::models::{BelowZero, PowerLimit, PowerRules};
 use crate::writing::models::PowerWords;
 
-/// Zero to a power below zero.
+/// Zero to a power below zero. Minus infinity comes first where it has a case of its own, because the other one may cover it.
 pub(crate) fn zero_cases(rules: PowerRules, words: PowerWords) -> Option<Vec<Vec<&'static str>>> {
     let own = words.own;
     let (usual, last) = (rules.zero_to_negative, rules.zero_to_minus_infinity);
@@ -12,7 +12,15 @@ pub(crate) fn zero_cases(rules: PowerRules, words: PowerWords) -> Option<Vec<Vec
         last != own.zero_to_minus_infinity,
     ) {
         (false, false) => return Some(Vec::new()),
-        (true, true) if usual != last => return None,
+        (true, true) if usual != last => {
+            let mut usual_only = rules;
+            usual_only.zero_to_minus_infinity = own.zero_to_minus_infinity;
+            let mut last_only = rules;
+            last_only.zero_to_negative = own.zero_to_negative;
+            let mut cases = zero_cases(last_only, words)?;
+            cases.extend(zero_cases(usual_only, words)?);
+            return Some(cases);
+        }
         (true, _) if usual == last => (vec!["# = 0 AND @ < 0"], usual, words.signed_infinity),
         (true, _) => (
             vec!["# = 0 AND @ < 0 AND @ > ", words.minus_infinity],
@@ -32,6 +40,7 @@ pub(crate) fn zero_cases(rules: PowerRules, words: PowerWords) -> Option<Vec<Vec
             case.push(words.zero_fails.1);
         }
         PowerLimit::Float => case.extend([" THEN ", infinity?]),
+        PowerLimit::Null => case.push(" THEN NULL"),
     }
     Some(vec![case])
 }

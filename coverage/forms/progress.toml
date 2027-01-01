@@ -1491,13 +1491,14 @@ duckdb = { read = 13 }
 "ch.functions.math.intexp10" = "gives a whole number, and 0 or the largest one where it does not fit; not measured"
 "ch.functions.math.intexp2" = "gives a whole number, and 0 or the largest one where it does not fit; not measured"
 "ch.functions.rounding.roundtoexp2" = "rounds a number down to a power of 2, and raises nothing to a power"
+"a calculation inside SAFE.POWER on BigQuery" = "a failure of the calculation must not become NULL, and that was not tested"
 "a decimal column without a floating-point one on BigQuery or PostgreSQL" = "the power is a decimal there, and was not measured"
 "a whole number of more than 64 bits on ClickHouse" = "ClickHouse takes no power of one"
 
 [power.readers]
 snowflake = { read = 30 }
 databricks = { read = 33 }
-bigquery = { read = 25 }
+bigquery = { read = 29 }
 postgres = { read = 32 }
 clickhouse = { read = 43 }
 duckdb = { read = 46 }
@@ -1515,12 +1516,12 @@ duckdb = { read = 46 }
 "databricks to postgres" = { exact = 1, known_difference = 32 }
 "databricks to clickhouse" = { exact = 3, known_difference = 30 }
 "databricks to duckdb" = { exact = 3, known_difference = 30 }
-"bigquery to snowflake" = { exact = 1, known_difference = 24 }
-"bigquery to databricks" = { exact = 1, known_difference = 24 }
-"bigquery to bigquery" = { exact = 2, known_difference = 23 }
-"bigquery to postgres" = { exact = 1, known_difference = 24 }
-"bigquery to clickhouse" = { exact = 1, known_difference = 24 }
-"bigquery to duckdb" = { exact = 1, known_difference = 24 }
+"bigquery to snowflake" = { exact = 2, known_difference = 27 }
+"bigquery to databricks" = { exact = 2, known_difference = 27 }
+"bigquery to bigquery" = { exact = 3, known_difference = 26 }
+"bigquery to postgres" = { exact = 1, known_difference = 28 }
+"bigquery to clickhouse" = { exact = 2, known_difference = 27 }
+"bigquery to duckdb" = { exact = 2, known_difference = 27 }
 "postgres to snowflake" = { known_difference = 32 }
 "postgres to databricks" = { known_difference = 32 }
 "postgres to bigquery" = { known_difference = 32 }

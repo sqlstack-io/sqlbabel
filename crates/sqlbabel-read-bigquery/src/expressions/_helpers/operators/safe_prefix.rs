@@ -18,6 +18,8 @@ const WHOLE_DIVIDE: &str = "DIV";
 const ABSOLUTE: &str = "ABS";
 /// The functions that fail only for an answer too large.
 const ROUNDINGS: [&str; 4] = ["ROUND", "FLOOR", "CEIL", "CEILING"];
+/// The functions for a power.
+const POWERS: [&str; 2] = ["POWER", "POW"];
 /// The function that fails only below zero.
 const SQUARE_ROOT: &str = "SQRT";
 
@@ -32,6 +34,8 @@ pub(crate) enum Prefixed {
     NullForLowest,
     /// A number below zero gives NULL.
     NullBelowZero,
+    /// A power gives NULL wherever it fails.
+    NullPower,
     /// An answer too large gives NULL.
     NullWhenLarge,
 }
@@ -60,6 +64,8 @@ pub(crate) fn safe_prefix(expression: &Expression) -> Option<(Prefixed, Expressi
         Prefixed::NullForLowest
     } else if is_plain(&plain, SQUARE_ROOT) {
         Prefixed::NullBelowZero
+    } else if POWERS.iter().any(|power| is_plain(&plain, power)) {
+        Prefixed::NullPower
     } else if ROUNDINGS.iter().any(|round| is_plain(&plain, round)) {
         Prefixed::NullWhenLarge
     } else if NEVER_FAIL.iter().any(|never| is_plain(&plain, never)) {
