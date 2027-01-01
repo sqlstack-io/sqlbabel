@@ -9,11 +9,11 @@ from scripts.form_progress.models import Requirement
 from scripts.form_progress.types import Values
 
 
-def counts_too_large(*, requirement: Requirement, values: Values) -> bool:
-    """The source fails there, so a count is of bits that do not hold the number."""
+def counts_too_large(*, requirement: Requirement, values: Values, wraps: bool) -> bool:
+    """Its count is of bits the number never had. With `wraps`, one that goes round fits."""
     return any(
         worked_out(
-            operand=step.operands[0], values=values, requirement=requirement, wraps=True
+            operand=step.operands[0], values=values, requirement=requirement, wraps=wraps
         ).too_large
         for step in steps_of(requirement.asks)
         if step.operation == COUNT_BITS

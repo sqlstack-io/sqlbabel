@@ -61,7 +61,7 @@ def _is_exact_answer(*, requirement: Requirement, row: Row, own: Answer) -> bool
     if (
         child_fails(operand=requirement.asks, values=values, requirement=requirement)
         if own is None
-        else counts_too_large(requirement=requirement, values=values)
+        else counts_too_large(requirement=requirement, values=values, wraps=True)
     ):
         return False
     try:
