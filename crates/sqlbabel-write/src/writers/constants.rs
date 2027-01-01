@@ -9,6 +9,13 @@ pub const NULL_OVER_ZERO: KnownDifference = KnownDifference {
     largest_gap: "none: no number changes",
 };
 
+/// ClickHouse's cast to a type that is not `Nullable` fails on NULL.
+pub const CAST_NULL: KnownDifference = KnownDifference {
+    name: "ClickHouse cast that fails on NULL",
+    reason: "A ClickHouse cast to a type that is not `Nullable`, such as `CAST(x AS UInt64)`, fails when the value is NULL. The SQL here returns NULL.",
+    largest_gap: "none: no number changes, but an error can become NULL",
+};
+
 /// Databricks's `try_` functions and BigQuery's `SAFE_` ones do not fail when an answer is too large.
 pub const NULL_WHEN_LARGE: KnownDifference = KnownDifference {
     name: "NULL for an answer too large",

@@ -9,9 +9,9 @@ use sqlbabel_tree::operations::main::exact::exact_whole::exact_whole;
 use sqlbabel_tree::operations::main::exact::holds_whole::holds_whole;
 use sqlbabel_tree::operations::main::exact::rounds_past::rounds_past;
 use sqlbabel_tree::operations::models::{
-    BelowZero, CommonFails, CommonOf, DecimalType, DivideResult, ExtremeOf, NanBeside, Nulls,
-    NumberType, OnZero, Operation, Operator, PastFloat, PastRounding, PastType, Pick, PowerRules,
-    RemainderSign, Rounding, Steps, WholeType,
+    BelowZero, CastNull, CommonFails, CommonOf, DecimalType, DivideResult, ExtremeOf, NanBeside,
+    Nulls, NumberType, OnZero, Operation, Operator, PastFloat, PastRounding, PastType, Pick,
+    PowerRules, RemainderSign, Rounding, Steps, WholeType,
 };
 use sqlbabel_tree::tree::main::can_overflow::can_overflow;
 use sqlbabel_tree::tree::main::is_nonzero_number::is_nonzero_number;
@@ -42,11 +42,11 @@ use crate::writers::_helpers::power::is_inexact;
 use crate::writers::_helpers::replacement::fails_unneeded;
 use crate::writers::_helpers::within_type::within_type;
 use crate::writers::constants::{
-    COMMON_FAILS, FEWEST_DECIMALS, FLOAT_LIMITS, LARGEST_WHOLE, MATHS_DIGITS, MAX_PRECISION,
-    MISSED_LARGE, MISSED_ROOT, MISSED_ZERO, MOST_DECIMALS, MOST_DIGITS, NULL_OVER_ZERO,
-    NULL_PAST_LIMITS, NULL_SKIPPED, NULL_WHEN_LARGE, OVER_NULL, POWER_DIGITS, POWER_INSIDE,
-    QUOTIENT_DECIMALS, REGROUPED, ROOT_PAST_LIMITS, ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE,
-    UNNOTICED_INSIDE, WRAPPED, WRAPPED_INSIDE, WRAPPED_PMOD, WRAPPED_ROUNDING,
+    CAST_NULL, COMMON_FAILS, FEWEST_DECIMALS, FLOAT_LIMITS, LARGEST_WHOLE, MATHS_DIGITS,
+    MAX_PRECISION, MISSED_LARGE, MISSED_ROOT, MISSED_ZERO, MOST_DECIMALS, MOST_DIGITS,
+    NULL_OVER_ZERO, NULL_PAST_LIMITS, NULL_SKIPPED, NULL_WHEN_LARGE, OVER_NULL, POWER_DIGITS,
+    POWER_INSIDE, QUOTIENT_DECIMALS, REGROUPED, ROOT_PAST_LIMITS, ROUNDED_DOWN, TOO_LARGE,
+    TOO_LARGE_ELSEWHERE, UNNOTICED_INSIDE, WRAPPED, WRAPPED_INSIDE, WRAPPED_PMOD, WRAPPED_ROUNDING,
 };
 use crate::writers::models::{Differences, KnownDifference, Target};
 
@@ -117,7 +117,13 @@ fn settle_inside(
     } else if let Some(reason) = never_around_difference(*operation, &used) {
         return Err(Refusal::NoRecipe { operation: reason });
     }
-    let source = never_over_zero(*operation, &operands);
+    let mut source = never_over_zero(*operation, &operands);
+    if let Some(kept) = keeps_null(source, target) {
+        if !operands.iter().all(is_written_number) {
+            used = with_difference(used, CAST_NULL, source, target)?;
+        }
+        source = kept;
+    }
     let failing = fails_when_large(source, &operands, target);
     let answering = answers_every_number(source, &operands, target);
     let first = match (failing, answering) {
@@ -351,7 +357,10 @@ fn is_root_of_divide(operation: Operation, operands: &[Node]) -> bool {
 
 /// What is refused about `operation` around operands written with the differences `used`.
 fn never_around_difference(operation: Operation, used: &[KnownDifference]) -> Option<&'static str> {
-    if skips_null(operation) && (used.contains(&NULL_OVER_ZERO) || used.contains(&NULL_WHEN_LARGE))
+    if skips_null(operation)
+        && [NULL_OVER_ZERO, NULL_WHEN_LARGE, CAST_NULL]
+            .iter()
+            .any(|difference| used.contains(difference))
     {
         Some(NULL_SKIPPED)
     } else if !matches!(operation, Operation::MayHideFailure(_)) && used.contains(&WRAPPED_ROUNDING)
@@ -548,6 +557,19 @@ fn answers_every_number(
     Some(other)
 }
 
+/// The same cast that keeps NULL, when `operation` fails on it and `target` has no such cast.
+fn keeps_null(operation: Operation, target: Target) -> Option<Operation> {
+    let mut other = operation;
+    let Operation::ToWhole { null, .. } = &mut other else {
+        return None;
+    };
+    if *null == CastNull::Null || (target.recipe)(operation).is_some() {
+        return None;
+    }
+    *null = CastNull::Null;
+    Some(other)
+}
+
 /// The same divide with an ordinary error on zero, when `recipe` writes that.
 fn null_over_zero(
     operation: Operation,
@@ -629,6 +651,17 @@ fn unwrapped(
             value,
             result,
             past: PastType::Error,
+        },
+        Operation::ToWhole {
+            value,
+            result,
+            past: PastType::Wraps,
+            null,
+        } => Operation::ToWhole {
+            value,
+            result,
+            past: PastType::Error,
+            null,
         },
         Operation::Common {
             of,
@@ -785,6 +818,9 @@ fn wraps(operation: Operation) -> bool {
         } | Operation::WholeNegate {
             past: PastType::Wraps,
             ..
+        } | Operation::ToWhole {
+            past: PastType::Wraps,
+            ..
         } | Operation::Common {
             past: PastType::Wraps,
             ..
@@ -903,6 +939,7 @@ pub(crate) fn can_be_too_large(operation: Operation) -> bool {
         | Operation::CountBits { .. }
         | Operation::WholeDigits { .. }
         | Operation::WholeReplace { .. }
+        | Operation::ToWhole { .. }
         | Operation::WholeWithin(_)
         | Operation::Remainder { .. }
         | Operation::Negate { .. }

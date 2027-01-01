@@ -8,5 +8,6 @@ pub mod exact_result;
 pub mod exact_rounded;
 pub mod exact_whole;
 pub mod holds_whole;
+pub mod passed_ends;
 pub mod rounds_past;
 pub mod settled_decimals;

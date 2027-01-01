@@ -2,6 +2,7 @@
 
 use crate::operations::main::exact::exact_whole::exact_whole;
 use crate::operations::main::exact::holds_whole::holds_whole;
+use crate::operations::main::exact::passed_ends::passed_ends;
 use crate::operations::models::{NumberType, Operation, PastRounding, PastType};
 use crate::tree::models::Node;
 
@@ -22,6 +23,12 @@ pub fn can_overflow(node: &Node) -> bool {
             result,
             past: PastType::Error,
         } => exact_whole(operator, left, right).is_none_or(|exact| !holds_whole(result, exact)),
+        Operation::ToWhole {
+            value,
+            result,
+            past: PastType::Error,
+            ..
+        } => passed_ends(value, result) != [false, false],
         Operation::WholeNegate {
             past: PastType::Error,
             ..

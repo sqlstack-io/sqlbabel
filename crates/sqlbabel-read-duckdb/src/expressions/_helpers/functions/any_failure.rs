@@ -7,6 +7,7 @@ use sqlbabel_tree::operations::main::exact::exact_result::exact_result;
 use sqlbabel_tree::operations::main::exact::exact_rounded::exact_rounded;
 use sqlbabel_tree::operations::main::exact::exact_whole::exact_whole;
 use sqlbabel_tree::operations::main::exact::holds_whole::holds_whole;
+use sqlbabel_tree::operations::main::exact::passed_ends::passed_ends;
 use sqlbabel_tree::operations::main::exact::rounds_past::rounds_past;
 use sqlbabel_tree::operations::models::{
     DecimalType, DigitsBelowZero, DivideResult, ExtremeOf, NumberType, OnZero, Operation, Operator,
@@ -124,6 +125,14 @@ fn safe_step(operation: Operation, second: Option<&Node>) -> Result<Operation, U
         } if exact_whole(*operator, *left, *right)
             .is_none_or(|exact| !holds_whole(*result, exact)) =>
         {
+            *past = PastType::Null;
+        }
+        Operation::ToWhole {
+            value,
+            result,
+            past,
+            ..
+        } if passed_ends(*value, *result) != [false, false] => {
             *past = PastType::Null;
         }
         Operation::WholeNegate { past, .. } | Operation::Common { past, .. } => {

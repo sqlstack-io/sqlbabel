@@ -55,15 +55,20 @@ pub(crate) fn whole_to_decimal(value: WholeType, result: DecimalType) -> Option<
     if stored(value)? == result {
         return Some(vec![Piece::Operand(0)]);
     }
-    Some(vec![
-        Piece::Sql("CAST("),
-        Piece::Operand(0),
+    Some(as_number(vec![Piece::Operand(0)], result))
+}
+
+pub(crate) fn as_number(value: Vec<Piece>, kind: DecimalType) -> Vec<Piece> {
+    let mut pieces = vec![Piece::Sql("CAST(")];
+    pieces.extend(value);
+    pieces.extend([
         Piece::Sql(" AS NUMBER("),
-        Piece::Number(result.precision.into()),
+        Piece::Number(kind.precision.into()),
         Piece::Sql(","),
-        Piece::Number(result.scale.into()),
+        Piece::Number(kind.scale.into()),
         Piece::Sql("))"),
-    ])
+    ]);
+    pieces
 }
 
 fn stored(kind: WholeType) -> Option<DecimalType> {

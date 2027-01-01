@@ -2,11 +2,12 @@
 
 use serde_json::{Value as Json, json};
 use sqlbabel_tree::operations::models::{
-    AtPole, AtZero, BelowZero, BucketNan, BucketOf, CheckedNull, CommonFails, DecimalType,
-    DigitsBelowZero, DivideResult, ExtremeOf, FloatOnZero, FloatSource, FloatWidth, Hides, Letters,
-    MathsFunction, MathsRules, MinusOneAndBelow, NanBeside, NanSign, Nulls, NumberType, OnZero,
-    OnePower, Operation, PastFloat, PastRounding, PastType, PowerLimit, PowerRules, RemainderSign,
-    Replaces, Rounding, SignOf, SignType, Steps, ToFloatRule, WholeType, WorkedOut, ZeroSign,
+    AtPole, AtZero, BelowZero, BucketNan, BucketOf, CastNull, CheckedNull, CommonFails,
+    DecimalType, DigitsBelowZero, DivideResult, ExtremeOf, FloatOnZero, FloatSource, FloatWidth,
+    Hides, Letters, MathsFunction, MathsRules, MinusOneAndBelow, NanBeside, NanSign, Nulls,
+    NumberType, OnZero, OnePower, Operation, PastFloat, PastRounding, PastType, PowerLimit,
+    PowerRules, RemainderSign, Replaces, Rounding, SignOf, SignType, Steps, ToFloatRule, WholeType,
+    WorkedOut, ZeroSign,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
 use sqlbabel_tree::writing::main::operation_name::operation_name;
@@ -219,6 +220,20 @@ fn operation_shape(operation: Operation) -> Json {
             "null": match null {
                 CheckedNull::Null => "NULL",
                 CheckedNull::False => "false",
+            },
+        }),
+        Operation::ToWhole {
+            value,
+            result,
+            past,
+            null,
+        } => json!({
+            "value": exact(value),
+            "result": whole(result),
+            "past": past_name(past),
+            "null": match null {
+                CastNull::Null => "NULL",
+                CastNull::Error => "error",
             },
         }),
         Operation::WholeWithin(kind) => json!({"value": whole(kind)}),

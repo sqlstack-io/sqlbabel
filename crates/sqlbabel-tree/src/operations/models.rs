@@ -111,6 +111,17 @@ pub enum Operation {
         /// Zeros are added in front until the number of digits is a multiple of this. 1 adds none.
         whole_groups_of: u8,
     },
+    /// An exact number without decimals in a whole-number type, as a cast gives it. A reader rounds one with decimals first.
+    ToWhole {
+        /// Its type.
+        value: NumberType,
+        /// The answer's type.
+        result: WholeType,
+        /// What a number outside that type does.
+        past: PastType,
+        /// What NULL does.
+        null: CastNull,
+    },
     /// A whole number that must fit this type. The query fails where it does not. NULL stays NULL. Only writers use it, on a warehouse that calculates in a wider type than the source.
     WholeWithin(WholeType),
     /// A whole number, or another one in its place where it is the one named. NULL stays NULL.
@@ -281,6 +292,15 @@ pub enum Operation {
     },
     /// An operation on two values, as a warehouse works it out that can answer without noticing that one of them fails, on a divide by zero for one. Whether it does depends on how the table is stored.
     MayHideFailure(Hides),
+}
+
+/// What `ToWhole` does with NULL.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum CastNull {
+    /// It stays NULL.
+    Null,
+    /// The query fails, as ClickHouse's does in a cast to a type that is not `Nullable`.
+    Error,
 }
 
 /// What `Bucket` compares.

@@ -20,6 +20,7 @@ use crate::expressions::_helpers::functions::maths::maths;
 use crate::expressions::_helpers::functions::power::power;
 use crate::expressions::_helpers::functions::round::round;
 use crate::expressions::_helpers::functions::square_root::square_root;
+use crate::expressions::_helpers::functions::to_whole;
 use crate::expressions::_helpers::functions::whole_digits;
 use crate::expressions::_helpers::numbers::float::float_operation;
 use crate::expressions::_helpers::operators::arithmetic::{arithmetic, negate};
@@ -64,6 +65,10 @@ pub(crate) fn typed(
     if let Some(asked) = whole_digits::asked(expression) {
         let value = typed(asked.value, columns)?;
         return whole_digits::whole_digits(asked, value);
+    }
+    if let Some(asked) = to_whole::asked(expression) {
+        let value = typed(asked.value, columns)?;
+        return to_whole::to_whole(asked, value);
     }
     match expression {
         Expression::Paren(inner) => typed(&inner.this, columns),

@@ -3,12 +3,13 @@
 use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::main::sql::replaced_whole::replaced_whole;
 use sqlbabel_tree::operations::main::sql::whole_within::whole_within;
-use sqlbabel_tree::operations::models::{CommonFails, Operation, PastType};
+use sqlbabel_tree::operations::models::{CastNull, CommonFails, Operation, PastType};
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::functions::bucket::bucket;
 use crate::recipes::_helpers::functions::count_bits::count_bits;
 use crate::recipes::_helpers::functions::gcd_lcm::gcd_lcm;
+use crate::recipes::_helpers::functions::to_whole::to_whole;
 use crate::recipes::_helpers::functions::whole_digits::whole_digits;
 use crate::recipes::_helpers::numbers::safe::{safe_arithmetic, safe_negate};
 use crate::recipes::_helpers::numbers::whole::{cast, whole_absolute};
@@ -48,11 +49,18 @@ pub(crate) fn whole_function(operation: Operation) -> Option<Vec<Piece>> {
         Operation::WholeReplace { replaced, with, .. } => Some(replaced_whole(replaced, with)),
         Operation::WholeWithin(kind) => whole_within(
             kind,
+            [true, true],
             cast(
                 filled("RAISE_ERROR('number out of range')"),
                 column_type(kind)?,
             )?,
         ),
+        Operation::ToWhole {
+            value,
+            result,
+            past,
+            null: CastNull::Null,
+        } => to_whole(value, result, past),
         _ => None,
     }
 }
