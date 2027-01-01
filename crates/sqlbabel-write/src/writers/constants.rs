@@ -128,6 +128,13 @@ pub const MATHS_DIGITS: KnownDifference = KnownDifference {
     largest_gap: "measured: 4 neighbouring 64-bit floating-point numbers, at most 2 on each side. For gamma 15, for its logarithm and `erfc` 6, and for the logarithm of gamma below zero also 0.0000000000006. For a secant or cosecant of 10^12 or more in size, of an angle above 1, up to 150,002 (about the 11th digit) when one side is Snowflake or DuckDB, and 300,000 when both are",
 };
 
+/// The last digits of a sum depend on the order its numbers are added in, which no warehouse promises.
+pub const LENGTH_DIGITS: KnownDifference = KnownDifference {
+    name: "last digits of a vector's length",
+    reason: "The length of a list is a sum, and its last digits depend on the order the numbers are added in, which differs between warehouses. The longer the list, the more of them can differ. 0, infinity, NaN, NULL and errors are the same.",
+    largest_gap: "for a list of n numbers, about 2n neighbouring 64-bit floating-point numbers for the sum of sizes, and n for the root of the squares: for 1,000 numbers, about the 13th digit",
+};
+
 /// What is refused where a calculation uses a power or a maths function, whose last digits it could make larger.
 pub(crate) const POWER_INSIDE: &str = "calculating with a power or a maths function";
 /// What is refused where a calculation uses a rounding whose wrong number `WRAPPED_ROUNDING` replaces, since that difference only explains the rounding's own answer.

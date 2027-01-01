@@ -14,6 +14,7 @@ use crate::expressions::_helpers::functions::count_bits::count_bits;
 use crate::expressions::_helpers::functions::extreme;
 use crate::expressions::_helpers::functions::float_check;
 use crate::expressions::_helpers::functions::gcd_lcm;
+use crate::expressions::_helpers::functions::list_length;
 use crate::expressions::_helpers::functions::maths::maths;
 use crate::expressions::_helpers::functions::power::power;
 use crate::expressions::_helpers::functions::round::round;
@@ -66,6 +67,9 @@ pub(crate) fn typed(
     if let Some(asked) = to_whole::asked(expression) {
         let value = typed(asked.value, columns)?;
         return to_whole::to_whole(asked, value);
+    }
+    if let Some((of, list)) = list_length::asked(expression) {
+        return list_length::list_length(of, typed(list, columns)?);
     }
     match expression {
         Expression::Paren(inner) => typed(&inner.this, columns),

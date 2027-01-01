@@ -37,7 +37,9 @@ pub(crate) fn divide(
             stored_digits(dividend.precision)?,
             dividend.precision,
         ),
-        Kind::Whole(_) | Kind::Float(_) | Kind::Other => return Err(Unread::UnsupportedTypes),
+        Kind::Whole(_) | Kind::Float(_) | Kind::DoubleList | Kind::Other => {
+            return Err(Unread::UnsupportedTypes);
+        }
     };
     if divisor.scale > dividend.scale
         || divisor.precision > stored

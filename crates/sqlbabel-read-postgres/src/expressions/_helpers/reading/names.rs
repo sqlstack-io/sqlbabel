@@ -22,7 +22,7 @@ pub(crate) fn column(name: &Name, columns: &[TypedColumn]) -> Result<(Node, Kind
                 ColumnType::Decimal(decimal) => Kind::Decimal(decimal),
                 ColumnType::Whole(whole) => Kind::Whole(whole),
                 ColumnType::Float(width) => Kind::Float(width),
-                ColumnType::Other => Kind::Other,
+                ColumnType::FloatList(_) | ColumnType::Other => Kind::Other,
             };
             Ok((Node::Column(found.column.clone()), kind))
         }

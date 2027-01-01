@@ -17,6 +17,7 @@ use crate::expressions::_helpers::functions::bucket;
 use crate::expressions::_helpers::functions::count_bits::count_bits;
 use crate::expressions::_helpers::functions::extreme;
 use crate::expressions::_helpers::functions::float_check;
+use crate::expressions::_helpers::functions::list_length;
 use crate::expressions::_helpers::functions::maths::maths;
 use crate::expressions::_helpers::functions::power::power;
 use crate::expressions::_helpers::functions::round::{is_plain, round};
@@ -108,6 +109,9 @@ pub(crate) fn typed(
         };
         let number = Node::Value(Value::Decimal(number));
         return to_decimal::to_decimal((number, Kind::Decimal(kind)));
+    }
+    if let Some((of, list)) = list_length::asked(expression) {
+        return list_length::list_length(of, typed(list, columns)?);
     }
     if let Some(value) = to_decimal::asked(expression) {
         return to_decimal::to_decimal(typed(value, columns)?);

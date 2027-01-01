@@ -47,7 +47,7 @@ pub(crate) fn extreme(pick: Pick, sides: Vec<(Node, Kind)>) -> Result<(Node, Kin
         .filter_map(|(_, kind)| match kind {
             Kind::Decimal(decimal) => Some(NumberType::Decimal(*decimal)),
             Kind::Whole(whole) | Kind::WholeNumber(_, whole) => Some(NumberType::Whole(*whole)),
-            Kind::Float(_) | Kind::Other => None,
+            Kind::Float(_) | Kind::DoubleList | Kind::Other => None,
         })
         .collect();
     let result = common_type(&kinds)?;
@@ -62,7 +62,7 @@ pub(crate) fn extreme(pick: Pick, sides: Vec<(Node, Kind)>) -> Result<(Node, Kin
             Kind::Whole(whole) | Kind::WholeNumber(_, whole) => {
                 Ok((node, NumberType::Whole(whole)))
             }
-            Kind::Float(_) | Kind::Other => Err(Unread::UnsupportedTypes),
+            Kind::Float(_) | Kind::DoubleList | Kind::Other => Err(Unread::UnsupportedTypes),
         })
         .collect::<Result<Vec<(Node, NumberType)>, Unread>>()?;
     let of = |left, right| ExtremeOf::Exact {
@@ -146,7 +146,7 @@ fn float_extreme(pick: Pick, sides: Vec<(Node, Kind)>) -> Result<(Node, Kind), U
     let compared = sides.iter().all(|(_, kind)| match kind {
         Kind::Float(_) => true,
         Kind::Whole(whole) | Kind::WholeNumber(_, whole) => whole.bits <= LARGEST_BESIDE_FLOAT,
-        Kind::Decimal(_) | Kind::Other => false,
+        Kind::Decimal(_) | Kind::DoubleList | Kind::Other => false,
     });
     if !compared || !sides.iter().any(|(_, kind)| *kind == Kind::Float(width)) {
         return Err(Unread::UnsupportedTypes);

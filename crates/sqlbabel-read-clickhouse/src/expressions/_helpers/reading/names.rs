@@ -1,6 +1,7 @@
 //! Which column a name means.
 
 use sqlbabel_syntax::expressions::names::models::{Column as Name, Identifier};
+use sqlbabel_tree::operations::models::FloatWidth;
 use sqlbabel_tree::tree::models::{ColumnType, Node, TypedColumn, Unread};
 
 use crate::expressions::models::Kind;
@@ -22,7 +23,8 @@ pub(crate) fn column(name: &Name, columns: &[TypedColumn]) -> Result<(Node, Kind
                 ColumnType::Decimal(decimal) => Kind::Decimal(decimal),
                 ColumnType::Whole(whole) => Kind::Whole(whole),
                 ColumnType::Float(width) => Kind::Float(width),
-                ColumnType::Other => Kind::Other,
+                ColumnType::FloatList(FloatWidth::Double) => Kind::DoubleList,
+                ColumnType::FloatList(FloatWidth::Single) | ColumnType::Other => Kind::Other,
             };
             Ok((Node::Column(found.column.clone()), kind))
         }

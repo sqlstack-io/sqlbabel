@@ -78,7 +78,7 @@ pub(crate) fn to_float(node: Node, kind: Kind, width: FloatWidth) -> Result<Node
             FloatSource::Exact(NumberType::Decimal(decimal)),
             ToFloatRule::Nearest,
         ),
-        Kind::Whole(_) | Kind::Other => return Err(Unread::UnsupportedTypes),
+        Kind::Whole(_) | Kind::FloatList(_) | Kind::Other => return Err(Unread::UnsupportedTypes),
     };
     Ok(Node::Operation {
         operation: Operation::ToFloat { value, width, rule },

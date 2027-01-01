@@ -20,6 +20,7 @@ pub(crate) fn changes_zero(operation: Operation) -> bool {
         | Operation::FloatDivide { .. }
         | Operation::Power(_)
         | Operation::Maths(_)
+        | Operation::ListLength { .. }
         | Operation::FloatCheck { .. }
         | Operation::FloatReplace { .. }
         | Operation::Bucket { .. }

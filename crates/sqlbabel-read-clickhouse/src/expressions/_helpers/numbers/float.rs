@@ -68,7 +68,7 @@ pub(crate) fn if_not_finite(
         kinds.iter().all(|kind| match kind {
             Kind::Float(_) => true,
             Kind::Whole(whole) | Kind::WholeNumber(_, whole) => whole.bits <= most,
-            Kind::Decimal(_) | Kind::Other => false,
+            Kind::Decimal(_) | Kind::DoubleList | Kind::Other => false,
         })
     };
     let is_float = kinds.iter().any(|kind| matches!(kind, Kind::Float(_)));
@@ -165,7 +165,7 @@ pub(crate) fn to_float(node: Node, kind: Kind, width: FloatWidth) -> Result<Node
                 ToFloatRule::Nearest
             },
         ),
-        Kind::Other => return Err(Unread::UnsupportedTypes),
+        Kind::DoubleList | Kind::Other => return Err(Unread::UnsupportedTypes),
     };
     Ok(Node::Operation {
         operation: Operation::ToFloat { value, width, rule },

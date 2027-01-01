@@ -6,6 +6,7 @@ use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::functions::float_check::float_check;
 use crate::recipes::_helpers::functions::float_round::float_round;
+use crate::recipes::_helpers::functions::list_length::list_length;
 use crate::recipes::_helpers::functions::maths::maths;
 use crate::recipes::_helpers::functions::power::power;
 
@@ -28,6 +29,7 @@ pub(crate) fn float_function(operation: Operation) -> Option<Vec<Piece>> {
         } => Some(filled("IF(ABS(#) < CAST('inf' AS FLOAT64), #, @)")),
         Operation::Power(rules) => power(rules),
         Operation::Maths(rules) => maths(rules),
+        Operation::ListLength { of, past } => list_length(of, past),
         Operation::SquareRoot(BelowZero::Error) => Some(filled("SQRT(#)")),
         Operation::SquareRoot(BelowZero::Null) => Some(filled("SAFE.SQRT(#)")),
         Operation::SquareRoot(BelowZero::Nan) => {

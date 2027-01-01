@@ -247,6 +247,13 @@ pub enum Operation {
     Power(PowerRules),
     /// A maths function of 64-bit floating-point numbers. As for a power, the answer is only near the exact one.
     Maths(MathsRules),
+    /// The length of a list of 64-bit floating-point numbers, as a vector. An empty list gives 0, a NULL list NULL, and a NULL inside the list fails.
+    ListLength {
+        /// How it is measured.
+        of: LengthOf,
+        /// What a sum too large for floating point does.
+        past: PastFloat,
+    },
     /// Whether a floating-point number is NaN, infinite or finite: true or false.
     FloatCheck {
         /// The operand's width.
@@ -428,6 +435,17 @@ pub struct ExtremeFunctions {
     pub by_itself: fn(DecimalType, DecimalType, DecimalType) -> bool,
     /// A side in another type.
     pub cast: CastSide,
+}
+
+/// What `ListLength` gives. Sums are added in any order, so their last digits are not certain.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum LengthOf {
+    /// The sum of the numbers without their signs. NaN gives NaN.
+    Sizes,
+    /// The square root of the sum of the squares, each rounded to 64 bits first. So a square can be infinity or 0 where the length itself would not be. NaN gives NaN.
+    Squares,
+    /// The largest number without its sign. NaN is skipped, and a list of nothing else gives 0.
+    Largest,
 }
 
 /// What `FloatCheck` looks for. Every floating-point number is exactly one of them.

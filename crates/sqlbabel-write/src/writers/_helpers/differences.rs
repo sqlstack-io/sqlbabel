@@ -9,9 +9,9 @@ use sqlbabel_tree::operations::main::exact::exact_whole::exact_whole;
 use sqlbabel_tree::operations::main::exact::holds_whole::holds_whole;
 use sqlbabel_tree::operations::main::exact::rounds_past::rounds_past;
 use sqlbabel_tree::operations::models::{
-    BelowZero, CastNull, CommonFails, CommonOf, DecimalType, DivideResult, ExtremeOf, NanBeside,
-    Nulls, NumberType, OnZero, Operation, Operator, PastFloat, PastRounding, PastType, Pick,
-    PowerRules, RemainderSign, Rounding, SeededFunction, Steps, WholeType,
+    BelowZero, CastNull, CommonFails, CommonOf, DecimalType, DivideResult, ExtremeOf, LengthOf,
+    NanBeside, Nulls, NumberType, OnZero, Operation, Operator, PastFloat, PastRounding, PastType,
+    Pick, PowerRules, RemainderSign, Rounding, SeededFunction, Steps, WholeType,
 };
 use sqlbabel_tree::tree::main::can_overflow::can_overflow;
 use sqlbabel_tree::tree::main::is_nonzero_number::is_nonzero_number;
@@ -43,11 +43,12 @@ use crate::writers::_helpers::power::is_inexact;
 use crate::writers::_helpers::replacement::fails_unneeded;
 use crate::writers::_helpers::within_type::within_type;
 use crate::writers::constants::{
-    CAST_NULL, COMMON_FAILS, FEWEST_DECIMALS, FLOAT_LIMITS, LARGEST_WHOLE, MATHS_DIGITS,
-    MAX_PRECISION, MISSED_LARGE, MISSED_ROOT, MISSED_ZERO, MOST_DECIMALS, MOST_DIGITS,
-    NULL_OVER_ZERO, NULL_PAST_LIMITS, NULL_SKIPPED, NULL_WHEN_LARGE, OVER_NULL, POWER_DIGITS,
-    POWER_INSIDE, QUOTIENT_DECIMALS, REGROUPED, ROOT_PAST_LIMITS, ROUNDED_DOWN, TOO_LARGE,
-    TOO_LARGE_ELSEWHERE, UNNOTICED_INSIDE, WRAPPED, WRAPPED_INSIDE, WRAPPED_PMOD, WRAPPED_ROUNDING,
+    CAST_NULL, COMMON_FAILS, FEWEST_DECIMALS, FLOAT_LIMITS, LARGEST_WHOLE, LENGTH_DIGITS,
+    MATHS_DIGITS, MAX_PRECISION, MISSED_LARGE, MISSED_ROOT, MISSED_ZERO, MOST_DECIMALS,
+    MOST_DIGITS, NULL_OVER_ZERO, NULL_PAST_LIMITS, NULL_SKIPPED, NULL_WHEN_LARGE, OVER_NULL,
+    POWER_DIGITS, POWER_INSIDE, QUOTIENT_DECIMALS, REGROUPED, ROOT_PAST_LIMITS, ROUNDED_DOWN,
+    TOO_LARGE, TOO_LARGE_ELSEWHERE, UNNOTICED_INSIDE, WRAPPED, WRAPPED_INSIDE, WRAPPED_PMOD,
+    WRAPPED_ROUNDING,
 };
 use crate::writers::models::{Differences, KnownDifference, Target};
 
@@ -307,6 +308,10 @@ fn last_digits(operation: Operation) -> Option<KnownDifference> {
     match operation {
         Operation::Power(_) => Some(POWER_DIGITS),
         Operation::Maths(_) => Some(MATHS_DIGITS),
+        Operation::ListLength {
+            of: LengthOf::Sizes | LengthOf::Squares,
+            ..
+        } => Some(LENGTH_DIGITS),
         _ => None,
     }
 }
@@ -1031,6 +1036,7 @@ pub(crate) fn can_be_too_large(operation: Operation) -> bool {
         | Operation::SquareRoot(_)
         | Operation::Power(_)
         | Operation::Maths(_)
+        | Operation::ListLength { .. }
         | Operation::Sign { .. }
         | Operation::FloatSign { .. }
         | Operation::FloatArithmetic { .. }

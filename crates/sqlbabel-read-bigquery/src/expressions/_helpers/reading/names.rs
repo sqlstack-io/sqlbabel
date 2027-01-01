@@ -25,7 +25,8 @@ pub(crate) fn column(name: &Name, columns: &[TypedColumn]) -> Result<(Node, Kind
                 ColumnType::Whole(whole) => Kind::Whole(whole),
                 ColumnType::Float(FloatWidth::Double) => Kind::Float(FloatWidth::Double),
                 ColumnType::Float(FloatWidth::Single) => return Err(Unread::UnsupportedTypes),
-                ColumnType::Other => Kind::Other,
+                ColumnType::FloatList(FloatWidth::Double) => Kind::DoubleList,
+                ColumnType::FloatList(FloatWidth::Single) | ColumnType::Other => Kind::Other,
             };
             Ok((Node::Column(found.column.clone()), kind))
         }

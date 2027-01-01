@@ -7,11 +7,11 @@ use sqlbabel_tree::tree::models::{Node, Value};
 
 use crate::writers::constants::NOTHING;
 
-/// Whether the last digits of `node` are not certain: a power or a maths function, or one that may hide a failure.
+/// Whether the last digits of `node` are not certain: a power, a maths function or the length of a list, or one that may hide a failure.
 pub(crate) fn is_inexact(node: &Node) -> bool {
     match node {
         Node::Operation {
-            operation: Operation::Power(_) | Operation::Maths(_),
+            operation: Operation::Power(_) | Operation::Maths(_) | Operation::ListLength { .. },
             ..
         } => true,
         Node::Operation {

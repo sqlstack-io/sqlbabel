@@ -63,6 +63,7 @@ pub fn operation_name(operation: Operation) -> &'static str {
             MathsFunction::Gamma(_) => "gamma",
             MathsFunction::LogGamma(_) => "logarithm of gamma",
         },
+        Operation::ListLength { .. } => "length of a list as a vector",
         Operation::FloatAbsolute(_) => "absolute value of a floating-point number",
         Operation::FloatSign { .. } => "sign of a floating-point number",
         Operation::FloatCheck { is, .. } => match is {

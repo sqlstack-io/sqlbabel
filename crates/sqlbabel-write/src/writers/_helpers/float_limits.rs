@@ -3,7 +3,7 @@
 use std::num::FpCategory;
 
 use sqlbabel_tree::operations::models::{
-    BucketNan, BucketOf, FloatOnZero, FloatSource, FloatWidth, MathsFunction, MathsRules,
+    BucketNan, BucketOf, FloatOnZero, FloatSource, FloatWidth, LengthOf, MathsFunction, MathsRules,
     NumberType, Operation, PastFloat, PastType, PowerRules, ToFloatRule,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
@@ -148,7 +148,10 @@ fn never_past(operation: Operation) -> bool {
         Operation::Maths(MathsRules {
             function: MathsFunction::LogOfOnePlus(_) | MathsFunction::Secant,
             ..
-        })
+        }) | Operation::ListLength {
+            of: LengthOf::Largest,
+            ..
+        }
     )
 }
 
@@ -207,6 +210,7 @@ fn with_all_limits(operation: Operation) -> Vec<Operation> {
         }),
         Operation::Power(rules) => Some(Operation::Power(PowerRules { past, ..rules })),
         Operation::Maths(rules) => Some(Operation::Maths(MathsRules { past, ..rules })),
+        Operation::ListLength { of, .. } => Some(Operation::ListLength { of, past }),
         _ => None,
     })
     .collect()

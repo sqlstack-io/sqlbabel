@@ -56,7 +56,11 @@ pub(crate) fn to_decimal((node, kind): (Node, Kind)) -> Result<(Node, Kind), Unr
     let value = match kind {
         Kind::Whole(whole) | Kind::WholeNumber(_, whole) => NumberType::Whole(whole),
         Kind::Decimal(decimal) => NumberType::Decimal(decimal),
-        Kind::DecimalNumber(_) | Kind::DoubleNumber | Kind::Float(_) | Kind::Other => {
+        Kind::DecimalNumber(_)
+        | Kind::DoubleNumber
+        | Kind::Float(_)
+        | Kind::DoubleList
+        | Kind::Other => {
             return Err(Unread::UnsupportedTypes);
         }
     };

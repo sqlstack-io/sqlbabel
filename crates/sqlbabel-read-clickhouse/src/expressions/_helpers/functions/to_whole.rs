@@ -123,7 +123,7 @@ pub(crate) fn to_whole(
             };
             (cut, NumberType::Decimal(result))
         }
-        Kind::Float(_) | Kind::Other => return Err(Unread::UnsupportedTypes),
+        Kind::Float(_) | Kind::DoubleList | Kind::Other => return Err(Unread::UnsupportedTypes),
     };
     let always_fits = passed_ends(value, asked.result) == [false, false];
     let past = if always_fits || matches!(value, NumberType::Decimal(_)) {

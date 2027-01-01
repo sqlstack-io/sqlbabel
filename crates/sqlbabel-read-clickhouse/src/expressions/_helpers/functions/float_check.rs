@@ -44,7 +44,7 @@ pub(crate) fn float_check(
     let is_taken = match kind {
         Kind::Float(_) => true,
         Kind::Whole(whole) | Kind::WholeNumber(_, whole) => whole.bits <= MOST_BITS,
-        Kind::Decimal(_) | Kind::Other => false,
+        Kind::Decimal(_) | Kind::DoubleList | Kind::Other => false,
     };
     if !is_taken {
         return Err(Unread::UnsupportedTypes);

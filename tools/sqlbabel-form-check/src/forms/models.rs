@@ -36,6 +36,8 @@ pub enum Kind {
     Whole(u16, bool),
     /// A floating-point number: its bits.
     Float(u16),
+    /// A list of floating-point numbers: the bits of each.
+    Floats(u16),
 }
 
 /// The reader's tree and each writer's SQL, or why there is none.
