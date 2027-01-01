@@ -1,7 +1,7 @@
 # Written by `make form-progress-update`; `make form-progress` fails when it is stale.
 # Each number counts required expressions, once for each set of types.
 forms = 886
-forms_with_requirements = 44
+forms_with_requirements = 45
 forms_finished = 0
 
 [absolute-value.readers]
@@ -2196,6 +2196,56 @@ duckdb = { read = 55 }
 "duckdb to postgres" = { exact = 51, known_difference = 3, overflow_differs = 1 }
 "duckdb to clickhouse" = { exact = 53, overflow_differs = 2 }
 "duckdb to duckdb" = { exact = 55 }
+
+[unsigned-and-128-bit-whole-numbers.not_covered]
+"a floating-point column" = "past the type's range ClickHouse gives a number no rule explains, and DuckDB rounds halves to even"
+"a ClickHouse type's own name in other letters" = "ClickHouse has no such name"
+
+[unsigned-and-128-bit-whole-numbers.readers]
+snowflake = {}
+databricks = {}
+bigquery = {}
+postgres = {}
+clickhouse = { read = 67 }
+duckdb = { read = 45 }
+
+[unsigned-and-128-bit-whole-numbers.directions]
+"snowflake to snowflake" = {}
+"snowflake to databricks" = {}
+"snowflake to bigquery" = {}
+"snowflake to postgres" = {}
+"snowflake to clickhouse" = {}
+"snowflake to duckdb" = {}
+"databricks to snowflake" = {}
+"databricks to databricks" = {}
+"databricks to bigquery" = {}
+"databricks to postgres" = {}
+"databricks to clickhouse" = {}
+"databricks to duckdb" = {}
+"bigquery to snowflake" = {}
+"bigquery to databricks" = {}
+"bigquery to bigquery" = {}
+"bigquery to postgres" = {}
+"bigquery to clickhouse" = {}
+"bigquery to duckdb" = {}
+"postgres to snowflake" = {}
+"postgres to databricks" = {}
+"postgres to bigquery" = {}
+"postgres to postgres" = {}
+"postgres to clickhouse" = {}
+"postgres to duckdb" = {}
+"clickhouse to snowflake" = { exact = 20, known_difference = 40, known_difference_and_overflow_differs = 1, refused = 6 }
+"clickhouse to databricks" = { exact = 20, known_difference = 39, known_difference_and_overflow_differs = 2, refused = 6 }
+"clickhouse to bigquery" = { exact = 20, known_difference = 39, known_difference_and_overflow_differs = 2, refused = 6 }
+"clickhouse to postgres" = { exact = 23, known_difference = 42, known_difference_and_overflow_differs = 1, refused = 1 }
+"clickhouse to clickhouse" = { exact = 67 }
+"clickhouse to duckdb" = { exact = 20, known_difference = 40, known_difference_and_overflow_differs = 1, refused = 6 }
+"duckdb to snowflake" = { exact = 32, overflow_differs = 5, refused = 8 }
+"duckdb to databricks" = { exact = 33, overflow_differs = 4, refused = 8 }
+"duckdb to bigquery" = { exact = 40, overflow_differs = 4, refused = 1 }
+"duckdb to postgres" = { exact = 43, overflow_differs = 1, refused = 1 }
+"duckdb to clickhouse" = { exact = 44, overflow_differs = 1 }
+"duckdb to duckdb" = { exact = 45 }
 
 [whole-number-to-binary-hex-or-another-base.not_covered]
 "ch.functions.encoding.bitmasktoarray" = "gives an array of powers of 2, which comes with arrays"

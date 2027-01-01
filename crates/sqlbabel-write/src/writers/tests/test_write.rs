@@ -510,21 +510,30 @@ fn given_a_known_difference_when_writing_then_it_is_used_only_where_needed_and_a
         },
         DifferenceTestCase {
             description: "beside a number that may be NULL its failure may not show",
-            node: short_divide(short_cast(PastType::Error, CastNull::Null), true),
+            node: short_divide(
+                short_cast(PastType::Error, CastNull::Null),
+                plain_column("b"),
+            ),
             warehouse: Warehouse::Snowflake,
             allowed: Differences::Refused,
             expected_differences: Ok(vec![TOO_LARGE]),
         },
         DifferenceTestCase {
             description: "beside a written number it does",
-            node: short_divide(short_cast(PastType::Error, CastNull::Null), false),
+            node: short_divide(
+                short_cast(PastType::Error, CastNull::Null),
+                Node::Value(Value::Integer(7)),
+            ),
             warehouse: Warehouse::Snowflake,
             allowed: Differences::Refused,
             expected_differences: Ok(vec![]),
         },
         DifferenceTestCase {
             description: "one that is NULL past its type never fails",
-            node: short_divide(short_cast(PastType::Null, CastNull::Null), true),
+            node: short_divide(
+                short_cast(PastType::Null, CastNull::Null),
+                plain_column("b"),
+            ),
             warehouse: Warehouse::Snowflake,
             allowed: Differences::Refused,
             expected_differences: Ok(vec![]),

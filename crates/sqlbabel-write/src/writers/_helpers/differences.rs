@@ -105,12 +105,7 @@ fn settle_inside(
         .collect::<Result<Vec<_>, _>>()?
         .into_iter()
         .unzip();
-    let mut used: Vec<KnownDifference> = Vec::new();
-    for difference in inner.into_iter().flatten() {
-        if !used.contains(&difference) {
-            used.push(difference);
-        }
-    }
+    let mut used = each_once(inner);
     if !inside && is_root_of_divide(*operation, &operands) && used.contains(&FLOAT_LIMITS) {
         if target.warehouse != Warehouse::Postgres {
             used = with_difference(used, ROOT_PAST_LIMITS, *operation, target)?;
@@ -120,9 +115,7 @@ fn settle_inside(
     }
     let mut source = never_over_zero(*operation, &operands);
     if let Some(kept) = keeps_null(source, target) {
-        if !operands.iter().all(is_written_number) {
-            used = with_difference(used, CAST_NULL, source, target)?;
-        }
+        used = with_kept_null(used, source, &operands, target)?;
         source = kept;
     }
     let failing = fails_when_large(source, &operands, target);
@@ -250,6 +243,17 @@ fn settle_inside(
         operands,
     };
     Ok((settled, used))
+}
+
+/// The differences of every operand, each once.
+fn each_once(inner: Vec<Vec<KnownDifference>>) -> Vec<KnownDifference> {
+    let mut used: Vec<KnownDifference> = Vec::new();
+    for difference in inner.into_iter().flatten() {
+        if !used.contains(&difference) {
+            used.push(difference);
+        }
+    }
+    used
 }
 
 /// `used` and `difference`, once, or a refusal of `operation` where `target` allows none.
@@ -569,6 +573,19 @@ fn keeps_null(operation: Operation, target: Target) -> Option<Operation> {
     }
     *null = CastNull::Null;
     Some(other)
+}
+
+/// `used` with the NULL that stands for the failure of the cast `source`, unless `operands` are only written numbers.
+fn with_kept_null(
+    used: Vec<KnownDifference>,
+    source: Operation,
+    operands: &[Node],
+    target: Target,
+) -> Result<Vec<KnownDifference>, Refusal> {
+    if operands.iter().all(is_written_number) {
+        return Ok(used);
+    }
+    with_difference(used, CAST_NULL, source, target)
 }
 
 /// The same divide with an ordinary error on zero, when `recipe` writes that.

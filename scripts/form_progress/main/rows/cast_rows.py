@@ -23,9 +23,9 @@ def cast_rows(*, requirement: Requirement, step: Step) -> list[Row]:
     low, high = whole_limits(step.result)
     round_trip: int = high - low + 1
     edges: tuple[int, ...] = (0, low, high, low - round_trip, high + round_trip)
-    values: list[str] = [
-        value for edge in edges for value in _around(edge=edge, kind=requirement.columns[operand])
-    ]
+    values: list[str] = []
+    for edge in edges:
+        values.extend(_around(edge=edge, kind=requirement.columns[operand]))
     if len(requirement.columns) == 1:
         rows: list[Row] = [(value,) for value in values]
     else:

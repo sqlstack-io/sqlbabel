@@ -16,7 +16,7 @@ pub fn passed_ends(value: NumberType, kind: WholeType) -> [bool; 2] {
             let is_past = 10_u128
                 .checked_pow(whole.into())
                 .and_then(|limit| limit.checked_sub(1))
-                .map_or(own <= 128, |largest| {
+                .map_or(u32::from(own) <= u128::BITS, |largest| {
                     1_u128
                         .checked_shl(own.into())
                         .is_some_and(|limit| largest >= limit)

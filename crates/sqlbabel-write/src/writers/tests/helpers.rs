@@ -91,14 +91,9 @@ pub(crate) fn short_cast(past: PastType, null: CastNull) -> Node {
     }
 }
 
-/// `node`, an 8-bit number without a sign, over the column `b`, or over 7.
-pub(crate) fn short_divide(node: Node, by_column: bool) -> Node {
+/// `node`, an 8-bit number without a sign, over `divisor`.
+pub(crate) fn short_divide(node: Node, divisor: Node) -> Node {
     let kind = |bits: u16, signed: bool| NumberType::Whole(WholeType { bits, signed });
-    let divisor = if by_column {
-        plain_column("b")
-    } else {
-        Node::Value(Value::Integer(7))
-    };
     Node::Operation {
         operation: Operation::WholeDivide {
             dividend: kind(8, false),

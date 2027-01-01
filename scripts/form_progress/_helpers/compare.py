@@ -48,7 +48,7 @@ from scripts.form_progress.constants import (
     WRAPPED_ROUNDING,
     WRONG,
 )
-from scripts.form_progress.main.judging.cast_row import is_cast_row_right
+from scripts.form_progress.main.casts.judge_cast_row import judge_cast_row
 from scripts.form_progress.main.judging.child_fails import child_fails
 from scripts.form_progress.main.judging.common_answered import is_common_answered
 from scripts.form_progress.main.judging.common_failure import common_failure
@@ -103,7 +103,7 @@ def direction_outcome(
     is_float: bool = is_float_answer(operand=requirement.asks, requirement=requirement)
     for row in rows:
         if requirement.warehouse != target:
-            is_right: bool | None = is_cast_row_right(
+            is_right: bool | None = judge_cast_row(
                 requirement=requirement,
                 row=row,
                 pair=(own.answers[row], theirs.answers[row]),
@@ -184,7 +184,7 @@ def _text_outcome(
             if own != theirs:
                 return WRONG
             continue
-        is_right: bool | None = is_cast_row_right(
+        is_right: bool | None = judge_cast_row(
             requirement=requirement, row=row, pair=(own, theirs), differences=differences
         )
         if is_right:

@@ -11,14 +11,14 @@ from scripts.form_progress.constants import (
     OUT_OF_RANGE,
     WRAPPED,
 )
-from scripts.form_progress.main.judging.cast_of_null import is_cast_of_null
-from scripts.form_progress.main.judging.cast_past import is_cast_past
+from scripts.form_progress.main.casts.cast_of_null import is_cast_of_null
+from scripts.form_progress.main.casts.cast_past import is_cast_past
 from scripts.form_progress.main.judging.true_to_tree import is_true_to_tree
 from scripts.form_progress.models import Requirement
 from scripts.form_progress.types import Answer, Row, Values
 
 
-def is_cast_row_right(
+def judge_cast_row(
     *, requirement: Requirement, row: Row, pair: tuple[Answer, Answer], differences: list[str]
 ) -> bool | None:
     """`None` where the casts settle nothing. Past the type, a number must be the same one."""

@@ -20,8 +20,8 @@ from scripts.form_progress.constants import (
     WHOLE_DIGITS,
     ZERO_AND_LIMITS,
 )
-from scripts.form_progress.main.judging.cast_of_null import is_cast_of_null
-from scripts.form_progress.main.judging.cast_past import is_cast_past
+from scripts.form_progress.main.casts.cast_of_null import is_cast_of_null
+from scripts.form_progress.main.casts.cast_past import is_cast_past
 from scripts.form_progress.main.judging.child_fails import child_fails
 from scripts.form_progress.main.judging.common_failure import common_failure
 from scripts.form_progress.main.judging.counts_too_large import counts_too_large
