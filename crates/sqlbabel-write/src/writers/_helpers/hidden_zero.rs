@@ -183,7 +183,7 @@ pub(crate) fn can_hide_as_zero(node: &Node) -> bool {
         || operands.iter().any(can_hide_as_zero)
 }
 
-/// Whether `node`, as it was read, divides by something it turns into NULL, and a side of it can fail on the source where a warehouse with other limits goes on to NULL. Too large or too small a dividend does so over zero or NULL. Too large a divisor does so beside a dividend that is NULL, and one too small beside any, because it becomes the zero that is turned into NULL.
+/// Whether `node`, as it was read, divides by something it turns into NULL, and a side of it can fail on the source where a warehouse with other limits goes on to NULL. Too large or too small a dividend does so over zero or NULL. Too large a divisor does so beside a dividend that is NULL, and one that becomes the zero that is turned into NULL does so beside any.
 pub(crate) fn hides_a_limit(node: &Node) -> bool {
     let Node::Operation {
         operation,
@@ -202,7 +202,34 @@ pub(crate) fn hides_a_limit(node: &Node) -> bool {
             || (fails_past(divisor, false)
                 && !is_written_number(dividend)
                 && !shares_a_column(divisor, dividend))
-            || fails_past(divisor, true))
+            || fails_past(divisor, true)
+            || large_can_vanish(divisor))
+}
+
+/// Whether a number too large inside `node` can end as zero once it is infinity, as the 1 / (a + a) in a divide by it does. The operations listed keep infinity, or make it NaN. Any other one is taken to lose it.
+fn large_can_vanish(node: &Node) -> bool {
+    let Node::Operation {
+        operation,
+        operands,
+    } = node
+    else {
+        return false;
+    };
+    let loses = match *operation {
+        Operation::FloatDivide { .. } => {
+            operands.get(1).is_some_and(|side| fails_past(side, false))
+        }
+        Operation::FloatArithmetic { .. }
+        | Operation::FloatNegate(_)
+        | Operation::FloatAbsolute(_)
+        | Operation::FloatRound { .. }
+        | Operation::FloatRoundDecimals { .. }
+        | Operation::SquareRoot(_)
+        | Operation::ToFloat { .. }
+        | Operation::MayHideFailure(_) => false,
+        _ => operands.iter().any(|side| fails_past(side, false)),
+    };
+    loses || operands.iter().any(large_can_vanish)
 }
 
 /// Whether `node`, or anything inside it, fails for a number too large, or with `too_small` for one too close to zero. Adding and subtracting never give one too close to zero.

@@ -87,6 +87,28 @@ fn given_a_side_that_does_not_fit_when_its_divide_can_be_null_then_that_is_named
             expected_differences: only_limits(),
         },
         DifferenceTestCase {
+            description: "1 over a sum too large is zero, which the next divide makes NULL",
+            node: divide(
+                number(),
+                divide(number(), twice(bigquery), bigquery),
+                bigquery,
+            ),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Allowed,
+            expected_differences: named(),
+        },
+        DifferenceTestCase {
+            description: "a divide of a sum too large stays infinite",
+            node: divide(
+                number(),
+                divide(twice(bigquery), number(), bigquery),
+                bigquery,
+            ),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Allowed,
+            expected_differences: only_limits(),
+        },
+        DifferenceTestCase {
             description: "a product too close to zero becomes the zero that is made NULL",
             node: divide(number(), square(postgres), postgres),
             warehouse: Warehouse::DuckDb,
