@@ -6,7 +6,7 @@ from fractions import Fraction
 
 from scripts.form_progress._helpers.floats import worked_float
 from scripts.form_progress._helpers.meaning import values_of, worked_out
-from scripts.form_progress._helpers.steps import kind_of, steps_of
+from scripts.form_progress._helpers.steps import is_float_answer, kind_of, steps_of
 from scripts.form_progress.constants import (
     BESIDE_ZERO,
     DIVIDE_BY_ZERO,
@@ -25,7 +25,7 @@ from scripts.form_progress.constants import (
 from scripts.form_progress.main.judging.child_fails import child_fails
 from scripts.form_progress.main.judging.goes_unnoticed import goes_unnoticed
 from scripts.form_progress.models import Requirement, Step, WorkedFloat
-from scripts.form_progress.types import Answer, Row, Values
+from scripts.form_progress.types import Answer, Operand, Row, Values
 from scripts.form_requirements.models import FloatType
 
 
@@ -45,11 +45,8 @@ def missed_failure(
         return MISSED_ROOT if is_missed else None
     if theirs == {"error": OUT_OF_RANGE}:
         for step in marked:
-            sides: list[tuple[Fraction | None, bool]] = [
-                (
-                    worked_out(operand=side, values=values, requirement=requirement).number,
-                    child_fails(operand=side, values=values, requirement=requirement),
-                )
+            sides: list[tuple[Fraction | float | None, bool]] = [
+                _side(operand=side, values=values, requirement=requirement)
                 for side in step.operands
             ]
             if own is None and goes_unnoticed(step=step, sides=sides, requirement=requirement):
@@ -66,6 +63,19 @@ def missed_failure(
         _is_over_zero(step=step, values=values, requirement=requirement) for step in divides
     )
     return MISSED_ZERO if is_over_zero else None
+
+
+def _side(
+    *, operand: Operand, values: Values, requirement: Requirement
+) -> tuple[Fraction | float | None, bool]:
+    """Its number, and whether working it out fails because one is too large."""
+    if is_float_answer(operand=operand, requirement=requirement):
+        worked: WorkedFloat = worked_float(operand=operand, values=values, requirement=requirement)
+        return worked.number, worked.errors == {OUT_OF_RANGE}
+    return (
+        worked_out(operand=operand, values=values, requirement=requirement).number,
+        child_fails(operand=operand, values=values, requirement=requirement),
+    )
 
 
 def _hides_a_root(*, step: Step, values: Values, requirement: Requirement) -> bool:

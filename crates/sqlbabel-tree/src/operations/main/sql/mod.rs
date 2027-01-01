@@ -5,6 +5,7 @@ pub mod bucket_sql;
 pub mod digits_sql;
 pub mod extreme_sql;
 pub mod filled;
+pub mod float_on_zero;
 pub mod null_past;
 pub mod null_past_float;
 pub mod operator_sql;

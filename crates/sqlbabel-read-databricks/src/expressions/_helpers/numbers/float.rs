@@ -1,6 +1,6 @@
 //! Floating point: `+`, `-`, `*`, `/` and a minus sign.
 
-use sqlbabel_tree::operations::main::float_on_zero::float_on_zero;
+use sqlbabel_tree::operations::main::sql::float_on_zero::float_on_zero;
 use sqlbabel_tree::operations::models::{
     DecimalsRule, FloatOnZero, FloatSource, FloatWidth, NumberType, OnZero, Operation, Operator,
     PastFloat, Replaces, Rounding, ToFloatRule, WorkedOut, ZeroSign,

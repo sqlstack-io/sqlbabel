@@ -10,6 +10,7 @@ from scripts.form_progress.constants import (
     KNOWN_DIFFERENCE,
     LAST_DIGITS,
     LONG_DIGITS,
+    MISSED_LARGE,
     NULL_WHEN_LARGE,
     OUT_OF_RANGE,
     OVERFLOW_DIFFERS,
@@ -47,6 +48,13 @@ def float_row(
     ):
         return WRONG
     target: str = target_warehouse or requirement.warehouse
+    if (
+        theirs is None
+        and target != requirement.warehouse
+        and missed_failure(requirement=requirement, row=row, pair=(None, {"error": OUT_OF_RANGE}))
+        == MISSED_LARGE
+    ):
+        return WRONG
     if not is_own_overflow(
         requirement=requirement,
         row=row,
@@ -80,8 +88,11 @@ def _judged(
     )
     if same and digits is None and elsewhere is None:
         return EXACT
-    if missed_failure(requirement=requirement, row=row, pair=pair) in differences:
+    missed: str | None = missed_failure(requirement=requirement, row=row, pair=pair)
+    if missed in differences:
         return KNOWN_DIFFERENCE
+    if missed == MISSED_LARGE:
+        return WRONG
     if is_null_float(requirement=requirement, row=row, pair=pair):
         return KNOWN_DIFFERENCE if NULL_WHEN_LARGE in differences else WRONG
     if root_past_limits(requirement=requirement, row=row, pair=pair):

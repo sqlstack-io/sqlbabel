@@ -97,11 +97,13 @@ as:
   in the same places, but only as NULL, and only where another side of the same marked step is NULL. That is the known difference
   "square root of a negative number that went unnoticed". A third failure can too: a side too large for its type, in a
   marked divide or remainder with `on_zero = "NULL"`. The dividend can be missed beside a divisor that is NULL or 0: on
-  BigQuery for `MOD` in a table of one row, never for `DIV`; on Databricks for `/`, `%` and `DIV`; on Snowflake for
-  decimals in a table of one row. On Databricks it was seen on values written in the query and not on a stored table. The saved
-  answers do not say which they came from, so the check allows it on both. The divisor of a decimal divide
-  can be missed only beside a dividend that is NULL, in a table of one row: on BigQuery for `/`, `DIV` and `MOD`, and on Snowflake.
-  Databricks always failed there. That is the known difference "number too large that went unnoticed", and only the source's NULL beside the
+  BigQuery for `/` and `MOD`, never for `DIV`; on Databricks for `/`, `%` and `DIV`; on Snowflake for decimals. The divisor can be
+  missed only beside a dividend that is NULL: on BigQuery for `/`, and for `DIV` and `MOD` of decimals; on Snowflake; and on
+  Databricks for `/`. `DIV`, `MOD` and `%` of two whole numbers have no mark for a divisor.
+  For `/`, Databricks missed either side only on a row written in the query, and never on a stored table. BigQuery missed the
+  dividend only on a written row, and the divisor also on a stored table of one row; with two rows it failed. The others were
+  seen in a table of one row. The saved answers do not say which they came from, so the check allows it on all of them.
+  That is the known difference "number too large that went unnoticed", and only the source's NULL beside the
   other one's failure is excused by it. A NULL from both is wrong there, because the SQL written for the other one must fail.
 - `SAFE.` before a BigQuery function makes the function's own failure NULL, and no failure inside an argument. `SAFE.DIV` has
   `on_zero = "NULL, also when too large"`. `SAFE.ROUND`, `SAFE.CEIL` and `SAFE.FLOOR` have `past = "NULL"` where the types allow an

@@ -670,13 +670,14 @@ SIGNED_128: str = "signed 128-bit"
 HELD_128: str = "exact, held in 128 bits"
 HELD_128_LIMIT: int = 2**127
 MISSED_DIVIDEND: dict[str, tuple[str, ...]] = {
-    "snowflake": (DIVIDE, REMAINDER),
-    "databricks": (DIVIDE, WHOLE_DIVIDE, REMAINDER),
-    BIGQUERY: (REMAINDER,),
+    "snowflake": (DIVIDE, REMAINDER, FLOAT_DIVIDE),
+    "databricks": (DIVIDE, WHOLE_DIVIDE, REMAINDER, FLOAT_DIVIDE),
+    BIGQUERY: (DIVIDE, REMAINDER, FLOAT_DIVIDE),
 }
 MISSED_DIVISOR: dict[str, tuple[str, ...]] = {
-    "snowflake": (DIVIDE, REMAINDER),
-    BIGQUERY: (DIVIDE, WHOLE_DIVIDE, REMAINDER),
+    "snowflake": (DIVIDE, REMAINDER, FLOAT_DIVIDE),
+    "databricks": (DIVIDE, FLOAT_DIVIDE),
+    BIGQUERY: (DIVIDE, WHOLE_DIVIDE, REMAINDER, FLOAT_DIVIDE),
 }
 BIGNUMERIC_DIGITS: int = 76
 BIGNUMERIC: tuple[int, int] = (BIGNUMERIC_DIGITS, 38)

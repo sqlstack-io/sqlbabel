@@ -10,6 +10,62 @@ form = "Divide, NULL on zero"
 "two 32-bit floating-point columns on PostgreSQL or DuckDB" = "answers in 32 bits; next, with 32-bit rows"
 "a Databricks divisor with 38 decimals" = "Databricks takes its smallest numbers for zero"
 
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.conditional-expressions.nullif"]
+sql = "(a + a) / NULLIF(b, 0)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "add whole numbers", operands = ["a", "a"], past = "error" }, "b"]
+on_zero = "NULL"
+past = "error or zero"
+hides = "beside NULL"
+types = [
+  { a = "int64", b = "float64", inner = "int64", as_float = { inner = "nearest" }, result = "float64" },
+  { a = "int64", b = "int64", inner = "int64", as_float = { b = "nearest", inner = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.conditional-expressions.nullif"]
+sql = "b / NULLIF(a + a, 0)"
+operation = "divide floating-point numbers"
+operands = ["b", { operation = "add whole numbers", operands = ["a", "a"], past = "error" }]
+on_zero = "NULL"
+past = "error or zero"
+hides = "beside NULL"
+types = [
+  { a = "int64", b = "float64", inner = "int64", as_float = { inner = "nearest" }, result = "float64" },
+  { a = "int64", b = "int64", inner = "int64", as_float = { b = "nearest", inner = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.nullif"]
+sql = "(a + a) / nullif(b, 0)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "add whole numbers", operands = ["a", "a"], past = "error" }, "b"]
+on_zero = "NULL"
+past = "infinity or zero"
+hides = "beside NULL"
+types = [
+  { a = "int64", b = "float64", inner = "int64", as_float = { inner = "nearest" }, result = "float64" },
+  { a = "int64", b = "int64", inner = "int64", as_float = { b = "nearest", inner = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.nullif"]
+sql = "b / nullif(a + a, 0)"
+operation = "divide floating-point numbers"
+operands = ["b", { operation = "add whole numbers", operands = ["a", "a"], past = "error" }]
+on_zero = "NULL"
+past = "infinity or zero"
+hides = "beside NULL"
+types = [
+  { a = "int64", b = "float64", inner = "int64", as_float = { inner = "nearest" }, result = "float64" },
+  { a = "int64", b = "int64", inner = "int64", as_float = { b = "nearest", inner = "nearest" }, result = "float64" },
+]
+
 [[left_out]]
 claim = "ch.functions.arithmetic.intdivornull"
 warehouse = "clickhouse"
@@ -299,8 +355,22 @@ sql = "a / nullif(b + b, 0)"
 operands = ["a", { operation = "add", operands = ["b", "b"] }]
 rounding = "half away from zero"
 on_zero = "NULL"
+hides = "beside NULL"
 types = [
   { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 6] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.conditional-expressions.nullif"]
+sql = "(a + a) / NULLIF(b, 0)"
+operands = [{ operation = "add", operands = ["a", "a"] }, "b"]
+rounding = "half away from zero"
+on_zero = "NULL"
+hides = "beside NULL"
+types = [
+  { a = [38, 9], b = [38, 9], inner = [38, 9], result = [38, 9] },
+  { a = [29, 0], b = [29, 0], inner = [38, 9], result = [38, 9] },
 ]
 
 [[requirement]]

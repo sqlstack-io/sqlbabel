@@ -72,8 +72,7 @@ def _limited(*, operand: Operand, warehouse: str | None) -> Operand:
 
 
 def _own_limits(*, step: Step, warehouse: str | None) -> str:
-    """What was measured. PostgreSQL writes most safe steps as plain ones, which fail. BigQuery's
-    `IEEE_DIVIDE` never does, whatever is written around a zero divisor."""
+    """What was measured. PostgreSQL's plain steps fail, and BigQuery's `IEEE_DIVIDE` never does."""
     if warehouse is None or step.operation in NEVER_FAILS_PAST.get(warehouse, ()):
         return INFINITY_OR_ZERO
     is_safe: bool = warehouse in SAFE_STEPS_ON or step.operation in SAFE_EVERYWHERE

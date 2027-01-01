@@ -212,12 +212,8 @@ def worked_float(
             too_large=too_large,
         )
     if operand.operation == SQUARE_ROOT:
-        if numbers[0] < 0 and operand.settings[BELOW_ZERO] == ERROR:
-            errors |= {NEGATIVE_ROOT}
-            return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)
-        if numbers[0] < 0 and operand.settings[BELOW_ZERO] == NULL_BELOW_ZERO:
-            return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)
-        root: float = math.nan if numbers[0] < 0 else math.sqrt(numbers[0])
+        root, root_errors = _root(step=operand, number=numbers[0])
+        errors |= root_errors
         return WorkedFloat(number=root, errors=errors, past=past, too_large=too_large)
     if operand.operation == POWER:
         power, failure = power_answer(step=operand, base=numbers[0], exponent=numbers[1], kind=kind)
@@ -258,6 +254,15 @@ def worked_float(
     return WorkedFloat(
         number=found.number, errors=errors, past=past or found.past, too_large=too_large
     )
+
+
+def _root(*, step: Step, number: float) -> tuple[float | None, frozenset[str]]:
+    """A square root. Below zero it fails, is NULL or is NaN, as the step says."""
+    if number >= 0 or math.isnan(number):
+        return math.sqrt(number), frozenset()
+    if step.settings[BELOW_ZERO] == ERROR:
+        return None, frozenset({NEGATIVE_ROOT})
+    return None if step.settings[BELOW_ZERO] == NULL_BELOW_ZERO else math.nan, frozenset()
 
 
 def _rounded(*, step: Step, number: float) -> float:
