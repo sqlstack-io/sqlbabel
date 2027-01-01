@@ -1,0 +1,17 @@
+[[entry]]
+kind = "attempt"
+sealed = "316a557732099b214e745ab5f4174b7e111c61a8fe11ceb3ac0fb3c420392e64"
+head = "4498eda43b03142bfd387265cd2d058950e404e1"
+source = "7fbccbbf0987982e44965215c706b0a0b9faaa1cf5a9ee2243b35c354e5776b0"
+
+[[entry]]
+kind = "result"
+sealed = "316a557732099b214e745ab5f4174b7e111c61a8fe11ceb3ac0fb3c420392e64"
+head = "4498eda43b03142bfd387265cd2d058950e404e1"
+outcome = "passed"
+problems = 0
+made = "ec1ec9d1ad93fe60d8396250f8ba25f2e3aa76636e8849746ba380f31177b0f4"
+answers = "75cb4e08a9bb65541e1e1a683865e888b51b69c24e5e08dd87d8ee0843ef64cd"
+source = "7fbccbbf0987982e44965215c706b0a0b9faaa1cf5a9ee2243b35c354e5776b0"
+readers = { "snowflake" = { read = 1 } }
+directions = { "snowflake to snowflake" = { exact = 1 }, "snowflake to databricks" = { exact = 1 }, "snowflake to bigquery" = { exact = 1 }, "snowflake to postgres" = { exact = 1 }, "snowflake to clickhouse" = { exact = 1 }, "snowflake to duckdb" = { exact = 1 } }
