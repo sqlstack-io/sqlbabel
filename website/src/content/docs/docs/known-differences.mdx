@@ -489,6 +489,7 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 | [DECIMAL results can exceed the range of NUMERIC](#numeric_range_raise) | `numeric_range_raise` | allowed | an error |
 | [BigQuery reads less text as a number or a boolean](#text_raise) | `text_raise` | allowed | an error |
 | [BigQuery raises beyond its one integer type](#int64_raise) | `int64_raise` | allowed | an error |
+| [A divide by zero beside a NULL can go unnoticed](#unnoticed_zero_division) | `unnoticed_zero_division` | allowed | a different value |
 | [BigQuery's REPEAT, LPAD and RPAD raise past 1 MB](#size_raise) | `size_raise` | allowed | an error |
 | [A NULL list in a result raises](#null_list_raise) | `null_list_raise` | allowed | an error |
 | [A list holding NULL in a result raises](#null_element_raise) | `null_element_raise` | allowed | an error |
@@ -638,6 +639,15 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 - **What differs:** BigQuery computes every integer as an INT64 and raises beyond it, where DuckDB's UBIGINT or HUGEINT holds the value.
 - **Fine when:** Every integer stays between -9223372036854775808 and 9223372036854775807.
 - **Wrong when:** An integer leaves that range: the converted SQL raises an error where DuckDB returns a value, never a different value.
+
+### `unnoticed_zero_division`
+
+**A divide by zero beside a NULL can go unnoticed.** Allowed by default.
+
+- **What differs:** BigQuery can return NULL for an operation beside a NULL without noticing a zero divisor in the other operand, where DuckDB raises an error.
+- **Fine when:** No whole-number divide or remainder has a divisor of 0.
+- **Wrong when:** A divisor is 0 in a row where another operand is NULL: BigQuery can return NULL, with no error.
+- **Details:** It applies to a whole-number divide or remainder inside a larger operation. The converted SQL normally works out both operands first, so the error is raised. BigQuery does not allow that around an aggregate or a window function, in an expression of a query that uses GROUP BY or DISTINCT, or in a join condition.
 
 ### `size_raise`
 

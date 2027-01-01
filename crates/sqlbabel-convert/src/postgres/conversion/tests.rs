@@ -8,6 +8,8 @@ mod test_bytea_aggregates;
 mod test_convert;
 #[path = "tests/test_convert_effect.rs"]
 mod test_convert_effect;
+#[path = "tests/test_hidden_divides.rs"]
+mod test_hidden_divides;
 #[path = "tests/test_integer_minimum.rs"]
 mod test_integer_minimum;
 #[path = "tests/test_types.rs"]

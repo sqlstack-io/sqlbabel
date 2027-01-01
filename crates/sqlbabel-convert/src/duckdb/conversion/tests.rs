@@ -47,6 +47,8 @@ mod test_databricks_snapshots;
 mod test_databricks_text_readers;
 #[path = "tests/test_effects.rs"]
 mod test_effects;
+#[path = "tests/test_hidden_divides.rs"]
+mod test_hidden_divides;
 #[path = "tests/test_lists.rs"]
 mod test_lists;
 #[path = "tests/test_queries.rs"]
