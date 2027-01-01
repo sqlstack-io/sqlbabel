@@ -36,7 +36,7 @@ use crate::writers::_helpers::float_sides::{
 };
 use crate::writers::_helpers::hidden_zero::{
     can_divide_by_zero, can_fail_below_zero, can_hide, can_hide_a_cast, can_hide_as_zero,
-    changes_zero, skips_null,
+    changes_zero, hides_a_limit, skips_null,
 };
 use crate::writers::_helpers::narrowed::{
     in_own_type, narrowed, on_written_types, tightened, wastes_digits, written_type,
@@ -46,10 +46,10 @@ use crate::writers::_helpers::power::is_inexact;
 use crate::writers::_helpers::replacement::fails_unneeded;
 use crate::writers::_helpers::within_type::within_type;
 use crate::writers::constants::{
-    CAST_NULL, COMMON_FAILS, FEWEST_DECIMALS, FLOAT_LIMITS, LARGEST_WHOLE, LENGTH_DIGITS,
-    MATHS_DIGITS, MAX_PRECISION, MISSED_LARGE, MISSED_ROOT, MISSED_ZERO, MOST_DECIMALS,
-    MOST_DIGITS, NULL_OVER_ZERO, NULL_PAST_LIMITS, NULL_SKIPPED, NULL_WHEN_LARGE, OVER_NULL,
-    POWER_DIGITS, POWER_INSIDE, QUOTIENT_DECIMALS, REGROUPED, REMAINDER_FAILS,
+    CAST_NULL, COMMON_FAILS, FEWEST_DECIMALS, FLOAT_LIMITS, HIDDEN_LIMITS, LARGEST_WHOLE,
+    LENGTH_DIGITS, MATHS_DIGITS, MAX_PRECISION, MISSED_LARGE, MISSED_ROOT, MISSED_ZERO,
+    MOST_DECIMALS, MOST_DIGITS, NULL_OVER_ZERO, NULL_PAST_LIMITS, NULL_SKIPPED, NULL_WHEN_LARGE,
+    OVER_NULL, POWER_DIGITS, POWER_INSIDE, QUOTIENT_DECIMALS, REGROUPED, REMAINDER_FAILS,
     REMAINDER_FAILS_INSIDE, ROOT_DIGITS, ROOT_PAST_LIMITS, ROUNDED_DOWN, ROUNDED_TWICE, TOO_LARGE,
     TOO_LARGE_ELSEWHERE, UNNOTICED_INSIDE, WRAPPED, WRAPPED_INSIDE, WRAPPED_PMOD, WRAPPED_ROUNDING,
 };
@@ -234,14 +234,8 @@ fn settle_inside(
         .collect::<Result<Vec<_>, _>>()?
         .into_iter()
         .unzip();
-    let mut used = each_once(inner);
-    if !inside && is_root_of_divide(*operation, &operands) && used.contains(&FLOAT_LIMITS) {
-        if target.warehouse != Warehouse::Postgres {
-            used = with_difference(used, ROOT_PAST_LIMITS, *operation, target)?;
-        }
-    } else if let Some(reason) = never_around_difference(*operation, &used) {
-        return Err(Refusal::NoRecipe { operation: reason });
-    }
+    let is_last_root = !inside && is_root_of_divide(*operation, &operands);
+    let mut used = around_differences(each_once(inner), node, is_last_root, target)?;
     let mut source = never_over_zero(*operation, &operands);
     if let Some(kept) = keeps_null(source, target) {
         used = with_kept_null(used, source, &operands, target)?;
@@ -401,6 +395,36 @@ fn with_difference(
     Ok(used)
 }
 
+/// `used`, the differences of the sides of `node`, with each one that `node` makes of them, or a refusal. `is_last_root` is whether nothing is around a square root of a divide. PostgreSQL notices each number past the limits of floating point, where BigQuery may not.
+fn around_differences(
+    mut used: Vec<KnownDifference>,
+    node: &Node,
+    is_last_root: bool,
+    target: Target,
+) -> Result<Vec<KnownDifference>, Refusal> {
+    let &Node::Operation { operation, .. } = node else {
+        return Ok(used);
+    };
+    let has_limits = used.contains(&FLOAT_LIMITS);
+    let is_postgres = target.warehouse == Warehouse::Postgres;
+    if is_last_root && has_limits {
+        if !is_postgres {
+            used = with_difference(used, ROOT_PAST_LIMITS, operation, target)?;
+        }
+    } else if let Some(reason) = never_around_difference(operation, &used) {
+        return Err(Refusal::NoRecipe { operation: reason });
+    }
+    if !has_limits || !hides_a_limit(node) {
+        return Ok(used);
+    }
+    let difference = if is_postgres {
+        MISSED_LARGE
+    } else {
+        HIDDEN_LIMITS
+    };
+    with_difference(used, difference, operation, target)
+}
+
 /// The difference in last digits that `operation` has between any two warehouses.
 fn last_digits(operation: Operation) -> Option<KnownDifference> {
     match operation {
@@ -512,7 +536,7 @@ fn is_root_of_divide(operation: Operation, operands: &[Node]) -> bool {
 /// What is refused about `operation` around operands written with the differences `used`.
 fn never_around_difference(operation: Operation, used: &[KnownDifference]) -> Option<&'static str> {
     if skips_null(operation)
-        && [NULL_OVER_ZERO, NULL_WHEN_LARGE, CAST_NULL]
+        && [NULL_OVER_ZERO, NULL_WHEN_LARGE, CAST_NULL, HIDDEN_LIMITS]
             .iter()
             .any(|difference| used.contains(difference))
     {

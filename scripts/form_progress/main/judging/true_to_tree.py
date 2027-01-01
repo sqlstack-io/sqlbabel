@@ -14,6 +14,7 @@ from scripts.form_progress.constants import (
     DECIMAL_ROOT,
     FAILS,
     FAILURE_NAMES,
+    MISSED_LARGE,
     NULL_PAST,
     NULL_STEPS,
     OUT_OF_RANGE,
@@ -72,7 +73,12 @@ def is_true_to_tree(*, requirement: Requirement, row: Row, own: Answer) -> bool:
     worked: WorkedFloat = float_answer(requirement=requirement, row=row)
     if isinstance(own, dict):
         return own["error"] in worked.errors
-    if own is None and must_fail(operand=requirement.asks, values=values, requirement=requirement):
+    if own is None and must_fail(
+        operand=requirement.asks,
+        values=values,
+        requirement=requirement,
+        excuses=frozenset({MISSED_LARGE}),
+    ):
         return False
     allowed: Allowance = last_steps(worked=worked, warehouse=requirement.warehouse)
     return (own is None or not worked.errors) and is_answer(

@@ -1569,6 +1569,25 @@ types = [
 [[requirement]]
 warehouse = "bigquery"
 features = ["bq.functions.mathematical.power"]
+sql = "SAFE.POWER(a + a, b)"
+operation = "power"
+operands = [{ operation = "add floating-point numbers", operands = ["a", "a"], past = "error or zero" }, "b"]
+zero_to_negative = "NULL"
+zero_to_minus_infinity = "infinity"
+negative_to_fraction = "NULL"
+minus_infinity_to_fraction = "infinity or zero"
+negative_to_nan = "NaN"
+one = "1"
+past = "NULL or zero"
+measured_max_ulps = 1
+measured_max_ulps_near_one = 1
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.power"]
 sql = "SAFE.POWER(a + b, b)"
 operation = "power"
 operands = [{ operation = "add floating-point numbers", operands = ["a", "b"], past = "error or zero" }, "b"]

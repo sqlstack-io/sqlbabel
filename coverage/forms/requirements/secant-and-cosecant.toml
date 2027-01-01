@@ -253,6 +253,20 @@ types = [
 [[requirement]]
 warehouse = "bigquery"
 features = ["bq.functions.mathematical.csc"]
+sql = "SAFE.CSC(1 / NULLIF(a + a, 0))"
+operation = "cosecant"
+operands = [{ operation = "divide floating-point numbers", operands = ["1", { operation = "add floating-point numbers", operands = ["a", "a"], past = "error or zero" }], on_zero = "NULL", past = "error or zero" }]
+at_zero = "NULL"
+past = "NULL or zero"
+measured_max_ulps = 2
+constant_type = "int64"
+types = [
+  { a = "float64", innermost = "float64", inner = "float64", inner_as_float = { "1" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.csc"]
 sql = "SAFE.CSC(a / b)"
 operation = "cosecant"
 operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error", past = "error or zero" }]

@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 from scripts.form_progress._helpers.floats import float_answer
+from scripts.form_progress._helpers.meaning import values_of
 from scripts.form_progress.constants import (
     FLOAT_DIVIDE,
     FLOAT_OPERATIONS,
@@ -13,6 +14,7 @@ from scripts.form_progress.constants import (
     INFINITY_OR_ZERO,
     LIST_ANSWERS,
     MATHS_LIMITS,
+    MISSED_LARGE,
     NEVER_FAILS_PAST,
     NULL_OR_ZERO,
     ON_ZERO,
@@ -25,8 +27,9 @@ from scripts.form_progress.constants import (
     SAFE_ON_ZERO,
     SAFE_STEPS_ON,
 )
+from scripts.form_progress.main.judging.must_fail import must_fail
 from scripts.form_progress.models import Requirement, Step
-from scripts.form_progress.types import Answer, Operand, Row
+from scripts.form_progress.types import Answer, Operand, Row, Values
 
 
 def is_own_overflow(
@@ -51,7 +54,17 @@ def is_own_overflow(
     if OUT_OF_RANGE in freely.errors or not freely.past:
         return True
     if answer is None:
-        return OUT_OF_RANGE not in worked.errors
+        own: Requirement = replace(
+            requirement,
+            warehouse=warehouse,
+            asks=_limited(operand=requirement.asks, warehouse=warehouse),
+        )
+        values: Values = values_of(requirement=requirement, row=row)
+        always, noticed = (
+            must_fail(operand=own.asks, values=values, requirement=own, excuses=excuses)
+            for excuses in (frozenset[str](), frozenset({MISSED_LARGE}))
+        )
+        return OUT_OF_RANGE not in worked.errors or (always and not noticed)
     if isinstance(answer, dict):
         return answer["error"] in worked.errors
     stops_early: bool = worked.steps_past is not None and float(answer) != worked.number
