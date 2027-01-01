@@ -3,7 +3,7 @@
 use sqlbabel_syntax::expressions::functions::models::Function;
 use sqlbabel_syntax::expressions::names::models::Literal;
 use sqlbabel_syntax::{DataType, Expression};
-use sqlbabel_tree::operations::models::{FloatWidth, LengthOf, Operation, PastFloat};
+use sqlbabel_tree::operations::models::{FloatWidth, LengthOf, ListNulls, Operation, PastFloat};
 use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::_helpers::functions::round::is_plain;
@@ -81,6 +81,7 @@ pub(crate) fn list_length(
         operation: Operation::ListLength {
             of,
             past: PastFloat::InfinityOrZero,
+            nulls: ListNulls::Possible,
         },
         operands: vec![list],
     };

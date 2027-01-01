@@ -29,7 +29,7 @@ pub(crate) fn float_function(operation: Operation) -> Option<Vec<Piece>> {
         } => Some(filled("ifNotFinite(#, @)")),
         Operation::Power(rules) => power(rules),
         Operation::Maths(rules) => maths(rules),
-        Operation::ListLength { of, past } => list_length(of, past),
+        Operation::ListLength { of, past, nulls } => list_length(of, past, nulls),
         Operation::SquareRoot(BelowZero::Error) => Some(filled(
             "if(throwIf(# < 0, 'square root of a negative number'), NULL, sqrt(#))",
         )),

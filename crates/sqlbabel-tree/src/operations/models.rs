@@ -253,6 +253,8 @@ pub enum Operation {
         of: LengthOf,
         /// What a sum too large for floating point does.
         past: PastFloat,
+        /// Whether the list may be NULL or hold one.
+        nulls: ListNulls,
     },
     /// Whether a floating-point number is NaN, infinite or finite: true or false.
     FloatCheck {
@@ -446,6 +448,15 @@ pub enum LengthOf {
     Squares,
     /// The largest number without its sign. NaN is skipped, and a list of nothing else gives 0.
     Largest,
+}
+
+/// What is known about NULL in `ListLength`'s list. A column's type does not say, so a reader only claims `Never` where its warehouse cannot hold one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ListNulls {
+    /// The list may be NULL, which gives NULL, or hold a NULL, which fails.
+    Possible,
+    /// Neither the list nor anything in it is ever NULL.
+    Never,
 }
 
 /// What `FloatCheck` looks for. Every floating-point number is exactly one of them.

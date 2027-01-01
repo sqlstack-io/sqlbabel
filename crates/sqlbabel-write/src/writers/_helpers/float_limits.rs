@@ -210,7 +210,7 @@ fn with_all_limits(operation: Operation) -> Vec<Operation> {
         }),
         Operation::Power(rules) => Some(Operation::Power(PowerRules { past, ..rules })),
         Operation::Maths(rules) => Some(Operation::Maths(MathsRules { past, ..rules })),
-        Operation::ListLength { of, .. } => Some(Operation::ListLength { of, past }),
+        Operation::ListLength { of, nulls, .. } => Some(Operation::ListLength { of, past, nulls }),
         _ => None,
     })
     .collect()

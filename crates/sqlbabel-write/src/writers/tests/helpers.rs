@@ -1,10 +1,10 @@
 use sqlbabel_tree::operations::main::exact::exact_result::exact_result;
 use sqlbabel_tree::operations::models::{
     AtZero, BelowZero, CastNull, CheckedNull, CommonFails, CommonOf, DecimalType, DigitsBelowZero,
-    DivideResult, ExtremeOf, FloatIs, FloatOnZero, FloatSource, FloatWidth, Hides, Letters,
-    MathsFunction, MathsRules, Nulls, NumberType, OnZero, OnePower, Operation, Operator, PastFloat,
-    PastRounding, PastType, Pick, PowerLimit, PowerRules, RemainderSign, Replaces, Rounding,
-    SeededFunction, Steps, ToFloatRule, WholeType, WorkedOut,
+    DivideResult, ExtremeOf, FloatIs, FloatOnZero, FloatSource, FloatWidth, Hides, LengthOf,
+    Letters, ListNulls, MathsFunction, MathsRules, Nulls, NumberType, OnZero, OnePower, Operation,
+    Operator, PastFloat, PastRounding, PastType, Pick, PowerLimit, PowerRules, RemainderSign,
+    Replaces, Rounding, SeededFunction, Steps, ToFloatRule, WholeType, WorkedOut,
 };
 use sqlbabel_tree::tree::models::{Column, DecimalConstant, Node, Value};
 
@@ -808,5 +808,17 @@ pub(crate) fn absolute_seeded(function: SeededFunction) -> Node {
     Node::Operation {
         operation: Operation::FloatAbsolute(FloatWidth::Double),
         operands: vec![seeded(function)],
+    }
+}
+
+/// The largest size in a list column.
+pub(crate) fn largest_size(nulls: ListNulls) -> Node {
+    Node::Operation {
+        operation: Operation::ListLength {
+            of: LengthOf::Largest,
+            past: PastFloat::InfinityOrZero,
+            nulls,
+        },
+        operands: vec![plain_column("a")],
     }
 }

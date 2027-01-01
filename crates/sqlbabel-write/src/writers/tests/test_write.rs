@@ -1,7 +1,7 @@
 use sqlbabel_tree::operations::models::{
-    CastNull, CheckedNull, CommonOf, DecimalType, DivideResult, Hides, Nulls, NumberType, OnZero,
-    Operation, Operator, PastRounding, PastType, Rounding, SeededFunction, Steps, ToFloatRule,
-    WorkedOut,
+    CastNull, CheckedNull, CommonOf, DecimalType, DivideResult, Hides, ListNulls, Nulls,
+    NumberType, OnZero, Operation, Operator, PastRounding, PastType, Rounding, SeededFunction,
+    Steps, ToFloatRule, WorkedOut,
 };
 use sqlbabel_tree::tree::models::{Column, Node, Value};
 use sqlbabel_tree::writing::errors::Refusal;
@@ -19,12 +19,12 @@ use crate::writers::tests::helpers::{
     DIGIT, absolute_seeded, around_safe, around_safe_beside, as_float, bigquery_float_divide,
     bigquery_multiply, bigquery_square_plus, bits_of, clickhouse_common, clickhouse_divide,
     column_times_divide, decimal_cast, digit_divide, divide_to_one_decimal, float_divide,
-    float_power, float_secant, greatest_beside_digit, is_nan, long_side, missed_large, missed_root,
-    nan_replaced, plain_column, plus_column, postgres_arithmetic, postgres_divide, safe_cosecant,
-    safe_decimal_add, safe_divide, safe_float_multiply, safe_power, safe_root, safe_round,
-    safe_whole_divide, seeded, short_cast, short_divide, short_hex, short_sum, try_common,
-    unsigned_round, whole_add, whole_sum, wide_cast, wide_negate, wrapping_negate, wrapping_pmod,
-    wrapping_round,
+    float_power, float_secant, greatest_beside_digit, is_nan, largest_size, long_side,
+    missed_large, missed_root, nan_replaced, plain_column, plus_column, postgres_arithmetic,
+    postgres_divide, safe_cosecant, safe_decimal_add, safe_divide, safe_float_multiply, safe_power,
+    safe_root, safe_round, safe_whole_divide, seeded, short_cast, short_divide, short_hex,
+    short_sum, try_common, unsigned_round, whole_add, whole_sum, wide_cast, wide_negate,
+    wrapping_negate, wrapping_pmod, wrapping_round,
 };
 use crate::writers::tests::test_types::{
     DifferenceTestCase, HiddenErrorTestCase, MissingRecipeTestCase,
@@ -1758,6 +1758,45 @@ fn given_a_random_number_from_a_seed_when_writing_then_only_its_own_warehouse_ha
             warehouse: Warehouse::Databricks,
             allowed: Differences::Allowed,
             expected_differences: Err(Refusal::NoRecipe { operation: NAME }),
+        },
+    ];
+
+    for test_case in test_cases {
+        assert_eq!(
+            write(&test_case.node, test_case.warehouse, test_case.allowed)
+                .map(|written| written.differences),
+            test_case.expected_differences,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_list_that_may_hold_null_when_writing_its_length_then_clickhouse_refuses() {
+    let test_cases = [
+        DifferenceTestCase {
+            description: "ClickHouse, where no list holds NULL",
+            node: largest_size(ListNulls::Never),
+            warehouse: Warehouse::ClickHouse,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "ClickHouse cannot hold this one",
+            node: largest_size(ListNulls::Possible),
+            warehouse: Warehouse::ClickHouse,
+            allowed: Differences::Allowed,
+            expected_differences: Err(Refusal::NoRecipe {
+                operation: "length of a list as a vector",
+            }),
+        },
+        DifferenceTestCase {
+            description: "DuckDB can",
+            node: largest_size(ListNulls::Possible),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
         },
     ];
 

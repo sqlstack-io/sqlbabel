@@ -1,7 +1,7 @@
 //! `L1Norm`, `L2Norm` and `LinfNorm`.
 
 use sqlbabel_syntax::Expression;
-use sqlbabel_tree::operations::models::{FloatWidth, LengthOf, Operation, PastFloat};
+use sqlbabel_tree::operations::models::{FloatWidth, LengthOf, ListNulls, Operation, PastFloat};
 use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::_helpers::reading::typed::is_plain;
@@ -41,6 +41,7 @@ pub(crate) fn list_length(
         operation: Operation::ListLength {
             of,
             past: PastFloat::InfinityOrZero,
+            nulls: ListNulls::Never,
         },
         operands: vec![list],
     };

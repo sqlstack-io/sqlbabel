@@ -29,7 +29,7 @@ pub(crate) fn float_function(operation: Operation) -> Option<Vec<Piece>> {
         } => Some(filled("CASE WHEN isfinite(#) THEN # ELSE @ END")),
         Operation::Power(rules) => power(rules),
         Operation::Maths(rules) => maths(rules),
-        Operation::ListLength { of, past } => list_length(of, past),
+        Operation::ListLength { of, past, .. } => list_length(of, past),
         Operation::SquareRoot(BelowZero::Error) => Some(filled(
             "CASE WHEN # < 0 THEN error('square root of a negative number') ELSE sqrt(#) END",
         )),

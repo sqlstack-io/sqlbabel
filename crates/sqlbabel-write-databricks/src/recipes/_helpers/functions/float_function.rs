@@ -31,7 +31,7 @@ pub(crate) fn float_function(operation: Operation) -> Option<Vec<Piece>> {
         )),
         Operation::Power(rules) => power(rules),
         Operation::Maths(rules) => maths(rules),
-        Operation::ListLength { of, past } => list_length(of, past),
+        Operation::ListLength { of, past, .. } => list_length(of, past),
         Operation::SquareRoot(BelowZero::Error) => Some(filled(
             "CASE WHEN # < 0 THEN CAST(RAISE_ERROR('square root of a negative number') AS DOUBLE) ELSE SQRT(#) END",
         )),

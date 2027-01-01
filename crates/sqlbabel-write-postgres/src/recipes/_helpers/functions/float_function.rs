@@ -29,7 +29,7 @@ pub(crate) fn float_function(operation: Operation) -> Option<Vec<Piece>> {
         } => Some(filled("CASE WHEN ABS(#) < 'Infinity' THEN # ELSE @ END")),
         Operation::Power(rules) => power(rules),
         Operation::Maths(rules) => maths(rules),
-        Operation::ListLength { of, past } => list_length(of, past),
+        Operation::ListLength { of, past, .. } => list_length(of, past),
         Operation::SquareRoot(BelowZero::Error) => Some(filled("SQRT(#)")),
         Operation::SquareRoot(BelowZero::Null) => {
             Some(filled("CASE WHEN # < 0 THEN NULL ELSE SQRT(#) END"))

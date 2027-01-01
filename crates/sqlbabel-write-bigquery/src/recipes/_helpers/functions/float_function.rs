@@ -29,7 +29,7 @@ pub(crate) fn float_function(operation: Operation) -> Option<Vec<Piece>> {
         } => Some(filled("IF(ABS(#) < CAST('inf' AS FLOAT64), #, @)")),
         Operation::Power(rules) => power(rules),
         Operation::Maths(rules) => maths(rules),
-        Operation::ListLength { of, past } => list_length(of, past),
+        Operation::ListLength { of, past, .. } => list_length(of, past),
         Operation::SquareRoot(BelowZero::Error) => Some(filled("SQRT(#)")),
         Operation::SquareRoot(BelowZero::Null) => Some(filled("SAFE.SQRT(#)")),
         Operation::SquareRoot(BelowZero::Nan) => {
