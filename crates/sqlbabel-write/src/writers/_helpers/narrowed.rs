@@ -557,7 +557,7 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
             past,
             null,
         },
-        Operation::WholeWithin(_) => operation,
+        Operation::WholeWithin(_) | Operation::DecimalWithin(_) => operation,
         Operation::WholeReplace {
             value,
             replaced,
@@ -669,6 +669,7 @@ pub(crate) fn written_type(node: &Node) -> Option<DecimalType> {
         | Operation::WholeReplace { .. }
         | Operation::ToWhole { .. }
         | Operation::WholeWithin(_)
+        | Operation::DecimalWithin(_)
         | Operation::Bucket { .. }
         | Operation::Common { .. }
         | Operation::FloatArithmetic { .. }

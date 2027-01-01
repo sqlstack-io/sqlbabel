@@ -983,6 +983,7 @@ pub(crate) fn can_be_too_large(operation: Operation) -> bool {
         | Operation::ToWhole { .. }
         | Operation::ToDecimal { .. }
         | Operation::WholeWithin(_)
+        | Operation::DecimalWithin(_)
         | Operation::Remainder { .. }
         | Operation::Negate { .. }
         | Operation::Absolute { .. }

@@ -3,7 +3,7 @@
 use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::main::sql::replaced_whole::replaced_whole;
 use sqlbabel_tree::operations::main::sql::whole_within::whole_within;
-use sqlbabel_tree::operations::models::{CastNull, CommonFails, Operation, PastType};
+use sqlbabel_tree::operations::models::{CastNull, CommonFails, DecimalType, Operation, PastType};
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::functions::bucket::bucket;
@@ -43,6 +43,7 @@ pub(crate) fn whole_function(operation: Operation) -> Option<Vec<Piece>> {
         } => safe_negate(value, result),
         Operation::WholeDigits { .. } => whole_digits(operation),
         Operation::WholeReplace { replaced, with, .. } => Some(replaced_whole(replaced, with)),
+        Operation::DecimalWithin(kind) => decimal_within(kind),
         Operation::WholeWithin(kind) => {
             column_type(kind)?;
             whole_within(
@@ -64,4 +65,26 @@ pub(crate) fn whole_function(operation: Operation) -> Option<Vec<Piece>> {
         } => to_decimal(value, result),
         _ => None,
     }
+}
+
+/// The operand, or a failure past `kind`. It is compared with the largest number of the type, because Snowflake cannot line up one more digit with its decimals.
+fn decimal_within(kind: DecimalType) -> Option<Vec<Piece>> {
+    let nines = |digits: u8| 10u128.checked_pow(digits.into())?.checked_sub(1);
+    let mut pieces = vec![
+        Piece::Sql("CASE WHEN ABS("),
+        Piece::Operand(0),
+        Piece::Sql(") > "),
+        Piece::Number(nines(kind.precision.checked_sub(kind.scale)?)?),
+    ];
+    if kind.scale > 0 {
+        pieces.extend([Piece::Sql("."), Piece::Number(nines(kind.scale)?)]);
+    }
+    pieces.extend([
+        Piece::Sql(" THEN CAST('number out of range' AS NUMBER(38, "),
+        Piece::Number(kind.scale.into()),
+        Piece::Sql(")) ELSE "),
+        Piece::Operand(0),
+        Piece::Sql(" END"),
+    ]);
+    Some(pieces)
 }

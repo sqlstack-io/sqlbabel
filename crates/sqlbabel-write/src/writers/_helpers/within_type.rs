@@ -1,12 +1,15 @@
 //! A calculated whole number whose digits, or 1 bits, are asked for, that a cast makes NULL when it is too large, that a cast does not look at both ends for, or that is divided by what can become NULL.
 
 use sqlbabel_tree::operations::main::exact::passed_ends::passed_ends;
-use sqlbabel_tree::operations::models::{NumberType, Operation, PastRounding, PastType, WholeType};
+use sqlbabel_tree::operations::models::{
+    DecimalType, NumberType, Operation, PastRounding, PastType, Steps, WholeType,
+};
 use sqlbabel_tree::tree::main::nulls_divisor::nulls_divisor;
 use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::models::Warehouse;
 
 use crate::writers::_helpers::differences::can_be_too_large;
+use crate::writers::constants::MAX_PRECISION;
 use crate::writers::main::column_type::column_type;
 
 /// The operands of `operation`, with a step around each calculation that fails where the source's own would, or would wrap round. Not every warehouse has a type as small as the source's, and the digits or bits of a number the source cannot have look like those of another one. A NULL divisor, or a cast that gives NULL, would hide it.
@@ -28,27 +31,11 @@ pub(crate) fn within_type(
     {
         operands
             .iter()
-            .map(|operand| match operation {
-                Operation::ToWhole {
-                    value: NumberType::Decimal(_),
-                    result,
-                    ..
-                } if warehouse == Warehouse::BigQuery && holds_more(operand) => Node::Operation {
-                    operation: Operation::WholeWithin(result),
-                    operands: vec![held(operand, warehouse)],
-                },
-                _ => held(operand, warehouse),
-            })
+            .map(|operand| held(operand, warehouse))
             .collect()
     } else {
         operands.to_vec()
     }
-}
-
-/// Whether `node` has a calculation that can be too large for the source's type. A BIGNUMERIC holds such a decimal when it has one digit more.
-fn holds_more(node: &Node) -> bool {
-    matches!(node, Node::Operation { operation, operands }
-        if can_be_too_large(*operation) || operands.iter().any(holds_more))
 }
 
 /// Whether `operation` is a cast whose SQL does not look at both ends of its type, because no number of the source's type is past one, though a number too large for that type can be. One step from a signed column gives at most twice its bits.
@@ -83,7 +70,10 @@ fn held(node: &Node, warehouse: Warehouse) -> Node {
     else {
         return node.clone();
     };
-    if matches!(operation, Operation::WholeWithin(_)) {
+    if matches!(
+        operation,
+        Operation::WholeWithin(_) | Operation::DecimalWithin(_)
+    ) {
         return node.clone();
     }
     let inside = Node::Operation {
@@ -100,7 +90,53 @@ fn held(node: &Node, warehouse: Warehouse) -> Node {
                 operands: vec![inside],
             }
         }
-        _ => inside,
+        _ => match failing_decimal(*operation) {
+            Some(kind)
+                if can_be_too_large(*operation) && holds_more(*operation, kind, warehouse) =>
+            {
+                Node::Operation {
+                    operation: Operation::DecimalWithin(kind),
+                    operands: vec![inside],
+                }
+            }
+            _ => inside,
+        },
+    }
+}
+
+/// Whether `warehouse` gives some numbers past `kind` without an error: a BIGNUMERIC has one digit more, and the 128 bits that Snowflake and ClickHouse keep 38 digits in hold up to 1.7e38. ClickHouse's own steps are left as they are.
+fn holds_more(operation: Operation, kind: DecimalType, warehouse: Warehouse) -> bool {
+    match warehouse {
+        Warehouse::BigQuery => true,
+        Warehouse::Snowflake => kind.precision == MAX_PRECISION,
+        Warehouse::ClickHouse => {
+            kind.precision == MAX_PRECISION
+                && !matches!(
+                    operation,
+                    Operation::Arithmetic {
+                        steps: Steps::Signed128,
+                        ..
+                    }
+                )
+        }
+        _ => false,
+    }
+}
+
+/// The decimal type past which `operation` fails or wraps round, if it has one.
+fn failing_decimal(operation: Operation) -> Option<DecimalType> {
+    match operation {
+        Operation::Arithmetic {
+            result,
+            steps: Steps::Exact | Steps::Signed128,
+            ..
+        }
+        | Operation::Round {
+            result,
+            past: PastRounding::Error,
+            ..
+        } => Some(result),
+        _ => None,
     }
 }
 

@@ -55,6 +55,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::WholeReplace { .. }
         | Operation::ToWhole { .. }
         | Operation::ToDecimal { .. }
+        | Operation::DecimalWithin(_)
         | Operation::WholeWithin(_)
         | Operation::Common { .. }
         | Operation::WholeArithmetic {

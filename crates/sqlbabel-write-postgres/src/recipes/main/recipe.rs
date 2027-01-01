@@ -149,6 +149,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::WholeNegate { .. }
         | Operation::WholeRound { .. }
         | Operation::Round { .. }
-        | Operation::MayHideFailure(_) => None,
+        | Operation::MayHideFailure(_)
+        | Operation::DecimalWithin(_) => None,
     }
 }

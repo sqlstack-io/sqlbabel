@@ -243,6 +243,7 @@ fn operation_shape(operation: Operation) -> Json {
             "null": cast_null(null),
         }),
         Operation::WholeWithin(kind) => json!({"value": whole(kind)}),
+        Operation::DecimalWithin(kind) => json!({"value": decimal(kind)}),
         Operation::WholeReplace {
             value,
             replaced,

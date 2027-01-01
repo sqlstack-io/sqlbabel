@@ -41,6 +41,15 @@ pub(crate) fn whole_function(operation: Operation) -> Option<Vec<Piece>> {
             whole_within(kind, [true, true], filled("ERROR('number out of range')"))
                 .map(with_long_numbers)
         }
+        Operation::DecimalWithin(kind) => Some(vec![
+            Piece::Sql("CASE WHEN ABS("),
+            Piece::Operand(0),
+            Piece::Sql(") >= BIGNUMERIC '"),
+            Piece::Number(10u128.checked_pow(kind.precision.checked_sub(kind.scale)?.into())?),
+            Piece::Sql("' THEN ERROR('number out of range') ELSE "),
+            Piece::Operand(0),
+            Piece::Sql(" END"),
+        ]),
         Operation::ToWhole {
             value,
             result,

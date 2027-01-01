@@ -46,7 +46,8 @@ pub fn can_overflow(node: &Node) -> bool {
             result: NumberType::Whole(_),
             ..
         }
-        | Operation::WholeWithin(_) => true,
+        | Operation::WholeWithin(_)
+        | Operation::DecimalWithin(_) => true,
         _ => false,
     };
     itself || operands.iter().any(can_overflow)
