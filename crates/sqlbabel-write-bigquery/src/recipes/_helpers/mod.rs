@@ -6,3 +6,4 @@ pub(crate) mod long_divide;
 pub(crate) mod round;
 pub(crate) mod sign;
 pub(crate) mod whole;
+pub(crate) mod whole_divide;

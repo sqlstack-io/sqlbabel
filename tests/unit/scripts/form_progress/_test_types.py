@@ -119,3 +119,26 @@ class SafeDivideTestCase:
     on_zero: str
     row: Row
     expected_number: Fraction | None
+
+
+@dataclass(frozen=True)
+class WholeDivideTestCase:
+    description: str
+    operation: str
+    sign: str | None
+    row: Row
+    expected_number: Fraction
+
+
+@dataclass(frozen=True)
+class QuotientLimitTestCase:
+    description: str
+    target: str
+    dividend: str
+    expected_too_large: bool
+
+
+@dataclass(frozen=True)
+class QuotientRowTestCase:
+    description: str
+    expected_row: Row

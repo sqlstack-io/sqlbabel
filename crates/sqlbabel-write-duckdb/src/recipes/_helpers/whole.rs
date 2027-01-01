@@ -174,7 +174,7 @@ pub(crate) fn whole_to_decimal(result: DecimalType) -> Vec<Piece> {
 }
 
 /// The type DuckDB answers in: the wider side's. A signed side no wider than an unsigned one makes a BIGINT, or a HUGEINT beside a UBIGINT. `None` where that is floating point.
-fn own_type(left: WholeType, right: WholeType) -> Option<WholeType> {
+pub(crate) fn own_type(left: WholeType, right: WholeType) -> Option<WholeType> {
     if left.signed == right.signed {
         return Some(WholeType {
             bits: left.bits.max(right.bits),

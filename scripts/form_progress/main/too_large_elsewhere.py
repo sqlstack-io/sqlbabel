@@ -9,8 +9,10 @@ from scripts.form_progress._helpers.meaning import values_of, worked_out
 from scripts.form_progress._helpers.steps import steps_of
 from scripts.form_progress.constants import (
     ABSOLUTE,
+    BIGINT_LIMIT,
     BIGNUMERIC_LIMIT,
     BIGQUERY,
+    DATABRICKS,
     DIGITS,
     DIGITS_HELD,
     DIVIDE,
@@ -18,6 +20,8 @@ from scripts.form_progress.constants import (
     NEGATE,
     OUT_OF_RANGE,
     ROUND,
+    SNOWFLAKE,
+    WHOLE_DIVIDE,
 )
 from scripts.form_progress.models import Requirement, Step, Worked
 from scripts.form_progress.types import Answer, Operand, Row, Values
@@ -40,16 +44,29 @@ def is_too_large_elsewhere(
         number: Fraction | None = worked_out(
             operand=step, values=values, requirement=requirement
         ).number
-        decimals: int | None = _decimals(operand=step, requirement=requirement)
-        if number is not None and decimals is not None:
-            limit: Fraction | None = _limit(target=target, decimals=decimals)
-            if limit is not None and abs(number) >= limit:
-                return True
+        limit: Fraction | None = _limit(target=target, step=step, requirement=requirement)
+        if number is None or limit is None:
+            continue
+        if abs(number) > limit or number == limit:
+            return True
+        if number == -limit and limit not in (BIGINT_LIMIT, BIGNUMERIC_LIMIT):
+            return True
     return False
 
 
-def _limit(*, target: str, decimals: int) -> Fraction | None:
-    """The smallest number `target` cannot hold with that many decimals."""
+def _limit(*, target: str, step: Step, requirement: Requirement) -> Fraction | None:
+    """The smallest number above zero `target` cannot hold with the decimals of this step."""
+    decimals: int | None = _decimals(operand=step, requirement=requirement)
+    if decimals is None:
+        return None
+    if step.operation == WHOLE_DIVIDE and target == DATABRICKS:
+        return BIGINT_LIMIT
+    if step.operation == WHOLE_DIVIDE and target == SNOWFLAKE:
+        sides: list[int | None] = [
+            _decimals(operand=one, requirement=requirement) for one in step.operands
+        ]
+        scale: int = max(one or 0 for one in sides)
+        decimals = max(scale, min(scale + 6, 12))
     if target in DIGITS_HELD:
         return Fraction(10) ** (DIGITS_HELD[target] - decimals)
     return BIGNUMERIC_LIMIT if target == BIGQUERY else None
@@ -74,6 +91,8 @@ def _decimals(*, operand: Operand, requirement: Requirement) -> int | None:
         return None if operand.result is None else 0
     if operand.operation == DIVIDE:
         return operand.result.scale
+    if operand.operation == WHOLE_DIVIDE:
+        return 0
     if operand.operation == ROUND:
         return max(0, min(operand.settings[DIGITS], operand.result.scale, found[0]))
     exact: int = sum(found) if operand.operation == MULTIPLY else max(found)

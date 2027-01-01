@@ -4,6 +4,7 @@ use sqlbabel_tree::operations::main::digits_of_whole::digits_of_whole;
 use sqlbabel_tree::operations::models::{DecimalType, Operation, Operator, PastType, WholeType};
 use sqlbabel_tree::tree::models::{Node, Unread};
 
+use crate::expressions::_helpers::hidden::between;
 use crate::expressions::models::Kind;
 
 /// `+`, `-` or `*` of two whole numbers. BigQuery answers in INT64, its only whole-number type, and fails past it.
@@ -17,16 +18,17 @@ pub(crate) fn whole_arithmetic(
     } else {
         left_type
     };
-    let node = Node::Operation {
-        operation: Operation::WholeArithmetic {
+    let node = between(
+        Operation::WholeArithmetic {
             operator,
             left: left_type,
             right: right_type,
             result,
             past: PastType::Error,
         },
-        operands: vec![left, right],
-    };
+        left,
+        right,
+    );
     (node, Kind::Whole(result))
 }
 

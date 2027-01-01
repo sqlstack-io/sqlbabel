@@ -1,17 +1,37 @@
 //! `constant_types`: a whole number written in the query has the warehouse's own type, not the source's.
 
-use sqlbabel_tree::operations::models::{Operation, WholeType};
+use sqlbabel_tree::operations::models::{NumberType, Operation, WholeType};
 use sqlbabel_tree::tree::models::{DecimalConstant, Node, Value};
 use sqlbabel_tree::writing::models::Warehouse;
 
 use crate::writers::_helpers::own_conversion::storage;
 
-/// `operation` with the type `warehouse` gives each constant in `operands`. Only whole-number arithmetic depends on it.
+/// `operation` with the type `warehouse` gives each constant in `operands`. Only calculations on whole numbers depend on it.
 pub(crate) fn on_constant_types(
     operation: Operation,
     operands: &[Node],
     warehouse: Warehouse,
 ) -> Operation {
+    let kind = |position: usize, declared: WholeType, other: WholeType| match operands.get(position)
+    {
+        Some(Node::Value(Value::Integer(number))) => constant_type(*number, other, warehouse),
+        _ => declared,
+    };
+    let mut typed = operation;
+    if let Operation::WholeDivide {
+        dividend: NumberType::Whole(left),
+        divisor: NumberType::Whole(right),
+        ..
+    }
+    | Operation::Remainder {
+        dividend: NumberType::Whole(left),
+        divisor: NumberType::Whole(right),
+        ..
+    } = &mut typed
+    {
+        (*left, *right) = (kind(0, *left, *right), kind(1, *right, *left));
+        return typed;
+    }
     let Operation::WholeArithmetic {
         operator,
         left,
@@ -22,11 +42,6 @@ pub(crate) fn on_constant_types(
     else {
         return operation;
     };
-    let kind = |position: usize, declared: WholeType, other: WholeType| match operands.get(position)
-    {
-        Some(Node::Value(Value::Integer(number))) => constant_type(*number, other, warehouse),
-        _ => declared,
-    };
     Operation::WholeArithmetic {
         operator,
         left: kind(0, left, right),
@@ -36,7 +51,7 @@ pub(crate) fn on_constant_types(
     }
 }
 
-/// `operands` of a decimal operation, with a whole number written as a decimal where `warehouse` would not make it one. With no decimal beside it, it would be worked out in whole numbers, which hold fewer digits. ClickHouse also squeezes it into the storage of the decimal beside it.
+/// `operands` of a decimal operation, with a whole number written as a decimal where `warehouse` would not make it one. With no decimal beside it, it would be worked out in whole numbers, which hold fewer digits. ClickHouse also squeezes it into the storage of the decimal beside it, and in a remainder DuckDB counts it as 10 digits, which can make the answer floating point.
 pub(crate) fn as_decimals(
     operation: Operation,
     operands: Vec<Node>,
@@ -52,6 +67,14 @@ pub(crate) fn as_decimals(
                 )
         }
         Operation::Negate { .. } | Operation::Absolute { .. } => false,
+        Operation::WholeDivide {
+            dividend, divisor, ..
+        }
+        | Operation::Remainder {
+            dividend, divisor, ..
+        } => [dividend, divisor]
+            .iter()
+            .any(|side| matches!(side, NumberType::Decimal(_))),
         _ => return operands,
     };
     if !squeezed && !operands.iter().all(is_whole) {

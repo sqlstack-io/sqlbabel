@@ -1898,3 +1898,79 @@ past = "error"
 types = [
   { a = "float64", b = "float64", inner = "float64", result = "float64" },
 ]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.add"]
+sql = "a + MOD(a, b)"
+operation = "add"
+hides = "beside zero or NULL"
+operands = ["a", { operation = "remainder", operands = ["a", "b"], sign = "the dividend's", on_zero = "error" }]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [10, 2], result = [11, 2] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.plussign"]
+sql = "a + (a % b)"
+operation = "add"
+hides = "beside NULL"
+operands = ["a", { operation = "remainder", operands = ["a", "b"], sign = "the dividend's", on_zero = "error" }]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [5, 2], result = [11, 2] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.plussign"]
+sql = "(a DIV b) + a"
+operation = "add whole numbers"
+hides = "beside NULL"
+operands = [{ operation = "whole-number divide", operands = ["a", "b"], on_zero = "error" }, "a"]
+types = [
+  { a = "int32", b = "int32", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-plus"]
+sql = "a + DIV(a, b)"
+operation = "add whole numbers"
+hides = "beside NULL"
+operands = ["a", { operation = "whole-number divide", operands = ["a", "b"], on_zero = "error" }]
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-plus"]
+sql = "a + (a / b)"
+operation = "add whole numbers"
+hides = "beside NULL"
+operands = ["a", { operation = "whole-number divide", operands = ["a", "b"], on_zero = "error" }]
+types = [
+  { a = "int32", b = "int32", inner = "int32", result = "int32" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-plus"]
+sql = "a + (a // b)"
+operation = "add whole numbers"
+hides = "after NULL"
+operands = ["a", { operation = "whole-number divide", operands = ["a", "b"], on_zero = "error" }]
+types = [
+  { a = "int32", b = "int32", inner = "int32", result = "int32" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-plus"]
+sql = "(a % b) + a"
+operation = "add"
+operands = [{ operation = "remainder", operands = ["a", "b"], sign = "the dividend's", on_zero = "error" }, "a"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [10, 2], result = [11, 2] },
+]

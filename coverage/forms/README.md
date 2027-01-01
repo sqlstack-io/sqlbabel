@@ -52,7 +52,8 @@ In the others it has `x` and `y`.
 Each `[[requirement]]` is one expression over a column `a`, and usually `b`, and what it must be read
 as:
 
-- `operation`: `add`, `subtract`, `multiply`, `negate`, `absolute value`, `sign`, `round`, `same value` for a sign that changes nothing, or
+- `operation`: `add`, `subtract`, `multiply`, `negate`, `absolute value`, `sign`, `round`, `whole-number divide`, `remainder`,
+  `same value` for a sign that changes nothing, or
   an exact divide when there is none. Between whole numbers they are `add whole numbers`, `subtract whole
   numbers`, `multiply whole numbers`, `negate a whole number`, `absolute value of a whole number`
   and `round a whole number`. `sign` takes any number, and gives -1, 0 or 1.
@@ -60,7 +61,11 @@ as:
   list of two is the same operation again. `inner` in `types` is the type the warehouse gives its answer, and
   `inner_type` that type where the operation asks for a smaller one, as ClickHouse's `divideDecimal` does.
 - `constant_type`: the type the warehouse gives the number written in the expression.
-- `rounding` and `on_zero`: how a divide ends. An add, a subtract and a multiply round halves away from zero.
+- `sign` of a `remainder`: `"the dividend's"`, `"never negative"`, or `"negative when both are"`. `"negative when both
+  are, or wraps"` is Databricks's `pmod` between INT or BIGINT: it adds the divisor to every negative remainder, and
+  between two negative numbers that sum can wrap round to a wrong one without an error. Other warehouses must then
+  give the right number, which is the known difference "Databricks pmod that wrapped round".
+- `rounding` and `on_zero`: how a divide ends. A `whole-number divide` is cut to a whole number from the exact quotient. An add, a subtract and a multiply round halves away from zero.
 - `digits` and `rounding` of a `round` or a `round a whole number`: the decimals it keeps, or below zero how many digits before the point
   become zeros, and which way: `half away from zero`, `half to even`, `toward zero`, `down` or `up`. Floor is
   `down`, ceiling is `up` and truncate is `toward zero`.
@@ -131,7 +136,8 @@ inside another is tested on the inner one's rows, and on pairs whose answer chan
 not rounded first. For one column they are its extremes, the values nearest zero, and those that matter
 beside a constant. A rounding is tested on both sides of the points where its answer changes, after an even and
 an odd digit, near zero and near the largest value. One of a divide is also tested on answers that the divide's
-own rounding moves onto such a point. Floating-point columns are tested on both zeros, both infinities, NaN, both ends of the
+own rounding moves onto such a point. A whole-number divide and a remainder are tested on exact multiples of small and
+large divisors and on the last digit either side of each, in all four pairs of signs, up to the largest answer and just past it. Floating-point columns are tested on both zeros, both infinities, NaN, both ends of the
 type, answers halfway between two numbers and just past it, and answers just past both ends. Rounding one is tested
 on both signs of whole numbers, of halves and of the numbers next to them, near zero and where the numbers stop
 having halves. One of a sum or a quotient is tested on answers at, beside and only just reaching each half, and a

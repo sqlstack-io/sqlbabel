@@ -13,10 +13,11 @@ use sqlbabel_tree::tree::models::{
 use crate::expressions::_helpers::absolute::{absolute, sign};
 use crate::expressions::_helpers::arithmetic::{arithmetic, negate};
 use crate::expressions::_helpers::divide::divide;
+use crate::expressions::_helpers::divide::divisor;
 use crate::expressions::_helpers::float::float_operation;
 use crate::expressions::_helpers::names::column;
 use crate::expressions::_helpers::round::round;
-use crate::expressions::_helpers::safe::divisor;
+use crate::expressions::_helpers::whole_divide::{asked, whole_divide};
 use crate::expressions::models::Kind;
 
 /// The most digits a DuckDB decimal holds.
@@ -26,6 +27,15 @@ pub(crate) fn typed(
     expression: &Expression,
     columns: &[TypedColumn],
 ) -> Result<(Node, Kind), Unread> {
+    if let Some((asked, left, right)) = asked(expression) {
+        let (right, on_zero) = divisor(right, OnZero::Error);
+        return whole_divide(
+            asked,
+            typed(left, columns)?,
+            typed(right, columns)?,
+            on_zero,
+        );
+    }
     match expression {
         Expression::Paren(inner) => typed(&inner.this, columns),
         Expression::Column(name) if !name.join_mark => column(name, columns),

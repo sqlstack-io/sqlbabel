@@ -1,5 +1,8 @@
 pub mod digits_of_whole;
 pub mod digits_sql;
+pub mod exact_decimal;
+pub mod exact_quotient;
+pub mod exact_remainder;
 pub mod exact_result;
 pub mod exact_rounded;
 pub mod exact_whole;
@@ -11,4 +14,5 @@ pub mod operator_sql;
 pub mod rounds_past;
 pub mod safe_divide;
 pub mod settled_decimals;
+pub mod signed_remainder;
 pub mod step_sql;

@@ -8,6 +8,8 @@ pub fn operand_count(operation: Operation) -> usize {
         Operation::ExactDivide { .. }
         | Operation::Arithmetic { .. }
         | Operation::WholeArithmetic { .. }
+        | Operation::WholeDivide { .. }
+        | Operation::Remainder { .. }
         | Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. } => 2,
         Operation::Negate { .. }

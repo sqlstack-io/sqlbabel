@@ -13,6 +13,8 @@ from scripts.form_progress.constants import (
     AS_DECIMAL,
     DIGITS,
     DIVIDE,
+    DIVIDEND_SIGN,
+    DIVIDES,
     FEWEST_DECIMALS,
     LARGEST_GAP,
     MAX_PRECISION,
@@ -22,9 +24,12 @@ from scripts.form_progress.constants import (
     NAN,
     NEGATE,
     NEGATE_WHOLE,
+    NEVER_NEGATIVE,
     ON_ZERO,
     OUT_OF_RANGE,
     PAST,
+    REMAINDER,
+    REST_SIGN,
     ROUND,
     ROUND_WHOLE,
     ROUNDING,
@@ -32,6 +37,8 @@ from scripts.form_progress.constants import (
     SIGNED_128,
     STEPS,
     SUBTRACT,
+    SUM_WRAPS,
+    WHOLE_DIVIDE,
     WHOLE_OPERATIONS,
     WRAPS,
     ZERO,
@@ -57,7 +64,7 @@ def right_answer(*, requirement: Requirement, row: Row) -> Worked:
 
 
 def is_wrapped(*, requirement: Requirement, row: Row, own: Answer) -> bool:
-    """Whether `own` is what ClickHouse's steps give, which can wrap round."""
+    """Whether `own` is what the warehouse's own steps give, which can wrap round."""
     values: Values = values_of(requirement=requirement, row=row)
     try:
         found: Worked = worked_out(
@@ -137,7 +144,7 @@ def worked_out(
     numbers: list[Fraction] = [side.number for side in sides if side.number is not None]
     if operand.operation == DIVIDE and _gives_zero(step=operand, sides=sides):
         return Worked(number=Fraction(0), too_large=too_large)
-    if len(numbers) != len(sides) or (operand.operation == DIVIDE and not numbers[1]):
+    if len(numbers) != len(sides) or (operand.operation in DIVIDES and not numbers[1]):
         return Worked(number=None, too_large=too_large)
     if operand.operation in (NEGATE, ABSOLUTE):
         opposite: Fraction = -numbers[0]
@@ -152,6 +159,10 @@ def worked_out(
         return Worked(number=None, too_large=too_large)
     if isinstance(operand.result, WholeType):
         number: int = int(_whole(step=operand, numbers=numbers))
+        if wraps and operand.settings.get(REST_SIGN) == SUM_WRAPS and number < 0:
+            divisor: int = int(numbers[1])
+            total: int = wrapped(kind=operand.result, number=number + divisor)
+            return Worked(number=_rest(left=total, right=divisor), too_large=too_large)
         if wraps and operand.settings.get(PAST) == WRAPS:
             number = wrapped(kind=operand.result, number=number)
         fits: bool = holds(kind=operand.result, number=number)
@@ -181,7 +192,7 @@ def worked_out(
         too_large = too_large or any(abs(number) >= limit for number in numbers)
     is_round: bool = operand.operation == ROUND
     answer: Fraction = signed_rounded(
-        value=numbers[0] if is_round else _exact(operation=operand.operation, numbers=numbers),
+        value=numbers[0] if is_round else _exact(step=operand, numbers=numbers),
         decimals=operand.settings[DIGITS] if is_round else operand.result.scale,
         rounding=operand.settings.get(ROUNDING, HALF_AWAY_FROM_ZERO),
     )
@@ -223,13 +234,32 @@ def _whole(*, step: Step, numbers: list[Fraction]) -> Fraction:
         return signed_rounded(
             value=numbers[0], decimals=step.settings[DIGITS], rounding=step.settings[ROUNDING]
         )
-    return _exact(operation=WHOLE_OPERATIONS[step.operation], numbers=numbers)
+    return _exact(step=step, numbers=numbers)
 
 
-def _exact(*, operation: str, numbers: list[Fraction]) -> Fraction:
+def _exact(*, step: Step, numbers: list[Fraction]) -> Fraction:
     left, right = numbers
+    operation: str = WHOLE_OPERATIONS.get(step.operation, step.operation)
+    if operation in (WHOLE_DIVIDE, REMAINDER):
+        if operation == WHOLE_DIVIDE:
+            return Fraction(math.trunc(left / right))
+        return _signed_rest(
+            sign=step.settings[REST_SIGN], rest=_rest(left=left, right=right), divisor=right
+        )
     if operation == ADD:
         return left + right
     if operation == SUBTRACT:
         return left - right
     return left * right if operation == MULTIPLY else left / right
+
+
+def _rest(*, left: Fraction | int, right: Fraction | int) -> Fraction:
+    """What a divide cut to a whole number leaves, with the sign of `left`."""
+    return Fraction(left - math.trunc(Fraction(left) / Fraction(right)) * right)
+
+
+def _signed_rest(*, sign: str, rest: Fraction, divisor: Fraction) -> Fraction:
+    """`rest` starts with the dividend's sign. Below zero, the others move it up by the divisor."""
+    if rest >= 0 or sign == DIVIDEND_SIGN or (sign != NEVER_NEGATIVE and divisor < 0):
+        return rest
+    return rest + abs(divisor)

@@ -7,8 +7,8 @@ from scripts.form_progress._helpers.meaning import values_of, worked_out
 from scripts.form_progress._helpers.steps import steps_of
 from scripts.form_progress.constants import (
     BESIDE_ZERO,
-    DIVIDE,
     DIVIDE_BY_ZERO,
+    DIVIDES,
     ERROR,
     ERROR_EVEN_FOR_NULL,
     FLOAT_DIVIDE,
@@ -33,7 +33,7 @@ def misses_zero(*, requirement: Requirement, row: Row, pair: tuple[Answer, Answe
     return any(
         _is_over_zero(step=step, values=values, requirement=requirement)
         for step in inside
-        if step.operation in (DIVIDE, FLOAT_DIVIDE)
+        if step.operation in (*DIVIDES, FLOAT_DIVIDE)
     )
 
 

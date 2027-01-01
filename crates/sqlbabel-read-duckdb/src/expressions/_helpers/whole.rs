@@ -33,15 +33,7 @@ pub(crate) fn whole_arithmetic(
     (left, left_type): (Node, WholeType),
     (right, right_type): (Node, WholeType),
 ) -> Result<(Node, Kind), Unread> {
-    let result = match (left_type.signed, right_type.signed) {
-        (true, false) => signed_beside_unsigned(left_type, right_type),
-        (false, true) => signed_beside_unsigned(right_type, left_type),
-        _ if left_type.bits < right_type.bits => right_type,
-        _ => left_type,
-    };
-    if result.bits > MAX_BITS {
-        return Err(Unread::UnsupportedTypes);
-    }
+    let result = common_type(left_type, right_type)?;
     let node = between(
         Operation::WholeArithmetic {
             operator,
@@ -54,6 +46,20 @@ pub(crate) fn whole_arithmetic(
         right,
     );
     Ok((node, Kind::Whole(result)))
+}
+
+/// The type DuckDB works two whole numbers out in.
+pub(crate) fn common_type(left: WholeType, right: WholeType) -> Result<WholeType, Unread> {
+    let result = match (left.signed, right.signed) {
+        (true, false) => signed_beside_unsigned(left, right),
+        (false, true) => signed_beside_unsigned(right, left),
+        _ if left.bits < right.bits => right,
+        _ => left,
+    };
+    if result.bits > MAX_BITS {
+        return Err(Unread::UnsupportedTypes);
+    }
+    Ok(result)
 }
 
 fn signed_beside_unsigned(signed: WholeType, unsigned: WholeType) -> WholeType {

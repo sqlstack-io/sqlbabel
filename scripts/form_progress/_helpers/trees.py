@@ -13,7 +13,7 @@ from scripts.form_progress.constants import (
     AS_DECIMAL,
     AS_FLOAT,
     BY_VALUE,
-    DIVIDE,
+    DIVIDES,
     DOUBLE,
     FLOAT_OPERATIONS,
     HIDES,
@@ -103,6 +103,6 @@ def _types(*, step: Step, requirement: Requirement) -> dict[str, Any]:
     ):
         return {"value": kinds[0], "result": result}
     names: tuple[str, str] = (
-        ("dividend", "divisor") if step.operation == DIVIDE else ("left", "right")
+        ("dividend", "divisor") if step.operation in DIVIDES else ("left", "right")
     )
     return dict(zip(names, kinds, strict=True)) | {"result": result}

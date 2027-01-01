@@ -1,0 +1,295 @@
+# What each warehouse's own divide cut to a whole number means, and the types it must be tested on. README.md describes the
+# fields. Result types are the ones the real warehouse gave its own answer; PostgreSQL has none for numeric, so its hold
+# every answer. A change here needs a reviewer's approval.
+form = "Divide, whole number"
+
+[not_covered.features]
+"ch.functions.arithmetic.intdivornull" = "what it gives for an answer too large for its type was not measured"
+"ch.functions.arithmetic.intdivorzero" = "what it gives for an answer too large for its type was not measured"
+
+[not_covered.columns]
+"a ClickHouse dividend and divisor of which one is unsigned" = "gives a wrong number for large ones, unless the dividend is signed and has more bits"
+"DuckDB decimals" = "it divides them in floating point and cuts nothing"
+
+[[left_out]]
+claim = "ch.functions.arithmetic.intdivornull"
+warehouse = "clickhouse"
+refused = [
+  { sql = "intDivOrNull(a, b)", a = "int64", b = "int64" },
+]
+read = { sql = "intDiv(a, nullIf(b, 0))", a = "int64", b = "int64" }
+
+[[left_out]]
+claim = "ch.functions.arithmetic.intdivorzero"
+warehouse = "clickhouse"
+refused = [
+  { sql = "intDivOrZero(a, b)", a = "int64", b = "int64" },
+]
+read = { sql = "intDiv(a, b)", a = "int64", b = "int64" }
+
+[[left_out]]
+claim = "a ClickHouse dividend and divisor of which one is unsigned"
+warehouse = "clickhouse"
+refused = [
+  { sql = "intDiv(a, b)", a = "int64", b = "uint64" },
+  { sql = "intDiv(a, b)", a = "uint32", b = "int64" },
+  { sql = "intDiv(a, b)", a = "int32", b = "uint64" },
+]
+read = { sql = "intDiv(a, b)", a = "int64", b = "uint32" }
+
+[[left_out]]
+claim = "DuckDB decimals"
+warehouse = "duckdb"
+refused = [
+  { sql = "a // b", a = [10, 2], b = [5, 2] },
+  { sql = "a // b", a = "int32", b = [5, 2] },
+]
+read = { sql = "a // b", a = "int32", b = "int32" }
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.div"]
+sql = "a DIV b"
+operation = "whole-number divide"
+operands = ["a", "b"]
+on_zero = "error"
+types = [
+  { a = "int64", b = "int64", result = "int64" },
+  { a = "int32", b = "int32", result = "int64" },
+  { a = "int8", b = "int64", result = "int64" },
+  { a = [10, 2], b = [5, 2], result = "int64" },
+  { a = [5, 0], b = [9, 4], result = "int64" },
+  { a = [38, 10], b = [38, 2], result = "int64" },
+  { a = [38, 0], b = [38, 0], result = "int64" },
+  { a = "int64", b = [10, 2], result = "int64" },
+  { a = [18, 6], b = "int32", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.div"]
+sql = "a DIV 7"
+operation = "whole-number divide"
+operands = ["a", "7"]
+on_zero = "error"
+constant_type = "int32"
+types = [
+  { a = "int64", result = "int64" },
+  { a = "int32", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.div"]
+sql = "a DIV -3"
+operation = "whole-number divide"
+operands = ["a", "-3"]
+on_zero = "error"
+constant_type = [1, 0]
+types = [
+  { a = [10, 2], result = "int64" },
+  { a = [38, 0], result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.div"]
+sql = "a DIV nullif(b, 0)"
+operation = "whole-number divide"
+operands = ["a", "b"]
+on_zero = "NULL"
+types = [
+  { a = "int32", b = "int32", result = "int64" },
+  { a = [10, 2], b = [5, 2], result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "DIV(a, b)"
+operation = "whole-number divide"
+operands = ["a", "b"]
+on_zero = "error"
+types = [
+  { a = "int64", b = "int64", result = "int64" },
+  { a = [10, 2], b = [5, 2], result = [38, 9] },
+  { a = [38, 9], b = [5, 2], result = [38, 9] },
+  { a = [38, 0], b = [38, 0], result = [76, 38] },
+  { a = [38, 0], b = [5, 2], result = [76, 38] },
+  { a = "int64", b = [10, 2], result = [38, 9] },
+  { a = [18, 6], b = "int64", result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "DIV(a, 7)"
+operation = "whole-number divide"
+operands = ["a", "7"]
+on_zero = "error"
+constant_type = "int64"
+types = [
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "DIV(a, NULLIF(b, 0))"
+operation = "whole-number divide"
+operands = ["a", "b"]
+on_zero = "NULL"
+types = [
+  { a = "int64", b = "int64", result = "int64" },
+  { a = [10, 2], b = [5, 2], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-slash"]
+sql = "a / b"
+operation = "whole-number divide"
+operands = ["a", "b"]
+on_zero = "error"
+types = [
+  { a = "int32", b = "int32", result = "int32" },
+  { a = "int64", b = "int64", result = "int64" },
+  { a = "int16", b = "int16", result = "int16" },
+  { a = "int64", b = "int32", result = "int64" },
+  { a = "int16", b = "int32", result = "int32" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-slash"]
+sql = "a / 7"
+operation = "whole-number divide"
+operands = ["a", "7"]
+on_zero = "error"
+constant_type = "int32"
+types = [
+  { a = "int32", result = "int32" },
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-slash"]
+sql = "a / NULLIF(b, 0)"
+operation = "whole-number divide"
+operands = ["a", "b"]
+on_zero = "NULL"
+types = [
+  { a = "int32", b = "int32", result = "int32" },
+  { a = "int64", b = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.div"]
+sql = "div(a, b)"
+operation = "whole-number divide"
+operands = ["a", "b"]
+on_zero = "error"
+types = [
+  { a = [10, 2], b = [5, 2], result = [10, 0], answer_type = "by value" },
+  { a = [5, 0], b = [9, 4], result = [9, 0], answer_type = "by value" },
+  { a = [38, 0], b = [38, 0], result = [38, 0], answer_type = "by value" },
+  { a = [38, 10], b = [5, 2], result = [30, 0], answer_type = "by value" },
+  { a = "int64", b = [10, 2], result = [21, 0], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.intdiv"]
+sql = "intDiv(a, b)"
+operation = "whole-number divide"
+operands = ["a", "b"]
+on_zero = "error even for NULL"
+types = [
+  { a = "int64", b = "int64", result = "int64" },
+  { a = "int32", b = "int32", result = "int32" },
+  { a = "uint8", b = "uint8", result = "uint8" },
+  { a = "uint64", b = "uint64", result = "uint64" },
+  { a = "int64", b = "uint32", result = "int64" },
+  { a = "int128", b = "int64", result = "int128" },
+  { a = [10, 2], b = [5, 2], result = "int64" },
+  { a = [30, 4], b = [10, 2], result = "int128" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.intdiv"]
+sql = "intDiv(a, 7)"
+operation = "whole-number divide"
+operands = ["a", "7"]
+on_zero = "error even for NULL"
+constant_type = "uint8"
+types = [
+  { a = "int64", result = "int64" },
+  { a = "uint32", result = "uint32" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.intdiv"]
+sql = "intDiv(a, nullIf(b, 0))"
+operation = "whole-number divide"
+operands = ["a", "b"]
+on_zero = "NULL"
+types = [
+  { a = "int64", b = "int64", result = "int64" },
+  { a = "int32", b = "int32", result = "int32" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-slash-slash"]
+sql = "a // b"
+operation = "whole-number divide"
+operands = ["a", "b"]
+on_zero = "error"
+types = [
+  { a = "int32", b = "int32", result = "int32" },
+  { a = "int64", b = "int64", result = "int64" },
+  { a = "int8", b = "uint8", result = "int64" },
+  { a = "uint64", b = "uint64", result = "uint64" },
+  { a = "int64", b = "uint64", result = "int128" },
+  { a = "int128", b = "int64", result = "int128" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.divide"]
+sql = "divide(a, b)"
+operation = "whole-number divide"
+operands = ["a", "b"]
+on_zero = "error"
+types = [
+  { a = "int32", b = "int32", result = "int32" },
+  { a = "int64", b = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-slash-slash"]
+sql = "a // 7"
+operation = "whole-number divide"
+operands = ["a", "7"]
+on_zero = "error"
+constant_type = "int64"
+types = [
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-slash-slash"]
+sql = "a // nullif(b, 0)"
+operation = "whole-number divide"
+operands = ["a", "b"]
+on_zero = "NULL"
+types = [
+  { a = "int32", b = "int32", result = "int32" },
+  { a = "int64", b = "int64", result = "int64" },
+]

@@ -23,6 +23,13 @@ pub const WRAPPED: KnownDifference = KnownDifference {
     largest_gap: "any size, but only where ClickHouse's own answer is wrong",
 };
 
+/// Databricks's `pmod` adds two negative whole numbers without checking the sum.
+pub const WRAPPED_PMOD: KnownDifference = KnownDifference {
+    name: "Databricks pmod that wrapped round",
+    reason: "Databricks's `pmod` adds the divisor to a negative remainder. When both are negative INT or BIGINT numbers and the sum does not fit the type, it returns a wrong number with no error: `pmod(-1, -2147483648)` is 2147483647. The answer here is the right number, -1.",
+    largest_gap: "any size below the divisor's, but only where Databricks's own answer is wrong",
+};
+
 /// ClickHouse rounds an unsigned whole number down when the right answer does not fit its type.
 pub const ROUNDED_DOWN: KnownDifference = KnownDifference {
     name: "ClickHouse rounded down on unsigned overflow",

@@ -17,6 +17,7 @@ use crate::expressions::_helpers::divide::divide;
 use crate::expressions::_helpers::names::column;
 use crate::expressions::_helpers::round::{is_plain, round};
 use crate::expressions::_helpers::safe::{divisor, safe_function};
+use crate::expressions::_helpers::whole_divide::{asked, remainder};
 
 /// A number other than zero smaller than this needs more than 38 decimals.
 const LEAST_EXACT: f64 = 1e-39;
@@ -27,6 +28,10 @@ pub(crate) fn typed(
     expression: &Expression,
     columns: &[TypedColumn],
 ) -> Result<(Node, ColumnType), Unread> {
+    if let Some((left, right)) = asked(expression) {
+        let (right, on_zero) = divisor(right, OnZero::Error);
+        return remainder(typed(left, columns)?, typed(right, columns)?, on_zero);
+    }
     match expression {
         Expression::Paren(inner) => typed(&inner.this, columns),
         Expression::Column(name) if !name.join_mark => column(name, columns),

@@ -1,6 +1,8 @@
 //! Where a known difference stands in for an operation a warehouse has no exact SQL for.
 
 use sqlbabel_tree::operations::main::digits_of_whole::digits_of_whole;
+use sqlbabel_tree::operations::main::exact_decimal::exact_decimal;
+use sqlbabel_tree::operations::main::exact_quotient::exact_quotient;
 use sqlbabel_tree::operations::main::exact_result::exact_result;
 use sqlbabel_tree::operations::main::exact_rounded::exact_rounded;
 use sqlbabel_tree::operations::main::exact_whole::exact_whole;
@@ -8,9 +10,10 @@ use sqlbabel_tree::operations::main::holds_whole::holds_whole;
 use sqlbabel_tree::operations::main::operation_name::operation_name;
 use sqlbabel_tree::operations::main::rounds_past::rounds_past;
 use sqlbabel_tree::operations::models::{
-    DecimalType, DivideResult, OnZero, Operation, Operator, PastRounding, PastType, Steps,
-    WholeType,
+    DecimalType, DivideResult, NumberType, OnZero, Operation, Operator, PastRounding, PastType,
+    RemainderSign, Steps, WholeType,
 };
+use sqlbabel_tree::tree::main::is_nonzero_number::is_nonzero_number;
 use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::errors::Refusal;
 use sqlbabel_tree::writing::models::{Piece, Warehouse};
@@ -29,7 +32,7 @@ use crate::writers::_helpers::whole_digits::whole_digits;
 use crate::writers::constants::{
     FEWEST_DECIMALS, FLOAT_LIMITS, LARGEST_WHOLE, MAX_PRECISION, MISSED_ZERO, MOST_DECIMALS,
     NULL_OVER_ZERO, QUOTIENT_DECIMALS, ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE,
-    UNNOTICED_INSIDE, WRAPPED,
+    UNNOTICED_INSIDE, WRAPPED, WRAPPED_PMOD,
 };
 use crate::writers::models::{Differences, KnownDifference, Target};
 
@@ -74,7 +77,7 @@ fn settle_inside(
             used.push(difference);
         }
     }
-    let source = *operation;
+    let source = never_over_zero(*operation, &operands);
     if let Operation::MayHideDivideByZero(_) = source
         && let [noticing] = operands.as_slice()
     {
@@ -177,29 +180,38 @@ fn other_side(operation: Operation, position: usize) -> Option<DecimalType> {
     }
 }
 
+/// `operation`, with an ordinary error on zero when its divisor is a written number other than zero, which NULL is never divided by.
+fn never_over_zero(operation: Operation, operands: &[Node]) -> Operation {
+    if operands.get(1).is_some_and(is_nonzero_number) {
+        plain_on_zero(operation).unwrap_or(operation)
+    } else {
+        operation
+    }
+}
+
 /// The same divide with an ordinary error on zero, when `recipe` writes that.
 fn null_over_zero(
     operation: Operation,
     recipe: fn(Operation) -> Option<Vec<Piece>>,
 ) -> Option<(Operation, KnownDifference)> {
-    let Operation::ExactDivide {
-        dividend,
-        divisor,
-        result,
-        rounding,
-        on_zero: OnZero::ErrorEvenIfDividendNull,
-    } = operation
+    let other = plain_on_zero(operation)?;
+    recipe(other).map(|_| (other, NULL_OVER_ZERO))
+}
+
+/// The same divide with an ordinary error on zero. `None` when it is not one that fails even for NULL.
+fn plain_on_zero(operation: Operation) -> Option<Operation> {
+    let mut other = operation;
+    let (Operation::ExactDivide { on_zero, .. }
+    | Operation::WholeDivide { on_zero, .. }
+    | Operation::Remainder { on_zero, .. }) = &mut other
     else {
         return None;
     };
-    let other = Operation::ExactDivide {
-        dividend,
-        divisor,
-        result,
-        rounding,
-        on_zero: OnZero::Error,
-    };
-    recipe(other).map(|_| (other, NULL_OVER_ZERO))
+    if *on_zero != OnZero::ErrorEvenIfDividendNull {
+        return None;
+    }
+    *on_zero = OnZero::Error;
+    Some(other)
 }
 
 /// The same calculation with every step exact, when `recipe` writes that.
@@ -272,9 +284,26 @@ fn unwrapped(
             result,
             past: PastRounding::Error,
         },
+        Operation::Remainder {
+            dividend,
+            divisor,
+            result,
+            sign: RemainderSign::NegativeWhenBothAreOrWraps,
+            on_zero,
+        } => Operation::Remainder {
+            dividend,
+            divisor,
+            result,
+            sign: RemainderSign::NegativeWhenBothAre,
+            on_zero,
+        },
         _ => return None,
     };
-    recipe(other).map(|_| (other, WRAPPED))
+    let difference = match other {
+        Operation::Remainder { .. } => WRAPPED_PMOD,
+        _ => WRAPPED,
+    };
+    recipe(other).map(|_| (other, difference))
 }
 
 /// The correct rounding of an unsigned number, in the next size up, which always holds it. There is none past 256 bits, where a decimal column holds it.
@@ -315,6 +344,7 @@ fn keeps_every_digit(node: &Node) -> bool {
                 | Operation::Absolute { .. }
                 | Operation::Sign { .. }
                 | Operation::Round { .. }
+                | Operation::Remainder { .. }
                 | Operation::WholeToDecimal { .. },
             operands,
         } => operands.iter().all(keeps_every_digit),
@@ -428,9 +458,16 @@ fn can_be_too_large(operation: Operation) -> bool {
             !holds_whole(result, value)
                 || (result.bits == value.bits && rounds_past(value, digits, rounding))
         }
+        Operation::WholeDivide {
+            dividend,
+            divisor,
+            result,
+            ..
+        } => quotient_can_pass(dividend, divisor, result),
         Operation::WholeToDecimal { value, result } => digits_of_whole(value)
             .is_none_or(|digits| digits > result.precision.saturating_sub(result.scale)),
         Operation::ExactDivide { .. }
+        | Operation::Remainder { .. }
         | Operation::Negate { .. }
         | Operation::Absolute { .. }
         | Operation::FloatAbsolute(_)
@@ -442,5 +479,24 @@ fn can_be_too_large(operation: Operation) -> bool {
         | Operation::FloatRound { .. }
         | Operation::ToFloat { .. }
         | Operation::MayHideDivideByZero(_) => false,
+    }
+}
+
+/// Whether a quotient cut to a whole number can be outside `result`. Between whole numbers only the smallest one over -1 can be larger than the dividend, or a negative one where the answer has no sign.
+fn quotient_can_pass(dividend: NumberType, divisor: NumberType, result: NumberType) -> bool {
+    if let (NumberType::Whole(left), NumberType::Whole(right), NumberType::Whole(result)) =
+        (dividend, divisor, result)
+    {
+        let grows = left.signed && right.signed && result.bits <= left.bits;
+        return grows || !holds_whole(result, left) || (right.signed && !result.signed);
+    }
+    let digits = || exact_quotient(exact_decimal(dividend)?, exact_decimal(divisor)?);
+    let held = match result {
+        NumberType::Decimal(kind) => kind.precision.checked_sub(kind.scale),
+        NumberType::Whole(kind) => digits_of_whole(kind).and_then(|most| most.checked_sub(1)),
+    };
+    match (digits(), held) {
+        (Some(every), Some(held)) => every.precision > held,
+        _ => true,
     }
 }
