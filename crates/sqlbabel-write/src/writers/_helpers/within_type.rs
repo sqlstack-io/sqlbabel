@@ -123,6 +123,19 @@ fn holds_more(operation: Operation, kind: DecimalType, warehouse: Warehouse) -> 
     }
 }
 
+/// Whether working out `node` can pass the decimal type of a step in it that fails there.
+pub(crate) fn can_pass_decimal(node: &Node) -> bool {
+    let Node::Operation {
+        operation,
+        operands,
+    } = node
+    else {
+        return false;
+    };
+    (failing_decimal(*operation).is_some() && can_be_too_large(*operation))
+        || operands.iter().any(can_pass_decimal)
+}
+
 /// The decimal type past which `operation` fails or wraps round, if it has one.
 fn failing_decimal(operation: Operation) -> Option<DecimalType> {
     match operation {

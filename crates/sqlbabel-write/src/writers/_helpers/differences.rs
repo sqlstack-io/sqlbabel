@@ -41,7 +41,7 @@ use crate::writers::_helpers::narrowed::{
 use crate::writers::_helpers::own_conversion::{converts_itself, extreme_of_decimals};
 use crate::writers::_helpers::power::is_inexact;
 use crate::writers::_helpers::replacement::fails_unneeded;
-use crate::writers::_helpers::within_type::within_type;
+use crate::writers::_helpers::within_type::{can_pass_decimal, within_type};
 use crate::writers::constants::{
     CAST_NULL, COMMON_FAILS, FEWEST_DECIMALS, FLOAT_LIMITS, LARGEST_WHOLE, LENGTH_DIGITS,
     MATHS_DIGITS, MAX_PRECISION, MISSED_LARGE, MISSED_ROOT, MISSED_ZERO, MOST_DECIMALS,
@@ -342,7 +342,7 @@ fn never_around(operation: Operation, operands: &[Node]) -> Option<&'static str>
         && let [left, right] = operands
         && is_written_number(right)
         && !is_nonzero_number(right)
-        && can_overflow(left)
+        && (can_overflow(left) || can_pass_decimal(left))
     {
         Some(OVER_NULL)
     } else {
