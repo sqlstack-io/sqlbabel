@@ -33,8 +33,10 @@ def held_rows(*, requirement: Requirement, step: Step) -> list[Row]:
             decimal_text(steps=sign * (end // steps + more), kind=kind)
             for end, more, sign in product((10**MAX_PRECISION, HELD_128_LIMIT), (-1, 0, 1), (1, -1))
         ]
-        rows += [
-            tuple(value if column == name else beside for column in requirement.columns)
-            for value, beside in product(values, ("0", None, "1"))
-        ]
+        is_first: bool = name == next(iter(requirement.columns))
+        beside: tuple[str | None, ...] = ("0", None, "1")
+        if len(requirement.columns) == 1:
+            rows += product(values)
+        else:
+            rows += product(values, beside) if is_first else product(beside, values)
     return [row for row in dict.fromkeys(rows) if are_held(requirement=requirement, row=row)]

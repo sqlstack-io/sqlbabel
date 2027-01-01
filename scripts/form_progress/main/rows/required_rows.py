@@ -63,7 +63,7 @@ from scripts.form_requirements.models import DecimalType
 def required_rows(requirement: Requirement) -> tuple[Row, ...]:
     """One value for each column, in the columns' order. Nobody writes these down by hand."""
     steps: tuple[Step, ...] = steps_of(requirement.asks)
-    if any(step.operation == SEEDED for step in steps):
+    if SEEDED in [step.operation for step in steps]:
         return ((),)
     rows: list[Row] = (
         _one_column(requirement=requirement, steps=steps)

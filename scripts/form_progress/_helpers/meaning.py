@@ -38,6 +38,8 @@ from scripts.form_progress.constants import (
     FALSE,
     FEWEST_DECIMALS,
     GREATEST,
+    HELD_128,
+    HELD_128_LIMIT,
     IS_INFINITE,
     IS_NAN,
     LARGEST_GAP,
@@ -422,3 +424,56 @@ def _signed_rest(*, sign: str, rest: Fraction, divisor: Fraction) -> Fraction:
     if rest >= 0 or sign == DIVIDEND_SIGN or (sign != NEVER_NEGATIVE and divisor < 0):
         return rest
     return rest + abs(divisor)
+
+
+def fits_128(*, number: Fraction, kind: DecimalType) -> bool:
+    """Whether signed 128 bits of its last decimals hold it."""
+    return -HELD_128_LIMIT <= number * 10**kind.scale < HELD_128_LIMIT
+
+
+def is_only_held(*, requirement: Requirement, values: Values) -> bool:
+    """Whether every number past its digits is one that 128 bits hold, and there is one."""
+    past: list[bool] = []
+    for step in steps_of(requirement.asks):
+        kind: object = step.result
+        if not isinstance(kind, DecimalType):
+            continue
+        number: Fraction | None = worked_out(
+            operand=step, values=values, requirement=requirement
+        ).number
+        if number is not None and is_unheld(answer=number, kind=kind):
+            past.append(
+                step.settings.get(STEPS) in (HELD_128, SIGNED_128)
+                and fits_128(number=number, kind=kind)
+            )
+    return bool(past) and all(past)
+
+
+def is_past_128(
+    *,
+    step: Step,
+    sides: list[tuple[Fraction | None, bool]],
+    values: Values,
+    requirement: Requirement,
+) -> bool:
+    """Whether 128 bits do not hold the answer, or 38 digits a side that is lined up first."""
+    number: Fraction | None = worked_out(
+        operand=step, values=values, requirement=requirement
+    ).number
+    if number is None or not isinstance(step.result, DecimalType):
+        return False
+    if step.operation in (ADD, SUBTRACT) and any(
+        side is not None and is_lined and is_unheld(answer=side, kind=step.result)
+        for (side, _), is_lined in zip(
+            sides, _lined_up_sides(step=step, requirement=requirement), strict=True
+        )
+    ):
+        return True
+    return not fits_128(number=number, kind=step.result)
+
+
+def _lined_up_sides(*, step: Step, requirement: Requirement) -> list[bool]:
+    """Which sides are given more decimals before they are added."""
+    decimals: int = step.result.scale if isinstance(step.result, DecimalType) else 0
+    kinds: list[object] = [kind_of(operand=side, requirement=requirement) for side in step.operands]
+    return [isinstance(kind, DecimalType) and kind.scale < decimals for kind in kinds]

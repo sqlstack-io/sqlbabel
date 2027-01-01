@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fractions import Fraction
 
-from scripts.form_progress._helpers.meaning import is_unheld, worked_out
+from scripts.form_progress._helpers.meaning import is_past_128, is_unheld, worked_out
 from scripts.form_progress._helpers.steps import (
     divides_wholes,
     is_float_answer,
@@ -29,7 +29,6 @@ from scripts.form_progress.constants import (
 )
 from scripts.form_progress.main.judging.goes_unnoticed import goes_unnoticed
 from scripts.form_progress.main.judging.has_room import has_room
-from scripts.form_progress.main.judging.held_in_128 import fits_128, is_lined_up
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Operand, Values
 from scripts.form_requirements._helpers.wholes import holds
@@ -92,7 +91,7 @@ def child_fails(
     ):
         return False
     if operand.settings.get(STEPS) == HELD_128:
-        return _is_past_128(step=operand, sides=sides, values=values, requirement=requirement)
+        return is_past_128(step=operand, sides=sides, values=values, requirement=requirement)
     numbers: list[Fraction | None] = [
         worked_out(operand=operand, values=values, requirement=requirement).number
     ]
@@ -102,29 +101,6 @@ def child_fails(
         number is not None and not _is_held(step=operand, number=number, target=target)
         for number in numbers
     )
-
-
-def _is_past_128(
-    *,
-    step: Step,
-    sides: list[tuple[Fraction | None, bool]],
-    values: Values,
-    requirement: Requirement,
-) -> bool:
-    """Whether 128 bits do not hold the answer, or 38 digits a side that is lined up first."""
-    number: Fraction | None = worked_out(
-        operand=step, values=values, requirement=requirement
-    ).number
-    if number is None or not isinstance(step.result, DecimalType):
-        return False
-    if step.operation in (ADD, SUBTRACT) and any(
-        side is not None and is_lined and is_unheld(answer=side, kind=step.result)
-        for (side, _), is_lined in zip(
-            sides, is_lined_up(step=step, requirement=requirement), strict=True
-        )
-    ):
-        return True
-    return not fits_128(number=number, kind=step.result)
 
 
 def _is_caught(*, operand: Operand, values: Values, requirement: Requirement) -> bool:

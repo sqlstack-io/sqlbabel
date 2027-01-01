@@ -1,0 +1,165 @@
+"""Which side of a decimal divide a source may miss as too large, when the divisor becomes NULL."""
+
+from __future__ import annotations
+
+import pytest
+
+from scripts.form_progress._helpers.read import parse_requirements
+from scripts.form_progress.main.judging.missed_failure import missed_failure
+from scripts.form_progress.main.judging.true_to_tree import is_true_to_tree
+from scripts.form_progress.types import Answer
+from tests.unit.scripts.form_progress._test_types import FloatRowTestCase, MissedFailureTestCase
+from tests.unit.scripts.form_progress.helpers import decimal_divide_entry, direction_of
+
+_HELD: str = ', steps = "exact, held in 128 bits"'
+_SNOWFLAKE_MARK: str = "beside zero or NULL"
+
+
+_REST_LEFT, _REST_RIGHT, _DIVIDE_LEFT, _DIVIDE_RIGHT, _HELD_LEFT = parse_requirements(
+    'form = "Remainder"\n'
+    + decimal_divide_entry(
+        warehouse="databricks", operation="remainder", on_left=True, mark="beside NULL"
+    )
+    + decimal_divide_entry(
+        warehouse="databricks", operation="remainder", on_left=False, mark="beside NULL"
+    )
+    + decimal_divide_entry(
+        warehouse="databricks", operation="exact divide", on_left=True, mark="beside NULL"
+    )
+    + decimal_divide_entry(
+        warehouse="databricks", operation="exact divide", on_left=False, mark="beside NULL"
+    )
+    + decimal_divide_entry(
+        warehouse="snowflake",
+        operation="exact divide",
+        on_left=True,
+        mark=_SNOWFLAKE_MARK,
+        steps=_HELD,
+    )
+)
+_JUST_FITS: str = "4" + "9" * 37
+_TOO_LARGE_TWICE: str = "5" + "0" * 37
+_LAST_HELD: str = str(2**126 - 1)
+_PAST_128: str = str(2**126)
+_TOO_LARGE: Answer = {"error": "out of range"}
+_MISSED: str = "number too large that went unnoticed"
+_GENERIC: str = "answer too large for its type"
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        MissedFailureTestCase(
+            "remainder over 0", _REST_LEFT, (_TOO_LARGE_TWICE, "0"), None, _TOO_LARGE, _MISSED
+        ),
+        MissedFailureTestCase(
+            "remainder over NULL", _REST_LEFT, (_TOO_LARGE_TWICE, None), None, _TOO_LARGE, _MISSED
+        ),
+        MissedFailureTestCase(
+            "remainder over 1", _REST_LEFT, (_TOO_LARGE_TWICE, "1"), None, _TOO_LARGE, None
+        ),
+        MissedFailureTestCase(
+            "the sum just fits", _REST_LEFT, (_JUST_FITS, "0"), None, _TOO_LARGE, None
+        ),
+        MissedFailureTestCase(
+            "divide over 0", _DIVIDE_LEFT, (_TOO_LARGE_TWICE, "0"), None, _TOO_LARGE, _MISSED
+        ),
+        MissedFailureTestCase(
+            "divisor after NULL", _DIVIDE_RIGHT, (None, _TOO_LARGE_TWICE), None, _TOO_LARGE, _MISSED
+        ),
+        MissedFailureTestCase(
+            "divisor after 0", _DIVIDE_RIGHT, ("0", _TOO_LARGE_TWICE), None, _TOO_LARGE, None
+        ),
+        MissedFailureTestCase(
+            "divisor of a remainder", _REST_RIGHT, (None, _TOO_LARGE_TWICE), None, _TOO_LARGE, None
+        ),
+        MissedFailureTestCase(
+            "past 128 bits", _HELD_LEFT, (_PAST_128, "0"), None, _TOO_LARGE, _MISSED
+        ),
+        MissedFailureTestCase(
+            "the last one 128 bits hold", _HELD_LEFT, (_LAST_HELD, "0"), None, _TOO_LARGE, None
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_null_beside_a_failure_when_named_then_only_a_side_its_warehouse_misses_counts(
+    test_case: MissedFailureTestCase,
+) -> None:
+    found: str | None = missed_failure(
+        requirement=test_case.requirement,
+        row=test_case.row,
+        pair=(test_case.own, test_case.theirs),
+    )
+    assert found == test_case.expected_difference
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        MissedFailureTestCase("fails over 1", _HELD_LEFT, (_PAST_128, "1"), _TOO_LARGE, None, "ok"),
+        MissedFailureTestCase("NULL over 1", _HELD_LEFT, (_PAST_128, "1"), None, None, None),
+        MissedFailureTestCase("held, over 0", _HELD_LEFT, (_LAST_HELD, "0"), None, None, "ok"),
+        MissedFailureTestCase("NULL over 0", _REST_LEFT, (_TOO_LARGE_TWICE, "0"), None, None, "ok"),
+        MissedFailureTestCase(
+            "NULL after 0", _DIVIDE_RIGHT, ("0", _TOO_LARGE_TWICE), None, None, None
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_sources_own_answer_when_checked_then_null_stands_only_for_a_failure_it_misses(
+    test_case: MissedFailureTestCase,
+) -> None:
+    found: bool = is_true_to_tree(
+        requirement=test_case.requirement, row=test_case.row, own=test_case.own
+    )
+    assert found is (test_case.expected_difference is not None)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        FloatRowTestCase(
+            "named",
+            _REST_LEFT,
+            (_TOO_LARGE_TWICE, "0"),
+            None,
+            _TOO_LARGE,
+            [_MISSED],
+            "known_difference",
+        ),
+        FloatRowTestCase(
+            "only the general name",
+            _REST_LEFT,
+            (_TOO_LARGE_TWICE, "0"),
+            None,
+            _TOO_LARGE,
+            [_GENERIC],
+            "wrong",
+        ),
+        FloatRowTestCase(
+            "the target missed it",
+            _REST_LEFT,
+            (_TOO_LARGE_TWICE, "0"),
+            _TOO_LARGE,
+            None,
+            [_MISSED, _GENERIC],
+            "wrong",
+        ),
+        FloatRowTestCase(
+            "a failure for a number 128 bits hold",
+            _HELD_LEFT,
+            (_LAST_HELD, "0"),
+            None,
+            _TOO_LARGE,
+            [_MISSED, _GENERIC],
+            "wrong",
+            "bigquery",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_missed_decimal_when_directions_are_judged_then_only_its_own_name_excuses_it(
+    test_case: FloatRowTestCase,
+) -> None:
+    found: str = direction_of(test_case=test_case, column={"decimal": [38, 0]})
+    assert found == test_case.expected_outcome
