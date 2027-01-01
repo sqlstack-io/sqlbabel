@@ -15,3 +15,21 @@ answers = "53037d1e11169b77886760fa44c7b7fa32892cdcd37c66c077af03613dc80974"
 source = "d58f4665a1058afffc19f238ae2444ea568e13e7ef6e54a473d0306522ae6ceb"
 readers = { "duckdb" = { read = 1 } }
 directions = { "duckdb to snowflake" = { refused = 1 }, "duckdb to databricks" = { refused = 1 }, "duckdb to bigquery" = { refused = 1 }, "duckdb to postgres" = { known_difference = 1 }, "duckdb to clickhouse" = { known_difference = 1 }, "duckdb to duckdb" = { known_difference = 1 } }
+
+[[entry]]
+kind = "attempt"
+sealed = "d2dd7f262e43d52c0f23dd04b003cb7baa1a74ece5f405d3ca165510feaddc19"
+head = "3800b22ec5bd49df21951d5d4f32646804880fe4"
+source = "289c256625f26d5e3cfef2ab7ca1bd67df63f963a21f0af26448261c03179e82"
+
+[[entry]]
+kind = "result"
+sealed = "d2dd7f262e43d52c0f23dd04b003cb7baa1a74ece5f405d3ca165510feaddc19"
+head = "3800b22ec5bd49df21951d5d4f32646804880fe4"
+outcome = "passed"
+problems = 0
+made = "84bd7f0001a3b7251dae4f24fddccce7a4b57855f31532d754577baaad93fe6f"
+answers = "8453234a6d0347f778a61b926bec895bd77e593ce08903570e7e0660f0c5025d"
+source = "289c256625f26d5e3cfef2ab7ca1bd67df63f963a21f0af26448261c03179e82"
+readers = { "duckdb" = { read = 1 } }
+directions = { "duckdb to snowflake" = { refused = 1 }, "duckdb to databricks" = { refused = 1 }, "duckdb to bigquery" = { refused = 1 }, "duckdb to postgres" = { known_difference = 1 }, "duckdb to clickhouse" = { known_difference = 1 }, "duckdb to duckdb" = { known_difference = 1 } }
