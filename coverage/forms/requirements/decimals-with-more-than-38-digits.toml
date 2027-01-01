@@ -1,0 +1,806 @@
+# What a cast to a decimal with more than 38 digits means on each warehouse that has such types, and the types it must be tested on.
+# README.md describes the fields. Result types are the ones the real warehouse gave its own answer. ClickHouse was asked with its default
+# `cast_keep_nullable = 0`. A change here needs a reviewer's approval.
+form = "Decimals with more than 38 digits"
+
+[not_covered.features]
+"dd.expressions.data-types.bignum" = "a whole number of any length. DuckDB multiplies, divides and takes the size of one in floating point, so its digits are lost"
+
+[not_covered.columns]
+"a column with values that would not fit the type" = "it fails for some values, and on ClickHouse only past what 256 bits hold, whatever the type says"
+"PostgreSQL numeric without a precision, or with its last digit before the point" = "it has no fixed number of decimals, or rounds to tens, and neither is a type the other warehouses have"
+"a ClickHouse decimal given more decimals than 256 bits have room for" = "the number ClickHouse keeps under a NULL can be any that its 32, 64, 128 or 256 bits hold, and the cast fails on one too large: past 67, 57, 38 or 0 more decimals"
+"a written number of more than 38 digits" = "the tree holds no constant that long yet"
+"a floating-point column" = "PostgreSQL reads it as 15 digits, ClickHouse cuts digits no rule explains, and BigQuery was not measured"
+
+[[left_out]]
+claim = "a column with values that would not fit the type"
+warehouse = "postgres"
+refused = [
+  { sql = "a::numeric(39,38)", a = "int64" },
+  { sql = "a::numeric(39,0)", a = [60, 2] },
+]
+read = { sql = "a::numeric(39,18)", a = "int64" }
+
+[[left_out]]
+claim = "a column with values that would not fit the type"
+warehouse = "clickhouse"
+refused = [
+  { sql = "toDecimal256(a, 60)", a = "int64" },
+  { sql = "CAST(a, 'Decimal(39,38)')", a = [10, 2] },
+]
+read = { sql = "toDecimal256(a, 57)", a = "int64" }
+
+[[left_out]]
+claim = "a written number of more than 38 digits"
+warehouse = "bigquery"
+refused = [
+  { sql = "a * BIGNUMERIC '1234567890123456789012345678901234567.12345'", a = [10, 2] },
+]
+read = { sql = "a * BIGNUMERIC '1234567890123456789012345678901234567.1'", a = [10, 2] }
+
+[[left_out]]
+claim = "PostgreSQL numeric without a precision, or with its last digit before the point"
+warehouse = "postgres"
+refused = [
+  { sql = "a::numeric", a = "int64" },
+  { sql = "a::numeric(39,-2)", a = "int64" },
+]
+read = { sql = "a::numeric(39,2)", a = "int64" }
+
+[[left_out]]
+claim = "a ClickHouse decimal given more decimals than 256 bits have room for"
+warehouse = "clickhouse"
+refused = [
+  { sql = "toDecimal256(a, 15)", a = [60, 10] },
+]
+read = { sql = "toDecimal256(a, 10)", a = [60, 10] }
+
+[[left_out]]
+claim = "a ClickHouse decimal given more decimals than 256 bits have room for"
+warehouse = "clickhouse"
+refused = [
+  { sql = "toDecimal256(a, 68)", a = [5, 0] },
+  { sql = "toDecimal256(a, 69)", a = [5, 1] },
+]
+read = { sql = "toDecimal256(a, 67)", a = [5, 0] }
+
+[[left_out]]
+claim = "a ClickHouse decimal given more decimals than 256 bits have room for"
+warehouse = "clickhouse"
+refused = [
+  { sql = "toDecimal256(a, 58)", a = [18, 0] },
+  { sql = "toDecimal256(a, 66)", a = [10, 0] },
+  { sql = "accurateCastOrNull(a, 'Decimal(76, 66)')", a = [10, 0] },
+]
+read = { sql = "toDecimal256(a, 57)", a = [18, 0] }
+
+[[left_out]]
+claim = "a ClickHouse decimal given more decimals than 256 bits have room for"
+warehouse = "clickhouse"
+refused = [
+  { sql = "toDecimal256(a, 39)", a = [19, 0] },
+]
+read = { sql = "toDecimal256(a, 38)", a = [19, 0] }
+
+[[left_out]]
+claim = "dd.expressions.data-types.bignum"
+warehouse = "duckdb"
+refused = [
+  { sql = "CAST(a AS BIGNUM)", a = "int64" },
+  { sql = "a::BIGNUM", a = "int128" },
+]
+read = { sql = "CAST(a AS UHUGEINT)", a = "int64" }
+
+[[left_out]]
+claim = "a floating-point column"
+warehouse = "bigquery"
+refused = [
+  { sql = "CAST(a AS BIGNUMERIC)", a = "float64" },
+  { sql = "SAFE_CAST(a AS BIGNUMERIC)", a = "float64" },
+]
+read = { sql = "CAST(a AS BIGNUMERIC)", a = "int64" }
+
+[[left_out]]
+claim = "a floating-point column"
+warehouse = "postgres"
+refused = [
+  { sql = "a::numeric(60,5)", a = "float64" },
+]
+read = { sql = "a::numeric(60,5)", a = "int64" }
+
+[[left_out]]
+claim = "a floating-point column"
+warehouse = "clickhouse"
+refused = [
+  { sql = "toDecimal256(a, 5)", a = "float64" },
+  { sql = "CAST(a, 'Decimal(60, 5)')", a = "float32" },
+]
+read = { sql = "toDecimal256(a, 5)", a = "int64" }
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.conversion.cast"]
+sql = "CAST(a AS BIGNUMERIC)"
+operation = "cast to a decimal"
+operands = ["a"]
+null = "NULL"
+types = [
+  { a = "int64", result = [76, 38] },
+  { a = [10, 2], result = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.data-types.bignumeric"]
+sql = "CAST(a AS BIGNUMERIC)"
+operation = "cast to a decimal"
+operands = ["a"]
+null = "NULL"
+types = [
+  { a = [38, 9], result = [76, 38] },
+  { a = [76, 38], result = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.conversion.cast"]
+sql = "CAST(a AS BIGDECIMAL)"
+operation = "cast to a decimal"
+operands = ["a"]
+null = "NULL"
+types = [
+  { a = "int64", result = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.conversion.safe-cast"]
+sql = "SAFE_CAST(a AS BIGNUMERIC)"
+operation = "cast to a decimal"
+operands = ["a"]
+null = "NULL"
+types = [
+  { a = "int64", result = [76, 38] },
+  { a = [38, 9], result = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.conversion.safe-cast"]
+sql = "SAFE_CAST(a AS BIGDECIMAL)"
+operation = "cast to a decimal"
+operands = ["a"]
+null = "NULL"
+types = [
+  { a = [10, 2], result = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.conversion.cast"]
+sql = "CAST(a + b AS BIGNUMERIC)"
+operation = "cast to a decimal"
+operands = [{ operation = "add whole numbers", operands = ["a", "b"] }]
+null = "NULL"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.conversion.safe-cast"]
+sql = "SAFE_CAST(a + b AS BIGNUMERIC)"
+operation = "cast to a decimal"
+operands = [{ operation = "add whole numbers", operands = ["a", "b"] }]
+null = "NULL"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.conversion.safe-cast"]
+sql = "SAFE_CAST(a / b AS BIGNUMERIC)"
+operation = "cast to a decimal"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }]
+null = "NULL"
+types = [
+  { a = [10, 2], b = [10, 2], inner = [38, 9], result = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.conversion.cast"]
+sql = "CAST(CAST(a AS BIGNUMERIC) AS BIGNUMERIC)"
+operation = "cast to a decimal"
+operands = [{ operation = "cast to a decimal", operands = ["a"], null = "NULL" }]
+null = "NULL"
+types = [
+  { a = "int64", inner = [76, 38], result = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.conversion.cast"]
+sql = "CAST(a AS BIGNUMERIC) * 3"
+operation = "multiply"
+operands = [{ operation = "cast to a decimal", operands = ["a"], null = "NULL" }, "3"]
+constant_type = [1, 0]
+types = [
+  { a = "int64", inner = [76, 38], result = [76, 38] },
+  { a = [38, 9], inner = [76, 38], result = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.conversion.cast"]
+sql = "CAST(a AS BIGNUMERIC) * b"
+operation = "multiply"
+operands = [{ operation = "cast to a decimal", operands = ["a"], null = "NULL" }, "b"]
+types = [
+  { a = [10, 2], b = [38, 9], inner = [76, 38], result = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.conversion.cast"]
+sql = "CAST(a AS BIGNUMERIC) + b"
+operation = "add"
+operands = [{ operation = "cast to a decimal", operands = ["a"], null = "NULL" }, "b"]
+types = [
+  { a = "int64", b = [10, 2], inner = [76, 38], result = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.conversion.cast"]
+sql = "-CAST(a AS BIGNUMERIC)"
+operation = "negate"
+operands = [{ operation = "cast to a decimal", operands = ["a"], null = "NULL" }]
+types = [
+  { a = "int64", inner = [76, 38], result = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.conversion.cast"]
+sql = "ABS(CAST(a AS BIGNUMERIC))"
+operation = "absolute value"
+operands = [{ operation = "cast to a decimal", operands = ["a"], null = "NULL" }]
+types = [
+  { a = "int64", inner = [76, 38], result = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.conversion.cast"]
+sql = "SIGN(CAST(a AS BIGNUMERIC))"
+operation = "sign"
+operands = [{ operation = "cast to a decimal", operands = ["a"], null = "NULL" }]
+types = [
+  { a = [10, 2], inner = [76, 38], result = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.conversion.cast"]
+sql = "TRUNC(CAST(a AS BIGNUMERIC), 1)"
+operation = "round"
+operands = [{ operation = "cast to a decimal", operands = ["a"], null = "NULL" }]
+digits = 1
+rounding = "toward zero"
+past = "error"
+types = [
+  { a = [10, 2], inner = [76, 38], result = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.conversion.cast"]
+sql = "GREATEST(CAST(a AS BIGNUMERIC), b)"
+operation = "greatest"
+operands = [{ operation = "cast to a decimal", operands = ["a"], null = "NULL" }, "b"]
+nulls = "NULL if any"
+types = [
+  { a = "int64", b = [10, 2], inner = [76, 38], result = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.conversion.cast"]
+sql = "MOD(CAST(a AS BIGNUMERIC), 7)"
+operation = "remainder"
+operands = [{ operation = "cast to a decimal", operands = ["a"], null = "NULL" }, "7"]
+sign = "the dividend's"
+on_zero = "error"
+constant_type = [1, 0]
+types = [
+  { a = "int64", inner = [76, 38], result = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.lexical.bignumeric"]
+sql = "a * BIGNUMERIC '1.5'"
+operation = "multiply"
+operands = ["a", { operation = "cast to a decimal", operands = ["1.5"], null = "NULL" }]
+constant_type = [2, 1]
+types = [
+  { a = "int64", as_decimal = { a = [19, 0] }, inner = [76, 38], result = [76, 38] },
+  { a = [10, 2], inner = [76, 38], result = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.lexical.bignumeric"]
+sql = "a + BIGNUMERIC '-0.0000000000000000000000000000000000001'"
+operation = "add"
+operands = ["a", { operation = "cast to a decimal", operands = ["-0.0000000000000000000000000000000000001"], null = "NULL" }]
+constant_type = [37, 37]
+types = [
+  { a = [10, 2], inner = [76, 38], result = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.datatype.numeric"]
+sql = "a::numeric(60,5)"
+operation = "cast to a decimal"
+operands = ["a"]
+null = "NULL"
+types = [
+  { a = "int64", result = [60, 5], answer_type = "by value" },
+  { a = [10, 2], result = [60, 5], answer_type = "by value" },
+  { a = [38, 0], result = [60, 5], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.datatype.numeric"]
+sql = "a::numeric(60,5)"
+operation = "cast to a decimal"
+operands = [{ operation = "round", operands = ["a"], digits = 5, rounding = "half away from zero", past = "error" }]
+null = "NULL"
+types = [
+  { a = [38, 10], inner = [34, 5], result = [60, 5], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.datatype.numeric"]
+sql = "CAST(a AS numeric(40))"
+operation = "cast to a decimal"
+operands = ["a"]
+null = "NULL"
+types = [
+  { a = "int64", result = [40, 0], answer_type = "by value" },
+  { a = [38, 0], result = [40, 0], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.datatype.numeric"]
+sql = "CAST(a AS numeric(40))"
+operation = "cast to a decimal"
+operands = [{ operation = "round", operands = ["a"], digits = 0, rounding = "half away from zero", past = "error" }]
+null = "NULL"
+types = [
+  { a = [10, 2], inner = [9, 0], result = [40, 0], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.datatype.numeric"]
+sql = "a::numeric(39,0)"
+operation = "cast to a decimal"
+operands = ["a"]
+null = "NULL"
+types = [
+  { a = [38, 0], result = [39, 0], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.datatype.numeric"]
+sql = "a::numeric(39,0)"
+operation = "cast to a decimal"
+operands = [{ operation = "round", operands = ["a"], digits = 0, rounding = "half away from zero", past = "error" }]
+null = "NULL"
+types = [
+  { a = [38, 1], inner = [38, 0], result = [39, 0], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.datatype.numeric"]
+sql = "a::decimal(50,10)"
+operation = "cast to a decimal"
+operands = ["a"]
+null = "NULL"
+types = [
+  { a = "int32", result = [50, 10], answer_type = "by value" },
+  { a = [10, 2], result = [50, 10], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.datatype.numeric"]
+sql = "a::numeric(76,38)"
+operation = "cast to a decimal"
+operands = ["a"]
+null = "NULL"
+types = [
+  { a = "int64", result = [76, 38], answer_type = "by value" },
+  { a = [38, 0], result = [76, 38], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.datatype.numeric"]
+sql = "a::numeric(50,2)"
+operation = "cast to a decimal"
+operands = [{ operation = "round", operands = ["a"], digits = 2, rounding = "half away from zero", past = "error" }]
+null = "NULL"
+types = [
+  { a = [60, 20], inner = [43, 2], result = [50, 2], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.datatype.numeric"]
+sql = "a::numeric(100,50)"
+operation = "cast to a decimal"
+operands = ["a"]
+null = "NULL"
+types = [
+  { a = "int64", result = [100, 50], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.datatype.numeric"]
+sql = "(a + b)::numeric(60,5)"
+operation = "cast to a decimal"
+operands = [{ operation = "add whole numbers", operands = ["a", "b"] }]
+null = "NULL"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = [60, 5], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.datatype.numeric"]
+sql = "(a * b)::numeric(60,5)"
+operation = "cast to a decimal"
+operands = [{ operation = "multiply", operands = ["a", "b"] }]
+null = "NULL"
+types = [
+  { a = [10, 2], b = [10, 2], inner = [20, 4], result = [60, 5], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.datatype.numeric"]
+sql = "a::numeric(40,0)::numeric(60,5)"
+operation = "cast to a decimal"
+operands = [{ operation = "cast to a decimal", operands = ["a"], null = "NULL" }]
+null = "NULL"
+types = [
+  { a = "int64", inner = [40, 0], result = [60, 5], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.datatype.numeric"]
+sql = "a::numeric(60,5) * b"
+operation = "multiply"
+operands = [{ operation = "cast to a decimal", operands = ["a"], null = "NULL" }, "b"]
+types = [
+  { a = [10, 2], b = [10, 2], inner = [60, 5], result = [70, 7], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.datatype.numeric"]
+sql = "a::numeric(60,5) + b"
+operation = "add"
+operands = [{ operation = "cast to a decimal", operands = ["a"], null = "NULL" }, "b"]
+types = [
+  { a = [10, 2], b = [10, 2], inner = [60, 5], result = [61, 5], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.datatype.numeric"]
+sql = "-a::numeric(60,5)"
+operation = "negate"
+operands = [{ operation = "cast to a decimal", operands = ["a"], null = "NULL" }]
+types = [
+  { a = "int64", inner = [60, 5], result = [60, 5], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.datatype.numeric"]
+sql = "round(a::numeric(60,5), 1)"
+operation = "round"
+operands = [{ operation = "cast to a decimal", operands = ["a"], null = "NULL" }]
+digits = 1
+rounding = "half away from zero"
+past = "error"
+types = [
+  { a = [10, 2], inner = [60, 5], result = [57, 1], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.datatype.numeric"]
+sql = "greatest(a::numeric(60,5), b)"
+operation = "greatest"
+operands = [{ operation = "cast to a decimal", operands = ["a"], null = "NULL" }, "b"]
+nulls = "skipped"
+types = [
+  { a = [10, 2], b = [10, 2], inner = [60, 5], result = [60, 5], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.type-conversion.todecimal256"]
+sql = "toDecimal256(a, 5)"
+operation = "cast to a decimal"
+operands = ["a"]
+null = "NULL"
+types = [
+  { a = "int8", result = [76, 5] },
+  { a = "int64", result = [76, 5] },
+  { a = "uint64", result = [76, 5] },
+  { a = "int128", result = [76, 5] },
+  { a = "uint128", result = [76, 5] },
+  { a = [10, 2], result = [76, 5] },
+  { a = [38, 0], result = [76, 5] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.type-conversion.todecimal256"]
+sql = "toDecimal256(a, 5)"
+operation = "cast to a decimal"
+operands = [{ operation = "round", operands = ["a"], digits = 5, rounding = "toward zero", past = "error" }]
+null = "NULL"
+types = [
+  { a = [38, 10], inner = [33, 5], result = [76, 5] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.type-conversion.todecimal256"]
+sql = "toDecimal256(a, 38)"
+operation = "cast to a decimal"
+operands = ["a"]
+null = "NULL"
+types = [
+  { a = "int64", result = [76, 38] },
+  { a = [38, 0], result = [76, 38] },
+  { a = [38, 10], result = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.type-conversion.todecimal256"]
+sql = "toDecimal256(a, 10)"
+operation = "cast to a decimal"
+operands = ["a"]
+null = "NULL"
+types = [
+  { a = [60, 10], result = [76, 10] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.type-conversion.todecimal256"]
+sql = "toDecimal256(a, 10)"
+operation = "cast to a decimal"
+operands = [{ operation = "round", operands = ["a"], digits = 10, rounding = "toward zero", past = "error" }]
+null = "NULL"
+types = [
+  { a = [60, 20], inner = [50, 10], result = [76, 10] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.type-conversion.todecimal256"]
+sql = "toDecimal256(a, 57)"
+operation = "cast to a decimal"
+operands = ["a"]
+null = "NULL"
+types = [
+  { a = [18, 0], result = [76, 57] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.type.decimal"]
+sql = "CAST(a, 'Decimal(60, 5)')"
+operation = "cast to a decimal"
+operands = ["a"]
+null = "error"
+types = [
+  { a = "int64", result = [60, 5] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.type.decimal"]
+sql = "CAST(a, 'Decimal(60, 5)')"
+operation = "cast to a decimal"
+operands = [{ operation = "round", operands = ["a"], digits = 5, rounding = "toward zero", past = "error" }]
+null = "error"
+types = [
+  { a = [38, 10], inner = [33, 5], result = [60, 5] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.type.decimal"]
+sql = "CAST(a AS DECIMAL(60,5))"
+operation = "cast to a decimal"
+operands = ["a"]
+null = "error"
+types = [
+  { a = [10, 2], result = [60, 5] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.type.decimal"]
+sql = "a::Decimal(40)"
+operation = "cast to a decimal"
+operands = ["a"]
+null = "error"
+types = [
+  { a = "int64", result = [40, 0] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.type.decimal"]
+sql = "CAST(a AS Nullable(Decimal(60,5)))"
+operation = "cast to a decimal"
+operands = ["a"]
+null = "NULL"
+types = [
+  { a = "int64", result = [60, 5] },
+  { a = "uint64", result = [60, 5] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.type.decimal"]
+sql = "CAST(a AS Nullable(Decimal(60,5)))"
+operation = "cast to a decimal"
+operands = [{ operation = "round", operands = ["a"], digits = 5, rounding = "toward zero", past = "error" }]
+null = "NULL"
+types = [
+  { a = [38, 10], inner = [33, 5], result = [60, 5] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.type-conversion.accuratecast"]
+sql = "accurateCast(a, 'Decimal(60, 5)')"
+operation = "cast to a decimal"
+operands = ["a"]
+null = "error"
+types = [
+  { a = "int64", result = [60, 5] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.type-conversion.accuratecast"]
+sql = "accurateCast(a, 'Decimal(60, 5)')"
+operation = "cast to a decimal"
+operands = [{ operation = "round", operands = ["a"], digits = 5, rounding = "toward zero", past = "error" }]
+null = "error"
+types = [
+  { a = [38, 10], inner = [33, 5], result = [60, 5] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.type-conversion.accuratecastornull"]
+sql = "accurateCastOrNull(a, 'Decimal(60, 5)')"
+operation = "cast to a decimal"
+operands = ["a"]
+null = "NULL"
+types = [
+  { a = "int64", result = [60, 5] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.type-conversion.accuratecastornull"]
+sql = "accurateCastOrNull(a, 'Decimal(60, 5)')"
+operation = "cast to a decimal"
+operands = [{ operation = "round", operands = ["a"], digits = 5, rounding = "toward zero", past = "error" }]
+null = "NULL"
+types = [
+  { a = [38, 10], inner = [33, 5], result = [60, 5] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.type-conversion.todecimal256"]
+sql = "toDecimal256(a + b, 5)"
+operation = "cast to a decimal"
+operands = [{ operation = "add whole numbers", operands = ["a", "b"], past = "wraps" }]
+null = "NULL"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = [76, 5] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.type-conversion.todecimal256"]
+sql = "toDecimal256(a * b, 5)"
+operation = "cast to a decimal"
+operands = [{ operation = "multiply", operands = ["a", "b"] }]
+null = "NULL"
+types = [
+  { a = [10, 2], b = [10, 2], inner = [18, 4], result = [76, 5] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.type-conversion.todecimal256"]
+sql = "toDecimal256(toUInt8(a), 5)"
+operation = "cast to a decimal"
+operands = [{ operation = "cast to a whole number", operands = ["a"], past = "wraps", null = "NULL" }]
+null = "NULL"
+types = [
+  { a = "int64", inner = "uint8", result = [76, 5] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.type.decimal"]
+sql = "toDecimal256(CAST(a, 'Decimal(60,2)'), 2)"
+operation = "cast to a decimal"
+operands = [{ operation = "cast to a decimal", operands = ["a"], null = "error" }]
+null = "NULL"
+types = [
+  { a = [10, 2], inner = [60, 2], result = [76, 2] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.type-conversion.todecimal256"]
+sql = "sign(toDecimal256(a, 5))"
+operation = "sign"
+operands = [{ operation = "cast to a decimal", operands = ["a"], null = "NULL" }]
+types = [
+  { a = "int64", inner = [76, 5], result = "int8" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.type-conversion.todecimal256"]
+sql = "-toDecimal256(a, 5)"
+operation = "negate"
+operands = [{ operation = "cast to a decimal", operands = ["a"], null = "NULL" }]
+past = "wraps"
+types = [
+  { a = "int64", inner = [76, 5], result = [76, 5] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.type-conversion.todecimal256"]
+sql = "abs(toDecimal256(a, 5))"
+operation = "absolute value"
+operands = [{ operation = "cast to a decimal", operands = ["a"], null = "NULL" }]
+past = "wraps"
+types = [
+  { a = "int64", inner = [76, 5], result = [76, 5] },
+]

@@ -3,43 +3,94 @@
 from __future__ import annotations
 
 import math
+import sys
+from dataclasses import replace
+from fractions import Fraction
 
-from scripts.form_progress._helpers.meaning import values_of, worked_out
+from scripts.form_progress._helpers.meaning import (
+    divides_by_zero,
+    truth_of,
+    values_of,
+    worked_out,
+)
 from scripts.form_progress._helpers.steps import kind_of
 from scripts.form_progress.constants import (
     ABSOLUTE_FLOAT,
+    ALWAYS,
     AS_FLOAT,
+    AT_POLE,
+    AT_ZERO,
+    BELOW_ZERO,
+    BUCKET_FLOAT,
+    COSECANT,
     DIGITS_THEN_DIVIDE,
     DIVIDE_BY_ZERO,
     ERROR,
     ERROR_UNLESS_NAN,
+    FLOAT_CHECKS,
     FLOAT_DIVIDE,
+    FLOAT_EXTREMES,
     FLOAT_OPERATIONS,
+    GAMMA,
+    GREATEST_FLOAT,
     INFINITY_OR_ZERO,
     KEEPS_SIGN,
+    LAST_BUCKET,
+    LIST_ANSWERS,
+    LOG_GAMMA,
+    LOG_OF_ONE_PLUS,
     LONG_DIGITS,
+    LONG_SIDE,
+    MATHS_LIMITS,
+    MINUS_ONE_AND_BELOW,
     NAN,
+    NAN_WORD,
     NEGATE_FLOAT,
+    NEGATIVE_ROOT,
+    NULL_BELOW_ZERO,
+    NULL_OR_ZERO,
+    NULL_PAST,
+    NULLS,
     ON_ZERO,
     OUT_OF_RANGE,
     PAST,
+    POWER,
+    REPLACE_FLOAT,
+    REPLACES,
     ROUND_FLOAT,
     ROUNDING,
     RULE,
     SIGN,
     SIGN_FLOAT,
+    SKIPPED,
+    SQUARE_ROOT,
+    TRUTH_AS_NUMBER,
+    TRUTHS,
+    WINS,
+    WORKED_OUT,
     WRAPPED,
     ZERO,
 )
 from scripts.form_progress.exceptions import UnsupportedColumnsError
-from scripts.form_progress.models import Requirement, Step, Worked, WorkedFloat
+from scripts.form_progress.main.judging.is_within import is_within
+from scripts.form_progress.main.judging.power_answer import power_answer
+from scripts.form_progress.main.lists.worked_list import worked_list
+from scripts.form_progress.models import Allowance, Requirement, Step, Worked, WorkedFloat
 from scripts.form_progress.types import Answer, Operand, Row, Values
 from scripts.form_requirements._helpers.floats import float_of, is_same_float
 from scripts.form_requirements._helpers.rounded import rounded_float, sign_of
-from scripts.form_requirements.constants import NEAREST
-from scripts.form_requirements.main.as_float import as_float
-from scripts.form_requirements.main.float_result import float_result
-from scripts.form_requirements.models import DecimalType, FloatResult, FloatType
+from scripts.form_requirements.constants import GAMMA_IS_ONE, NEAREST
+from scripts.form_requirements.main.floats.as_float import as_float
+from scripts.form_requirements.main.floats.float_result import float_result
+from scripts.form_requirements.main.floats.maths_result import maths_result
+from scripts.form_requirements.models import (
+    DecimalType,
+    FloatResult,
+    FloatType,
+    TruthType,
+    WholeType,
+)
+from scripts.form_requirements.types import AnswerType
 
 
 def float_answer(
@@ -54,14 +105,25 @@ def float_answer(
     )
 
 
-def is_answer(*, requirement: Requirement, answer: Answer, number: float | None) -> bool:
-    """Whether `answer` is this number, in the width the source answers in."""
+def is_answer(
+    *,
+    requirement: Requirement,
+    answer: Answer,
+    number: float | None,
+    allowed: Allowance | None = None,
+) -> bool:
+    """Whether `answer` is this number in the source's width, or as near it as allowed."""
     if not isinstance(answer, str) or number is None:
         return answer is None and number is None
+    asked: AnswerType | None = kind_of(operand=requirement.asks, requirement=requirement)
+    if isinstance(asked, (TruthType, WholeType)):
+        digit: str | None = TRUTHS.get(answer) if isinstance(asked, TruthType) else answer
+        return digit == str(int(number))
     kind: FloatType = _float_type(operand=requirement.asks, requirement=requirement)
-    return is_same_float(
-        left=float_of(text=answer, kind=kind), right=float_of(text=repr(number), kind=kind)
-    )
+    found: float = float_of(text=answer, kind=kind)
+    if allowed and allowed.steps and is_within(left=found, right=number, allowed=allowed):
+        return True
+    return is_same_float(left=found, right=float_of(text=repr(number), kind=kind))
 
 
 def worked_float(
@@ -71,7 +133,30 @@ def worked_float(
     requirement: Requirement,
     differences: frozenset[str] = frozenset(),
 ) -> WorkedFloat:
-    """One part's answer."""
+    """One part's answer. True is 1 and false is 0."""
+    if isinstance(operand, Step) and operand.operation in (*FLOAT_CHECKS, TRUTH_AS_NUMBER):
+        checked: WorkedFloat = worked_float(
+            operand=operand.operands[0],
+            values=values,
+            requirement=requirement,
+            differences=differences,
+        )
+        failed: bool = bool(checked.errors) and checked.number is None
+        if failed or operand.operation == TRUTH_AS_NUMBER:
+            return checked
+        said: float | None = truth_of(step=operand, number=checked.number)
+        return replace(checked, number=said, base=None, function=None)
+    if isinstance(operand, Step) and operand.operation == BUCKET_FLOAT:
+        inside: WorkedFloat = worked_float(
+            operand=operand.operands[0],
+            values=values,
+            requirement=requirement,
+            differences=differences,
+        )
+        reached: float | None = _bounds_reached(step=operand, number=inside.number)
+        return replace(inside, number=reached, base=None, function=None)
+    if isinstance(operand, Step) and operand.operation in LIST_ANSWERS:
+        return worked_list(step=operand, values=values)
     kind: FloatType = _float_type(operand=operand, requirement=requirement)
     if not isinstance(operand, Step):
         text: str | None = values.get(operand, operand)
@@ -87,20 +172,61 @@ def worked_float(
         worked_float(operand=one, values=values, requirement=requirement, differences=differences)
         for one in operand.operands
     ]
+    if operand.operation == REPLACE_FLOAT:
+        return _replaced(step=operand, sides=sides)
     numbers: list[float] = [side.number for side in sides if side.number is not None]
     errors: frozenset[str] = frozenset().union(*(side.errors for side in sides))
     past: bool = any(side.past for side in sides)
     too_large: bool = any(side.too_large for side in sides)
+    if operand.operation in FLOAT_EXTREMES:
+        kept: list[float] = numbers if _answers_beside_null(step=operand, sides=sides) else []
+        found_first: float | None = _first_extreme(step=operand, numbers=kept)
+        return WorkedFloat(number=found_first, errors=errors, past=past, too_large=too_large)
     if len(numbers) != len(sides):
         return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)
     if operand.operation in (AS_FLOAT, NEGATE_FLOAT):
-        sign: int = -1 if operand.operation == NEGATE_FLOAT else 1
-        return WorkedFloat(number=sign * numbers[0], errors=errors, past=past, too_large=too_large)
+        return WorkedFloat(
+            number=-numbers[0] if operand.operation == NEGATE_FLOAT else numbers[0],
+            errors=errors,
+            past=past,
+            too_large=too_large,
+        )
     if operand.operation in (ABSOLUTE_FLOAT, SIGN, SIGN_FLOAT):
         return WorkedFloat(
             number=_without_size_or_sign(step=operand, number=numbers[0]),
             errors=errors,
             past=past,
+            too_large=too_large,
+        )
+    if operand.operation == SQUARE_ROOT:
+        if numbers[0] < 0 and operand.settings[BELOW_ZERO] == ERROR:
+            errors |= {NEGATIVE_ROOT}
+            return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)
+        if numbers[0] < 0 and operand.settings[BELOW_ZERO] == NULL_BELOW_ZERO:
+            return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)
+        root: float = math.nan if numbers[0] < 0 else math.sqrt(numbers[0])
+        return WorkedFloat(number=root, errors=errors, past=past, too_large=too_large)
+    if operand.operation == POWER:
+        power, failure = power_answer(step=operand, base=numbers[0], exponent=numbers[1], kind=kind)
+        if power is None or (power.past and _is_null_past(step=operand, number=power.number)):
+            return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)
+        if failure:
+            errors |= {failure}
+        elif power.past and _fails_past(setting=operand.settings[PAST], number=power.number):
+            errors |= {OUT_OF_RANGE}
+        return WorkedFloat(
+            number=None if failure else power.number,
+            errors=errors,
+            past=past or power.past,
+            too_large=too_large,
+            base=None if _is_identity(base=numbers[0], exponent=numbers[1]) else numbers[0],
+        )
+    if operand.operation in MATHS_LIMITS:
+        found_maths: WorkedFloat = _maths(step=operand, numbers=numbers, kind=kind)
+        return replace(
+            found_maths,
+            errors=errors | found_maths.errors,
+            past=past or found_maths.past,
             too_large=too_large,
         )
     if operand.operation == ROUND_FLOAT:
@@ -116,11 +242,85 @@ def worked_float(
     found: FloatResult = float_result(
         operator=FLOAT_OPERATIONS[operand.operation], left=numbers[0], right=numbers[1], kind=kind
     )
+    if found.past and _is_null_past(step=operand, number=found.number):
+        return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)
     if found.past and _fails_past(setting=operand.settings[PAST], number=found.number):
         errors |= {OUT_OF_RANGE}
     return WorkedFloat(
         number=found.number, errors=errors, past=past or found.past, too_large=too_large
     )
+
+
+def _bounds_reached(*, step: Step, number: float | None) -> float | None:
+    """How many bounds are not above the number. 0 and -0 are the same one."""
+    bounds: list[float] = [float(str(bound)) for bound in step.operands[1:]]
+    if number is None:
+        return None
+    if math.isnan(number):
+        return float(len(bounds)) if step.settings[NAN] == LAST_BUCKET else None
+    return float(sum(bound <= number for bound in bounds))
+
+
+def _maths(*, step: Step, numbers: list[float], kind: FloatType) -> WorkedFloat:
+    """A maths function. Its last digits are certain where a rule gives the answer."""
+    if step.operation == COSECANT and not numbers[0] and step.settings[AT_ZERO] == ERROR:
+        return WorkedFloat(
+            number=None, errors=frozenset({DIVIDE_BY_ZERO}), past=False, too_large=False
+        )
+    if step.operation == COSECANT and not numbers[0] and step.settings[AT_ZERO] == NULL_PAST:
+        return WorkedFloat(number=None, errors=frozenset(), past=False, too_large=False)
+    if step.operation in (GAMMA, LOG_GAMMA) and _is_pole(numbers[0]):
+        return _at_pole(step=step, number=numbers[0])
+    is_below: bool = step.operation == LOG_OF_ONE_PLUS and numbers[0] <= -1
+    if is_below and step.settings[MINUS_ONE_AND_BELOW] == NULL_PAST:
+        return WorkedFloat(number=None, errors=frozenset(), past=False, too_large=False)
+    found: FloatResult = maths_result(function=step.operation, numbers=numbers, kind=kind)
+    if found.past and _is_null_past(step=step, number=found.number):
+        return WorkedFloat(number=None, errors=frozenset(), past=False, too_large=False)
+    fails: bool = found.past and _fails_past(setting=step.settings[PAST], number=found.number)
+    is_one: bool = step.operation == GAMMA and numbers[0] in GAMMA_IS_ONE
+    is_certain: bool = is_one or not all(numbers) or not math.isfinite(found.number)
+    return WorkedFloat(
+        number=found.number,
+        errors=frozenset({OUT_OF_RANGE}) if fails else frozenset(),
+        past=found.past,
+        too_large=False,
+        base=None if is_certain else numbers[0],
+        function=None if is_certain else step.operation,
+        steps_past=_steps_past(numbers) if step.operation == LONG_SIDE and found.past else None,
+    )
+
+
+def _is_pole(number: float) -> bool:
+    """Where gamma has no value: zero, a whole number below it, and minus infinity."""
+    return number == -math.inf or (number <= 0 and number.is_integer())
+
+
+def _at_pole(*, step: Step, number: float) -> WorkedFloat:
+    """What `at_pole` says. The logarithm for minus infinity never fails."""
+    is_log: bool = step.operation == LOG_GAMMA
+    if step.settings[AT_POLE] == ERROR and not (is_log and math.isinf(number)):
+        return WorkedFloat(
+            number=None, errors=frozenset({OUT_OF_RANGE}), past=False, too_large=False
+        )
+    answer: float = math.inf if is_log else math.copysign(math.inf, number)
+    return WorkedFloat(
+        number=answer if is_log or not number else math.nan,
+        errors=frozenset(),
+        past=False,
+        too_large=False,
+    )
+
+
+def _steps_past(sides: list[float]) -> int | None:
+    """How many steps past the largest number the long side is, up to the most ever measured."""
+    if not all(math.isfinite(side) for side in sides):
+        return None
+    square: Fraction = sum((Fraction(side) ** 2 for side in sides), Fraction(0))
+    largest: Fraction = Fraction(sys.float_info.max)
+    step: Fraction = Fraction(math.ulp(sys.float_info.max))
+    most: int = max(MATHS_LIMITS[LONG_SIDE].values())
+    return next((n for n in range(1, most + 1) if square <= (largest + n * step) ** 2), None)
 
 
 def _from_exact(
@@ -134,10 +334,13 @@ def _from_exact(
         requirement=requirement,
         wraps=WRAPPED not in differences,
     )
+    errors: frozenset[str] = frozenset({OUT_OF_RANGE}) if exact.too_large else frozenset()
+    if divides_by_zero(operand=operand, values=values, requirement=requirement):
+        errors |= {DIVIDE_BY_ZERO}
     if step.operation == SIGN:
         return WorkedFloat(
             number=None if exact.number is None else float(sign_of(exact.number)),
-            errors=frozenset({OUT_OF_RANGE}) if exact.too_large else frozenset(),
+            errors=errors,
             past=False,
             too_large=exact.too_large,
         )
@@ -154,10 +357,41 @@ def _from_exact(
             rule=rule,
             kind=_float_type(operand=step, requirement=requirement),
         ),
-        errors=frozenset({OUT_OF_RANGE}) if exact.too_large else frozenset(),
+        errors=errors,
         past=False,
         too_large=exact.too_large,
     )
+
+
+def _replaced(*, step: Step, sides: list[WorkedFloat]) -> WorkedFloat:
+    """The first side or its replacement. A failure of the first is never replaced."""
+    first, other = sides
+    number: float | None = first.number
+    is_replaced: bool = number is not None and math.isnan(number)
+    if step.settings[REPLACES] != NAN_WORD:
+        is_replaced = number is None or not math.isfinite(number)
+    is_replaced = is_replaced and not (first.errors and number is None)
+    counts: bool = is_replaced or step.settings[WORKED_OUT] == ALWAYS
+    return WorkedFloat(
+        number=other.number if is_replaced else number,
+        errors=first.errors | (other.errors if counts else frozenset()),
+        past=first.past or (is_replaced and other.past),
+        too_large=first.too_large or (counts and other.too_large),
+    )
+
+
+def _answers_beside_null(*, step: Step, sides: list[WorkedFloat]) -> bool:
+    return step.settings[NULLS] == SKIPPED or all(side.number is not None for side in sides)
+
+
+def _first_extreme(*, step: Step, numbers: list[float]) -> float | None:
+    """The first of the greatest or least numbers, so 0 beside -0 keeps the sign it comes with."""
+    ordered: list[float] = [number for number in numbers if not math.isnan(number)]
+    if len(ordered) < len(numbers) and (step.settings[NAN] == WINS or not ordered):
+        return math.nan
+    if not ordered:
+        return None
+    return max(ordered) if step.operation == GREATEST_FLOAT else min(ordered)
 
 
 def _without_size_or_sign(*, step: Step, number: float) -> float:
@@ -171,6 +405,15 @@ def _without_size_or_sign(*, step: Step, number: float) -> float:
     return float(sign_of(number))
 
 
+def _is_identity(*, base: float, exponent: float) -> bool:
+    """Whether a rule gives the power, so no digits are worked out and none may be off."""
+    return (
+        exponent == 0
+        or abs(base) in (0, 1)
+        or not (math.isfinite(base) and math.isfinite(exponent))
+    )
+
+
 def _fails_on_zero(*, step: Step, numbers: list[float]) -> bool:
     dividend, divisor = numbers
     setting: str = step.settings[ON_ZERO]
@@ -179,8 +422,14 @@ def _fails_on_zero(*, step: Step, numbers: list[float]) -> bool:
     )
 
 
+def _is_null_past(*, step: Step, number: float) -> bool:
+    return step.settings[PAST] == NULL_OR_ZERO and math.isinf(number)
+
+
 def _fails_past(*, setting: str, number: float) -> bool:
-    return setting != INFINITY_OR_ZERO and (setting == ERROR or math.isinf(number))
+    return setting not in (INFINITY_OR_ZERO, NULL_OR_ZERO) and (
+        setting == ERROR or math.isinf(number)
+    )
 
 
 def _float_type(*, operand: Operand, requirement: Requirement) -> FloatType:

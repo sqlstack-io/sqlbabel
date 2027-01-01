@@ -38,6 +38,26 @@ pub(crate) fn without_conversions(operands: Vec<Node>, warehouse: Warehouse) -> 
     sides
 }
 
+/// `operands` of a greatest or a least without each conversion `warehouse` makes by itself. ClickHouse makes none there. Where NaN is not `usual`, the sides are written with their signs changed, and only a floating-point 0 has a sign to change. Then only a number written in the query is written shorter.
+pub(crate) fn extreme_without_conversions(
+    operands: Vec<Node>,
+    usual: bool,
+    warehouse: Warehouse,
+) -> Vec<Node> {
+    if warehouse != Warehouse::ClickHouse && usual {
+        return without_conversions(operands, warehouse);
+    }
+    with_short_numbers(operands, warehouse)
+}
+
+/// `operands` with each number written in the query written shorter, and every other conversion kept.
+pub(crate) fn with_short_numbers(operands: Vec<Node>, warehouse: Warehouse) -> Vec<Node> {
+    operands
+        .into_iter()
+        .map(|side| shorter(&side, warehouse, false).unwrap_or(side))
+        .collect()
+}
+
 /// Whether `warehouse` takes `node` to be floating point. Beside an exact number, BigQuery takes a number written in the query to be exact too, whatever its sign.
 fn is_float(node: &Node, warehouse: Warehouse) -> bool {
     match node {

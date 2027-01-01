@@ -1,0 +1,410 @@
+# What TRY, which is NULL where anything inside it fails, means on DuckDB, and the types it must be tested on. README.md describes the fields.
+# Result types are the ones the real warehouse gave its own answer. A change here needs a reviewer's approval.
+form = "NULL if anything in the expression fails"
+
+[not_covered.columns]
+"greatest or least around a calculation that can fail, inside TRY" = "TRY is NULL for all of it, and greatest and least would skip the NULL of the calculation"
+"a decimal add or subtract inside TRY with a side longer than the answer's type" = "it is NULL although the answer fits"
+"to_base inside TRY" = "it fails below zero, and that was not tested"
+"a calculation that can fail, after a TRY in the same expression" = "DuckDB misses its failure in a table of one row where the TRY is NULL, and fails in one of two rows"
+
+[[left_out]]
+claim = "greatest or least around a calculation that can fail, inside TRY"
+warehouse = "duckdb"
+refused = [
+  { sql = "TRY(greatest(a + 1, b))", a = "int64", b = "int64" },
+  { sql = "TRY(least(a // b, 5))", a = "int64", b = "int64" },
+]
+read = { sql = "TRY(greatest(a, b))", a = "int64", b = "int64" }
+
+[[left_out]]
+claim = "a decimal add or subtract inside TRY with a side longer than the answer's type"
+warehouse = "duckdb"
+refused = [
+  { sql = "TRY(a + b)", a = [38, 0], b = [5, 2] },
+  { sql = "TRY(a - b)", a = [38, 0], b = [5, 2] },
+]
+read = { sql = "TRY(a + b)", a = [38, 0], b = [38, 0] }
+
+[[left_out]]
+claim = "to_base inside TRY"
+warehouse = "duckdb"
+refused = [
+  { sql = "TRY(to_base(a, 2))", a = "int64", b = "int64" },
+]
+read = { sql = "TRY(hex(a))", a = "int64", b = "int64" }
+
+[[left_out]]
+claim = "a calculation that can fail, after a TRY in the same expression"
+warehouse = "duckdb"
+refused = [
+  { sql = "TRY(a + 1) + (a + 1)", a = "int64", b = "int64" },
+  { sql = "TRY(a + 1) + (b // (b - 7))", a = "int64", b = "int64" },
+  { sql = "TRY(a + 1) + (a // b)", a = "int64", b = "int64" },
+  { sql = "TRY(a + 1) // (a + 1)", a = "int64", b = "int64" },
+  { sql = "TRY(a % b) + (a + 1)", a = "int64", b = "int64" },
+  { sql = "-TRY(a + 1) + round(a, -1)", a = "int64", b = "int64" },
+  { sql = "(TRY(a + 1) + 1) + (a + 1)", a = "int64", b = "int64" },
+  { sql = "TRY(a + 1) + (a * b)", a = [38, 0], b = [5, 2] },
+]
+read = { sql = "(b // (b - 7)) + TRY(a + 1)", a = "int64", b = "int64" }
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "TRY(a + b)"
+operation = "add whole numbers"
+operands = ["a", "b"]
+types = [
+  { a = "int8", b = "int8", past = "NULL", result = "int8" },
+  { a = "int16", b = "int16", past = "NULL", result = "int16" },
+  { a = "int32", b = "int32", past = "NULL", result = "int32" },
+  { a = "int64", b = "int64", past = "NULL", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "TRY(a - b)"
+operation = "subtract whole numbers"
+operands = ["a", "b"]
+types = [
+  { a = "int8", b = "int8", past = "NULL", result = "int8" },
+  { a = "int16", b = "int16", past = "NULL", result = "int16" },
+  { a = "int32", b = "int32", past = "NULL", result = "int32" },
+  { a = "int64", b = "int64", past = "NULL", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "TRY(a * b)"
+operation = "multiply whole numbers"
+operands = ["a", "b"]
+types = [
+  { a = "int8", b = "int8", past = "NULL", result = "int8" },
+  { a = "int16", b = "int16", past = "NULL", result = "int16" },
+  { a = "int32", b = "int32", past = "NULL", result = "int32" },
+  { a = "int64", b = "int64", past = "NULL", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "TRY(a + 1)"
+operation = "add whole numbers"
+operands = ["a", "1"]
+constant_type = "int64"
+types = [
+  { a = "int64", past = "NULL", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "TRY(a + 5)"
+operation = "add whole numbers"
+operands = ["a", "5"]
+constant_type = "int8"
+types = [
+  { a = "int8", past = "NULL", result = "int8" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "TRY(a + 5)"
+operation = "add whole numbers"
+operands = ["a", "5"]
+constant_type = "int16"
+types = [
+  { a = "int16", past = "NULL", result = "int16" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "TRY(-a)"
+operation = "negate a whole number"
+operands = ["a"]
+types = [
+  { a = "int8", past = "NULL", result = "int8" },
+  { a = "int16", past = "NULL", result = "int16" },
+  { a = "int32", past = "NULL", result = "int32" },
+  { a = "int64", past = "NULL", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "TRY(abs(a))"
+operation = "absolute value of a whole number"
+operands = [{ operation = "negate a whole number", operands = ["a"], past = "NULL" }]
+types = [
+  { a = "int8", inner = "int8", result = "int8" },
+  { a = "int16", inner = "int16", result = "int16" },
+  { a = "int32", inner = "int32", result = "int32" },
+  { a = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "TRY(a // b)"
+operation = "whole-number divide"
+operands = ["a", "b"]
+on_zero = "NULL, also when too large"
+types = [
+  { a = "int8", b = "int8", result = "int8" },
+  { a = "int16", b = "int16", result = "int16" },
+  { a = "int32", b = "int32", result = "int32" },
+  { a = "int64", b = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "TRY(a // b) + b"
+operation = "add whole numbers"
+operands = [{ operation = "whole-number divide", operands = ["a", "b"], on_zero = "NULL, also when too large" }, "b"]
+types = [
+  { a = "int8", b = "int8", inner = "int8", result = "int8" },
+  { a = "int16", b = "int16", inner = "int16", result = "int16" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "TRY(a // -1)"
+operation = "whole-number divide"
+operands = ["a", "-1"]
+on_zero = "NULL, also when too large"
+constant_type = "int64"
+types = [
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "bit_count(TRY(a // -1))"
+operation = "count of the 1 bits"
+operands = [{ operation = "whole-number divide", operands = ["a", "-1"], on_zero = "NULL, also when too large" }]
+constant_type = "int8"
+counted = 8
+types = [
+  { a = "int8", inner = "int8", result = "int8" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "bit_count(TRY(a // -1))"
+operation = "count of the 1 bits"
+operands = [{ operation = "whole-number divide", operands = ["a", "-1"], on_zero = "NULL, also when too large" }]
+constant_type = "int16"
+counted = 16
+types = [
+  { a = "int16", inner = "int16", result = "int8" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "bit_count(TRY(a // -1))"
+operation = "count of the 1 bits"
+operands = [{ operation = "whole-number divide", operands = ["a", "-1"], on_zero = "NULL, also when too large" }]
+constant_type = "int32"
+counted = 32
+types = [
+  { a = "int32", inner = "int32", result = "int8" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "TRY(bit_count(a // -1))"
+operation = "count of the 1 bits"
+operands = [{ operation = "whole-number divide", operands = ["a", "-1"], on_zero = "NULL, also when too large" }]
+constant_type = "int8"
+counted = 8
+types = [
+  { a = "int8", inner = "int8", result = "int8" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "TRY(bit_count(a // -1))"
+operation = "count of the 1 bits"
+operands = [{ operation = "whole-number divide", operands = ["a", "-1"], on_zero = "NULL, also when too large" }]
+constant_type = "int16"
+counted = 16
+types = [
+  { a = "int16", inner = "int16", result = "int8" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "TRY(bit_count(a // -1))"
+operation = "count of the 1 bits"
+operands = [{ operation = "whole-number divide", operands = ["a", "-1"], on_zero = "NULL, also when too large" }]
+constant_type = "int32"
+counted = 32
+types = [
+  { a = "int32", inner = "int32", result = "int8" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "TRY(a % b)"
+operation = "remainder"
+operands = ["a", "b"]
+sign = "the dividend's"
+on_zero = "NULL"
+types = [
+  { a = "int64", b = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "TRY((a + 1) // b)"
+operation = "whole-number divide"
+operands = [{ operation = "add whole numbers", operands = ["a", "1"], past = "NULL" }, "b"]
+on_zero = "NULL, also when too large"
+constant_type = "int64"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "TRY((a + 1) % b)"
+operation = "remainder"
+operands = [{ operation = "add whole numbers", operands = ["a", "1"], past = "NULL" }, "b"]
+sign = "the dividend's"
+on_zero = "NULL"
+constant_type = "int64"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "TRY(a * b + a)"
+operation = "add whole numbers"
+operands = [{ operation = "multiply whole numbers", operands = ["a", "b"], past = "NULL" }, "a"]
+types = [
+  { a = "int64", b = "int64", inner = "int64", past = "NULL", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "TRY(round(a, -1))"
+operation = "round a whole number"
+operands = ["a"]
+digits = -1
+rounding = "half away from zero"
+past = "NULL"
+types = [
+  { a = "int8", result = "int8" },
+  { a = "int16", result = "int16" },
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "TRY(gcd(a, b))"
+operation = "greatest common divisor"
+operands = ["a", "b"]
+past = "NULL"
+types = [
+  { a = "int64", b = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "TRY(lcm(a, b))"
+operation = "lowest common multiple"
+operands = ["a", "b"]
+past = "NULL"
+types = [
+  { a = "int64", b = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "(a + 1) + TRY(a + 1)"
+operation = "add whole numbers"
+operands = [{ operation = "add whole numbers", operands = ["a", "1"] }, { operation = "add whole numbers", operands = ["a", "1"], past = "NULL" }]
+constant_type = "int64"
+types = [
+  { a = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "greatest(TRY(a + 1), b)"
+operation = "greatest"
+operands = [{ operation = "add whole numbers", operands = ["a", "1"], past = "NULL" }, "b"]
+nulls = "skipped"
+constant_type = "int64"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "TRY(TRY(a + 1) + b)"
+operation = "add whole numbers"
+operands = [{ operation = "add whole numbers", operands = ["a", "1"], past = "NULL" }, "b"]
+constant_type = "int64"
+types = [
+  { a = "int64", b = "int64", inner = "int64", past = "NULL", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "TRY(a * b)"
+operation = "multiply"
+operands = ["a", "b"]
+steps = "exact, NULL when too large"
+types = [
+  { a = [18, 6], b = [18, 6], result = [18, 12] },
+  { a = [38, 0], b = [5, 2], result = [38, 2] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "TRY(a + b)"
+operation = "add"
+operands = ["a", "b"]
+steps = "exact, NULL when too large"
+types = [
+  { a = [38, 0], b = [38, 0], result = [38, 0] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "TRY(decimal_division(a, b))"
+operation = "exact divide"
+operands = ["a", "b"]
+rounding = "half to even"
+on_zero = "NULL"
+types = [
+  { a = [10, 2], b = [5, 2], result = [18, 8] },
+]

@@ -312,6 +312,21 @@ types = [
 [[requirement]]
 warehouse = "bigquery"
 features = ["bq.functions.mathematical.trunc"]
+sql = "SAFE.TRUNC(a, -1)"
+operation = "round"
+operands = ["a"]
+digits = -1
+rounding = "toward zero"
+types = [
+  { a = [3, 0], result = [38, 9] },
+  { a = [10, 2], result = [38, 9] },
+  { a = [38, 0], result = [76, 38] },
+  { a = [38, 10], result = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
 sql = "TRUNC(a, 5)"
 operation = "round"
 operands = ["a"]

@@ -1,3 +1,7 @@
+use crate::operations::models::{
+    DecimalType, FloatWidth, NumberType, OnZero, Operation, Operator, PastType, RemainderSign,
+    Replaces, WholeType, WorkedOut,
+};
 use crate::tree::models::{DecimalConstant, Node, Value};
 use crate::writing::main::write_sql::write_sql;
 use crate::writing::models::Piece::{Operand, Sql};
@@ -15,6 +19,40 @@ fn given_a_divide_that_can_fail_when_the_other_side_could_hide_it_then_both_are_
         }))
     };
     let fails = || divide(column("a"), column("b"));
+    let whole = |bits: u16| WholeType { bits, signed: true };
+    let added = |result: WholeType| Node::Operation {
+        operation: Operation::WholeArithmetic {
+            operator: Operator::Add,
+            left: whole(32),
+            right: whole(32),
+            result,
+            past: PastType::Error,
+        },
+        operands: vec![column("a"), column("b")],
+    };
+    let left_over = |dividend: Node, on_zero: OnZero| Node::Operation {
+        operation: Operation::Remainder {
+            dividend: NumberType::Whole(whole(64)),
+            divisor: NumberType::Whole(whole(64)),
+            result: NumberType::Whole(whole(64)),
+            sign: RemainderSign::Dividend,
+            on_zero,
+        },
+        operands: vec![dividend, column("c")],
+    };
+    let decimal = NumberType::Decimal(DecimalType {
+        precision: 38,
+        scale: 0,
+    });
+    let decimal_divide = |dividend: Node| Node::Operation {
+        operation: Operation::WholeDivide {
+            dividend: decimal,
+            divisor: decimal,
+            result: decimal,
+            on_zero: OnZero::Null,
+        },
+        operands: vec![dividend, column("c")],
+    };
     let test_cases = [
         BothSidesTestCase {
             description: "a divide on its own",
@@ -55,6 +93,38 @@ fn given_a_divide_that_can_fail_when_the_other_side_could_hide_it_then_both_are_
             description: "a written number protects only its own step",
             node: divide(divide(number(100), fails()), column("c")),
             expected_sql: Ok(r#"both((100/("a"/"b"))/"c")"#),
+        },
+        BothSidesTestCase {
+            description: "a replacement runs only where it is needed",
+            node: Node::Operation {
+                operation: Operation::FloatReplace {
+                    width: FloatWidth::Double,
+                    replaces: Replaces::Nan,
+                    worked_out: WorkedOut::WhenNeeded,
+                },
+                operands: vec![column("c"), fails()],
+            },
+            expected_sql: Ok(r#""c"/("a"/"b")"#),
+        },
+        BothSidesTestCase {
+            description: "an add that can be too large, over a zero that becomes NULL",
+            node: left_over(added(whole(32)), OnZero::Null),
+            expected_sql: Ok(r#"both(("a"/"b")/"c")"#),
+        },
+        BothSidesTestCase {
+            description: "the same add, over a zero that fails anyway",
+            node: left_over(added(whole(32)), OnZero::Error),
+            expected_sql: Ok(r#"("a"/"b")/"c""#),
+        },
+        BothSidesTestCase {
+            description: "an add whose type holds every answer, over a zero that becomes NULL",
+            node: left_over(added(whole(64)), OnZero::Null),
+            expected_sql: Ok(r#"("a"/"b")/"c""#),
+        },
+        BothSidesTestCase {
+            description: "decimals only, over a zero that becomes NULL",
+            node: decimal_divide(decimal_divide(column("a"))),
+            expected_sql: Ok(r#"("a"/"c")/"c""#),
         },
     ];
     let recipes = Recipes {

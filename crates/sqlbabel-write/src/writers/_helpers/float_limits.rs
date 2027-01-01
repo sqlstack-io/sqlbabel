@@ -3,15 +3,17 @@
 use std::num::FpCategory;
 
 use sqlbabel_tree::operations::models::{
-    FloatOnZero, FloatSource, FloatWidth, NumberType, Operation, PastFloat, PastType, ToFloatRule,
+    BucketNan, BucketOf, FloatOnZero, FloatSource, FloatWidth, LengthOf, MathsFunction, MathsRules,
+    NumberType, Operation, PastFloat, PastType, PowerRules, ToFloatRule,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
 use sqlbabel_tree::writing::models::Piece;
 
+use crate::writers::_helpers::power::equal_powers;
 use crate::writers::constants::{FLOAT_LIMITS, LONG_DIGITS};
 use crate::writers::models::KnownDifference;
 
-/// Every way to say `operation` that gives the same answer on these operands. Limits do not matter to operands far inside them, nor to the sign of a column or a number. A written divisor that is not zero never meets the zero rule, and an exact dividend is never NaN.
+/// Every way to say `operation` that gives the same answer on these operands. Limits do not matter to operands far inside them, nor to the sign of a column or a number. A written divisor that is not zero never meets the zero rule, and an exact dividend is never NaN, nor is an exact number beside bounds.
 pub(crate) fn equal_operations(operation: Operation, operands: &[Node]) -> Vec<Operation> {
     if let [Node::Column(_) | Node::Value(_)] = operands {
         let pasts = [PastType::Wraps, PastType::Error];
@@ -31,7 +33,26 @@ pub(crate) fn equal_operations(operation: Operation, operands: &[Node]) -> Vec<O
             _ => {}
         }
     }
-    let limits = if operands.iter().all(is_far_inside) {
+    if let Operation::Bucket {
+        of: BucketOf::Double(_),
+        bounds,
+        result,
+    } = operation
+        && operands.first().is_some_and(is_never_nan)
+    {
+        return [BucketNan::Null, BucketNan::Last]
+            .map(|nan| Operation::Bucket {
+                of: BucketOf::Double(nan),
+                bounds,
+                result,
+            })
+            .to_vec();
+    }
+    if let (Operation::Power(rules), [base, exponent]) = (operation, operands) {
+        return equal_powers(rules, base, exponent);
+    }
+    let stays_inside = operands.iter().all(is_far_inside) && !is_gamma(operation);
+    let limits = if stays_inside || never_past(operation) {
         with_all_limits(operation)
     } else {
         vec![operation]
@@ -120,6 +141,52 @@ pub(crate) fn rounded_once(
     recipe(other).map(|_| (other, LONG_DIGITS))
 }
 
+/// Whether every answer of `operation` that is not infinite or NaN is one that floating point holds.
+fn never_past(operation: Operation) -> bool {
+    matches!(
+        operation,
+        Operation::Maths(MathsRules {
+            function: MathsFunction::LogOfOnePlus(_) | MathsFunction::Secant,
+            ..
+        }) | Operation::ListLength {
+            of: LengthOf::Largest,
+            ..
+        }
+    )
+}
+
+/// Whether `operation` is gamma, which is too large for floating point from about 172 on.
+fn is_gamma(operation: Operation) -> bool {
+    matches!(
+        operation,
+        Operation::Maths(MathsRules {
+            function: MathsFunction::Gamma(_),
+            ..
+        })
+    )
+}
+
+/// Whether `operation` can give the largest number where the exact answer, just past it, is infinity. A long side does so only when both others are larger than any exact or 32-bit number.
+pub(crate) fn can_stop_at_largest(operation: Operation, operands: &[Node]) -> bool {
+    let is_long_side = matches!(
+        operation,
+        Operation::Maths(MathsRules {
+            function: MathsFunction::LongSide,
+            ..
+        })
+    );
+    let is_converted = |node: &Node| {
+        matches!(
+            node,
+            Node::Operation {
+                operation: Operation::ToFloat { .. },
+                ..
+            }
+        )
+    };
+    is_long_side && !operands.iter().any(is_converted)
+}
+
 /// `operation` with each of the limits, or on its own when it has none.
 fn with_all_limits(operation: Operation) -> Vec<Operation> {
     [
@@ -141,13 +208,19 @@ fn with_all_limits(operation: Operation) -> Vec<Operation> {
             on_zero,
             past,
         }),
+        Operation::Power(rules) => Some(Operation::Power(PowerRules { past, ..rules })),
+        Operation::Maths(rules) => Some(Operation::Maths(MathsRules { past, ..rules })),
+        Operation::ListLength { of, nulls, .. } => Some(Operation::ListLength { of, past, nulls }),
+        Operation::ListProduct { empty, nulls, .. } => {
+            Some(Operation::ListProduct { empty, past, nulls })
+        }
         _ => None,
     })
     .collect()
 }
 
 /// Whether `node` is a 64-bit number made from an exact one. Those are zero or between 1e-76 and 1e77, so one operation on two of them stays inside the limits.
-fn is_far_inside(node: &Node) -> bool {
+pub(crate) fn is_far_inside(node: &Node) -> bool {
     matches!(
         node,
         Node::Operation {

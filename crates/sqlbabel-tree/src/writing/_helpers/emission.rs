@@ -1,15 +1,17 @@
 //! Joining recipes and operands into SQL, and measuring what each operation adds.
 
-use crate::operations::main::operand_count::operand_count;
-use crate::operations::main::operation_name::operation_name;
-use crate::operations::models::Operation;
-use crate::tree::main::can_divide_by_zero::can_divide_by_zero;
+use crate::operations::models::{Operation, Steps};
+use crate::tree::main::can_fail_unnoticed::can_fail_unnoticed;
+use crate::tree::main::can_overflow::can_overflow;
 use crate::tree::main::is_nonzero_number::is_nonzero_number;
 use crate::tree::main::needs_parentheses::needs_parentheses;
+use crate::tree::main::nulls_divisor::nulls_divisor;
 use crate::tree::models::Node;
+use crate::writing::_helpers::operand_count::operand_count;
 use crate::writing::_helpers::spelling::{column, value};
 use crate::writing::constants::MAX_ADDED_CHARACTERS;
 use crate::writing::errors::Refusal;
+use crate::writing::main::operation_name::operation_name;
 use crate::writing::models::{Piece, Recipes, Warehouse};
 
 /// The SQL for `node`.
@@ -39,10 +41,14 @@ fn operation_sql(
     }
     let recipe = (recipes.operation)(operation);
     let pieces = match recipes.both_sides {
-        Some(both_sides) if can_hide_an_error(operands) => {
-            recipe.and_then(|pieces| both_sides(operation, pieces))
-        }
-        _ => recipe,
+        Some(both_sides) => recipe.and_then(|pieces| {
+            if needs_both(operation, operands, &pieces, warehouse) {
+                both_sides(operation, pieces)
+            } else {
+                Some(pieces)
+            }
+        }),
+        None => recipe,
     }
     .ok_or(Refusal::NoRecipe { operation: name })?;
     let written = operands
@@ -61,13 +67,65 @@ fn operation_sql(
     Ok(sql)
 }
 
-/// Whether an operand can divide by zero while the other one could be zero or NULL. Some warehouses then answer without working the divide out. A written number other than zero hides nothing.
+/// Whether both sides have to be worked out before either is used. Not for Snowflake's own sums on Snowflake, which answer there as they did. Never for a replacement, whose failure counts only where it is needed, nor beside bounds, which cannot fail.
+fn needs_both(
+    operation: Operation,
+    operands: &[Node],
+    pieces: &[Piece],
+    warehouse: Warehouse,
+) -> bool {
+    !matches!(
+        operation,
+        Operation::FloatReplace { .. } | Operation::Bucket { .. }
+    ) && (can_hide_an_error(operands)
+        || (nulls_divisor(operation)
+            && operands.iter().any(can_overflow)
+            && !(warehouse == Warehouse::Snowflake && operands.iter().any(holds_128)))
+        || repeats(pieces, operands))
+}
+
+/// Whether a step in `node` comes from Snowflake and holds what fits 128 bits.
+fn holds_128(node: &Node) -> bool {
+    let Node::Operation {
+        operation,
+        operands,
+    } = node
+    else {
+        return false;
+    };
+    matches!(
+        operation,
+        Operation::Arithmetic {
+            steps: Steps::HeldIn128,
+            ..
+        }
+    ) || operands.iter().any(holds_128)
+}
+
+/// Whether `pieces` use a side that is a greatest or a least more than once. Each level of a long list would then double the SQL. Both sides are worked out once instead.
+fn repeats(pieces: &[Piece], operands: &[Node]) -> bool {
+    let has_two_sides = operands.len() > 1;
+    has_two_sides
+        && operands.iter().enumerate().any(|(position, node)| {
+            let is_extreme = matches!(
+                node,
+                Node::Operation {
+                    operation: Operation::Extreme { .. },
+                    ..
+                }
+            );
+            let is_side = |piece: &&Piece| matches!(piece, Piece::Operand(at) if *at == position);
+            is_extreme && pieces.iter().filter(is_side).count() > 1
+        })
+}
+
+/// Whether an operand can fail while the other one could be zero or NULL. Some warehouses then answer without working it out. A written number other than zero hides nothing.
 fn can_hide_an_error(operands: &[Node]) -> bool {
     let [left, right] = operands else {
         return false;
     };
-    (can_divide_by_zero(left) && !is_nonzero_number(right))
-        || (can_divide_by_zero(right) && !is_nonzero_number(left))
+    (can_fail_unnoticed(left) && !is_nonzero_number(right))
+        || (can_fail_unnoticed(right) && !is_nonzero_number(left))
 }
 
 /// Refuses a recipe that adds too much, before its SQL is built. Each operand's own text is taken off once; every further use, and any parentheses put around it, counts.

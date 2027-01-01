@@ -1,47 +1,56 @@
 //! `recipe`: Databricks's SQL for each operation.
 
-use sqlbabel_tree::operations::main::filled::filled;
-use sqlbabel_tree::operations::main::safe_divide::safe_divide;
+use sqlbabel_tree::operations::main::sql::filled::filled;
+use sqlbabel_tree::operations::main::sql::safe_divide::safe_divide;
 use sqlbabel_tree::operations::models::{
-    DivideResult, OnZero, Operation, PastRounding, PastType, Steps,
+    OnZero, Operation, PastRounding, PastType, SeededFunction, Steps,
 };
 use sqlbabel_tree::writing::models::Piece;
 
-use crate::recipes::_helpers::arithmetic::arithmetic;
-use crate::recipes::_helpers::exact_divide::{exact_divide, zero};
-use crate::recipes::_helpers::float::{float_arithmetic, float_divide, to_float};
-use crate::recipes::_helpers::float_round::float_round;
-use crate::recipes::_helpers::long_divide::long_divide;
-use crate::recipes::_helpers::round::round;
-use crate::recipes::_helpers::sign::{float_sign, sign};
-use crate::recipes::_helpers::whole::{
-    whole_absolute, whole_arithmetic, whole_negate, whole_round, whole_to_decimal,
+use crate::recipes::_helpers::functions::extreme::extreme;
+use crate::recipes::_helpers::functions::float_function::float_function;
+use crate::recipes::_helpers::functions::round::round;
+use crate::recipes::_helpers::functions::sign::sign;
+use crate::recipes::_helpers::functions::whole_function::whole_function;
+use crate::recipes::_helpers::numbers::float::{float_arithmetic, float_divide, to_float};
+use crate::recipes::_helpers::numbers::safe::safe_decimals;
+use crate::recipes::_helpers::numbers::whole::{
+    whole_arithmetic, whole_negate, whole_round, whole_to_decimal,
 };
-use crate::recipes::_helpers::whole_divide::{remainder, whole_divide};
+use crate::recipes::_helpers::operators::arithmetic::arithmetic;
+use crate::recipes::_helpers::operators::exact_divide::{divide, zero};
+use crate::recipes::_helpers::operators::whole_divide::{remainder, whole_divide};
 
 /// Databricks's SQL for `operation`, or `None` when it is not written yet.
 pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
     match operation {
+        Operation::SeededRandom(SeededFunction::DatabricksRand) => Some(filled("rand(#)")),
+        Operation::SeededRandom(SeededFunction::DatabricksRandom) => Some(filled("random(#)")),
+        Operation::SeededRandom(SeededFunction::DatabricksRandn) => Some(filled("randn(#)")),
         Operation::ExactDivide {
-            dividend,
-            divisor,
-            result: DivideResult::Fixed(result),
-            rounding,
-            on_zero: OnZero::Error,
-        } => exact_divide(dividend, divisor, result, rounding)
-            .or_else(|| long_divide(dividend, divisor, result, rounding)),
+            on_zero: OnZero::Error | OnZero::NullOrTooLarge,
+            ..
+        } => divide(operation),
         Operation::Arithmetic {
             operator,
             left,
             right,
             result,
-            steps: Steps::Exact,
+            steps: Steps::Exact | Steps::HeldIn128,
         } => arithmetic(operator, left, right, result),
+        Operation::Arithmetic {
+            operator,
+            left,
+            right,
+            result,
+            steps: Steps::ExactOrNull,
+        } => safe_decimals(operator, left, right, result),
         Operation::Round {
             value,
             digits,
             rounding,
             result,
+            past: PastRounding::Error,
         } => round(value, digits, rounding, result),
         Operation::Negate {
             past: PastType::Error,
@@ -53,20 +62,40 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             ..
         }
         | Operation::FloatAbsolute(_) => Some(filled("ABS(#)")),
-        Operation::WholeAbsolute { value, result } => whole_absolute(value, result),
-        Operation::Sign { value, result } => sign(value, result),
-        Operation::FloatSign { width, zero } => Some(float_sign(width, zero)),
+        Operation::WholeAbsolute { .. }
+        | Operation::Bucket { .. }
+        | Operation::CountBits { .. }
+        | Operation::WholeDigits { .. }
+        | Operation::WholeReplace { .. }
+        | Operation::ToWhole { .. }
+        | Operation::ToDecimal { .. }
+        | Operation::WholeWithin(_)
+        | Operation::Common { .. }
+        | Operation::WholeArithmetic {
+            past: PastType::Null,
+            ..
+        }
+        | Operation::WholeNegate {
+            past: PastType::Null,
+            ..
+        } => whole_function(operation),
+        Operation::Sign { .. } | Operation::FloatSign { .. } => sign(operation),
         Operation::FloatArithmetic { operator, past, .. } => float_arithmetic(operator, past),
         Operation::FloatDivide {
             width,
             on_zero,
             past,
         } => float_divide(width, on_zero, past),
-        Operation::FloatRound {
-            width,
-            rounding,
-            zero,
-        } => float_round(width, rounding, zero),
+        Operation::FloatCheck { .. }
+        | Operation::TruthAsNumber(_)
+        | Operation::FloatReplace { .. }
+        | Operation::FloatRound { .. }
+        | Operation::Power(_)
+        | Operation::Maths(_)
+        | Operation::ListLength { .. }
+        | Operation::ListProduct { .. }
+        | Operation::SquareRoot(_) => float_function(operation),
+        Operation::Extreme { .. } => extreme(operation),
         Operation::ToFloat { value, width, rule } => to_float(value, width, rule),
         Operation::WholeArithmetic {
             operator,
@@ -122,6 +151,9 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::Absolute { .. }
         | Operation::WholeNegate { .. }
         | Operation::WholeRound { .. }
-        | Operation::MayHideDivideByZero(_) => None,
+        | Operation::Round { .. }
+        | Operation::SeededRandom(_)
+        | Operation::MayHideFailure(_)
+        | Operation::DecimalWithin { .. } => None,
     }
 }

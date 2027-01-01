@@ -1,0 +1,138 @@
+# What this means on each warehouse, and the types it must be tested on. README.md describes the fields. Result types
+# are the ones the real warehouse gave its own answer. A change here needs a reviewer's approval.
+#
+# To BigQuery it is refused, with known differences allowed too. It has no SQL that goes through a list in order, and
+# EXP(SUM(LN(x))) gives 23.999999999999994 for 2, 3 and 4. DuckDB to ClickHouse is refused too. ClickHouse has no list
+# type that can be NULL or hold one.
+form = "Multiply all values of a column or array"
+
+[not_covered.features]
+"dd.functions.aggregates.product" = "the rows of a column have no order, and another order rounds to another answer"
+
+[not_covered.columns]
+"a list of 32-bit numbers" = "how each warehouse rounds between two of them was not measured"
+
+[[left_out]]
+claim = "a list of 32-bit numbers"
+warehouse = "duckdb"
+refused = [
+  { sql = "list_product(a)", a = "float32 list" },
+]
+read = { sql = "list_product(a)", a = "float64 list" }
+
+[[left_out]]
+claim = "a list of 32-bit numbers"
+warehouse = "clickhouse"
+refused = [
+  { sql = "arrayProduct(a)", a = "float32 list" },
+]
+read = { sql = "arrayProduct(a)", a = "float64 list" }
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.list.list-product"]
+sql = "list_product(a)"
+operation = "product of a list in order"
+operands = ["a"]
+empty = "NULL"
+past = "infinity or zero"
+list_nulls = "possible"
+types = [
+  { a = "float64 list", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.list.list-product"]
+sql = "TRY(list_product(a))"
+operation = "product of a list in order"
+operands = ["a"]
+empty = "NULL"
+past = "infinity or zero"
+list_nulls = "possible"
+types = [
+  { a = "float64 list", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.list.list-product"]
+sql = "-list_product(a)"
+operation = "negate a floating-point number"
+operands = [{ operation = "product of a list in order", operands = ["a"], empty = "NULL", past = "infinity or zero", list_nulls = "possible" }]
+types = [
+  { a = "float64 list", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.list.list-product"]
+sql = "list_product(a) * 2"
+operation = "multiply floating-point numbers"
+operands = [{ operation = "product of a list in order", operands = ["a"], empty = "NULL", past = "infinity or zero", list_nulls = "possible" }, "2"]
+past = "infinity or zero"
+constant_type = "int32"
+types = [
+  { a = "float64 list", inner = "float64", as_float = { "2" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.list.list-product"]
+sql = "1 / list_product(a)"
+operation = "divide floating-point numbers"
+operands = ["1", { operation = "product of a list in order", operands = ["a"], empty = "NULL", past = "infinity or zero", list_nulls = "possible" }]
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+constant_type = "int32"
+types = [
+  { a = "float64 list", inner = "float64", as_float = { "1" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.array.arrayproduct"]
+sql = "arrayProduct(a)"
+operation = "product of a list in order"
+operands = ["a"]
+empty = "0"
+past = "infinity or zero"
+list_nulls = "never"
+types = [
+  { a = "float64 list", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.array.arrayproduct"]
+sql = "-arrayProduct(a)"
+operation = "negate a floating-point number"
+operands = [{ operation = "product of a list in order", operands = ["a"], empty = "0", past = "infinity or zero", list_nulls = "never" }]
+types = [
+  { a = "float64 list", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.array.arrayproduct"]
+sql = "arrayProduct(a) * 2"
+operation = "multiply floating-point numbers"
+operands = [{ operation = "product of a list in order", operands = ["a"], empty = "0", past = "infinity or zero", list_nulls = "never" }, "2"]
+past = "infinity or zero"
+constant_type = "uint8"
+types = [
+  { a = "float64 list", inner = "float64", as_float = { "2" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.array.arrayproduct"]
+sql = "1 / arrayProduct(a)"
+operation = "divide floating-point numbers"
+operands = ["1", { operation = "product of a list in order", operands = ["a"], empty = "0", past = "infinity or zero", list_nulls = "never" }]
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+constant_type = "uint8"
+types = [
+  { a = "float64 list", inner = "float64", as_float = { "1" = "nearest" }, result = "float64" },
+]

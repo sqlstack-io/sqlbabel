@@ -1,0 +1,909 @@
+# What the least of several numbers, leaving out each NULL, means on each warehouse, and the types it must be tested on. README.md describes the fields. Result types are the
+# ones the real warehouse gave its own answer; PostgreSQL has none for numeric, so its hold every side. A change here needs a reviewer's approval.
+form = "Least, skipping NULLs"
+
+[not_covered.features]
+"bq.functions.mathematical.least" = "takes a sub-select over an array, which comes with their own forms"
+"ch.functions.arithmetic.min2" = "gives NULL if either is NULL, so it belongs to the other form"
+"ch.functions.conditional.clamp" = "what it does with a NULL limit was not measured"
+"dd.functions.date.least" = "of dates; comes with their own forms"
+"dd.functions.text.least" = "of text; comes with their own forms"
+"dd.functions.timestamp.least" = "of timestamps; comes with their own forms"
+"dd.functions.timestamptz.least" = "of timestamps; comes with their own forms"
+
+[not_covered.columns]
+"a 32-bit floating-point answer" = "DuckDB does not always keep the first of 0 and -0; the others follow with it"
+"decimals that need more than 38 digits together" = "Databricks and DuckDB round them without an error"
+"a DuckDB uint128 column beside a signed one" = "DuckDB gives the answer a type that cannot hold it"
+
+[[left_out]]
+claim = "bq.functions.mathematical.least"
+warehouse = "bigquery"
+refused = [
+  { sql = "(SELECT MIN(v) FROM UNNEST([a, b]) v)", a = [10, 2], b = [10, 2] },
+]
+read = { sql = "LEAST(a, b)", a = [10, 2], b = [10, 2] }
+
+[[left_out]]
+claim = "ch.functions.arithmetic.min2"
+warehouse = "clickhouse"
+refused = [
+  { sql = "min2(a, b)", a = "int32", b = "int32" },
+]
+read = { sql = "least(a, b)", a = "int32", b = "int32" }
+
+[[left_out]]
+claim = "ch.functions.conditional.clamp"
+warehouse = "clickhouse"
+refused = [
+  { sql = "clamp(a, b, 10)", a = "int32", b = "int32" },
+]
+read = { sql = "least(a, b)", a = "int32", b = "int32" }
+
+[[left_out]]
+claim = "a 32-bit floating-point answer"
+warehouse = "databricks"
+refused = [
+  { sql = "least(a, b)", a = "float32", b = "float32" },
+]
+read = { sql = "least(a, b)", a = "float32", b = "float64" }
+
+[[left_out]]
+claim = "a 32-bit floating-point answer"
+warehouse = "postgres"
+refused = [
+  { sql = "least(a, b)", a = "float32", b = "float32" },
+]
+read = { sql = "least(a, b)", a = "float32", b = "float64" }
+
+[[left_out]]
+claim = "a 32-bit floating-point answer"
+warehouse = "clickhouse"
+refused = [
+  { sql = "least(a, b)", a = "float32", b = "float32" },
+]
+read = { sql = "least(a, b)", a = "float32", b = "float64" }
+
+[[left_out]]
+claim = "a 32-bit floating-point answer"
+warehouse = "duckdb"
+refused = [
+  { sql = "least(a, b)", a = "float32", b = "float32" },
+]
+read = { sql = "least(a, b)", a = "float32", b = "float64" }
+
+[[left_out]]
+claim = "decimals that need more than 38 digits together"
+warehouse = "databricks"
+refused = [
+  { sql = "least(a, b)", a = [38, 0], b = [38, 10] },
+  { sql = "least(a, b)", a = [38, 37], b = [10, 2] },
+]
+read = { sql = "least(a, b)", a = [38, 10], b = [10, 2] }
+
+[[left_out]]
+claim = "decimals that need more than 38 digits together"
+warehouse = "duckdb"
+refused = [
+  { sql = "least(a, b)", a = [38, 0], b = [38, 10] },
+  { sql = "least(a, b)", a = [38, 37], b = [10, 2] },
+]
+read = { sql = "least(a, b)", a = [38, 10], b = [10, 2] }
+
+[[left_out]]
+claim = "a DuckDB uint128 column beside a signed one"
+warehouse = "duckdb"
+refused = [
+  { sql = "least(a, b)", a = "uint128", b = "int8" },
+  { sql = "least(a, b)", a = "uint128", b = "int128" },
+  { sql = "least(a, b, 1.5)", a = "int128", b = "uint128" },
+  { sql = "least(a, b, 1.5)", a = "int8", b = "uint128" },
+]
+read = { sql = "least(a, b)", a = "uint128", b = "uint8" }
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.least-ignore-nulls"]
+sql = "LEAST_IGNORE_NULLS(a, b)"
+operation = "least"
+operands = ["a", "b"]
+nulls = "skipped"
+types = [
+  { a = [1, 0], b = [1, 0], result = [1, 0] },
+  { a = [1, 0], b = [10, 2], result = [10, 2] },
+  { a = [10, 2], b = [10, 2], result = [10, 2] },
+  { a = [10, 2], b = [18, 6], result = [18, 6] },
+  { a = [18, 6], b = [10, 2], result = [18, 6] },
+  { a = [38, 0], b = [38, 0], result = [38, 0] },
+  { a = [38, 10], b = [38, 10], result = [38, 10] },
+  { a = [38, 37], b = [38, 37], result = [38, 37] },
+  { a = [10, 2], b = [38, 10], result = [38, 10] },
+  { a = [38, 0], b = [10, 2], result = [38, 2] },
+  { a = [38, 0], b = [38, 10], result = [38, 10] },
+  { a = [38, 37], b = [10, 2], result = [38, 37] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.least-ignore-nulls"]
+sql = "LEAST_IGNORE_NULLS(a, b)"
+operation = "least floating-point number"
+operands = ["a", "b"]
+nulls = "skipped"
+nan = "skipped"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+  { a = "float64", b = [10, 2], as_float = { b = "nearest" }, result = "float64" },
+  { a = [38, 10], b = "float64", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.least-ignore-nulls"]
+sql = "LEAST_IGNORE_NULLS(a, 0)"
+operation = "least"
+operands = ["a", "0"]
+nulls = "skipped"
+constant_type = [1, 0]
+types = [
+  { a = [1, 0], result = [1, 0] },
+  { a = [10, 2], result = [10, 2] },
+  { a = [38, 0], result = [38, 0] },
+  { a = [38, 10], result = [38, 10] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.least-ignore-nulls"]
+sql = "LEAST_IGNORE_NULLS(1.5, a)"
+operation = "least"
+operands = ["1.5", "a"]
+nulls = "skipped"
+constant_type = [2, 1]
+types = [
+  { a = [1, 0], result = [2, 1] },
+  { a = [10, 2], result = [10, 2] },
+  { a = [38, 0], result = [38, 1] },
+  { a = [38, 10], result = [38, 10] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.least-ignore-nulls"]
+sql = "LEAST_IGNORE_NULLS(a, 0)"
+operation = "least floating-point number"
+operands = ["a", "0"]
+nulls = "skipped"
+nan = "skipped"
+constant_type = [1, 0]
+types = [
+  { a = "float64", as_float = { "0" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.least-ignore-nulls"]
+sql = "LEAST_IGNORE_NULLS(a, b, 0)"
+operation = "least"
+operands = [["a", "b"], "0"]
+nulls = "skipped"
+constant_type = [1, 0]
+types = [
+  { a = [10, 2], b = [18, 6], inner = [18, 6], result = [18, 6] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.least-ignore-nulls"]
+sql = "LEAST_IGNORE_NULLS(a, b, a)"
+operation = "least floating-point number"
+operands = [["a", "b"], "a"]
+nulls = "skipped"
+nan = "skipped"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.least-ignore-nulls"]
+sql = "LEAST_IGNORE_NULLS(a, b / a)"
+operation = "least"
+operands = ["a", { operation = "exact divide", operands = ["b", "a"], rounding = "half away from zero", on_zero = "error" }]
+nulls = "skipped"
+types = [
+  { a = [5, 2], b = [10, 2], inner = [18, 8], result = [18, 8] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.least-ignore-nulls"]
+sql = "LEAST_IGNORE_NULLS(b / a, a)"
+operation = "least"
+operands = [{ operation = "exact divide", operands = ["b", "a"], rounding = "half away from zero", on_zero = "error" }, "a"]
+nulls = "skipped"
+types = [
+  { a = [5, 2], b = [10, 2], inner = [18, 8], result = [18, 8] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.least"]
+sql = "least(a, b)"
+operation = "least"
+operands = ["a", "b"]
+nulls = "skipped"
+types = [
+  { a = [1, 0], b = [1, 0], result = [1, 0] },
+  { a = [1, 0], b = [10, 2], result = [10, 2] },
+  { a = [10, 2], b = [10, 2], result = [10, 2] },
+  { a = [10, 2], b = [18, 6], result = [18, 6] },
+  { a = [18, 6], b = [10, 2], result = [18, 6] },
+  { a = [38, 0], b = [38, 0], result = [38, 0] },
+  { a = [38, 10], b = [38, 10], result = [38, 10] },
+  { a = [38, 37], b = [38, 37], result = [38, 37] },
+  { a = [10, 2], b = [38, 10], result = [38, 10] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.least"]
+sql = "least(a, b)"
+operation = "least"
+operands = ["a", "b"]
+nulls = "skipped"
+types = [
+  { a = "int8", b = "int8", result = "int8" },
+  { a = "int8", b = "int32", result = "int32" },
+  { a = "int64", b = "int16", result = "int64" },
+  { a = "int32", b = "int32", result = "int32" },
+  { a = "int64", b = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.least"]
+sql = "least(a, b)"
+operation = "least"
+operands = ["a", "b"]
+nulls = "skipped"
+types = [
+  { a = "int8", b = [1, 0], result = [3, 0] },
+  { a = "int32", b = [10, 2], result = [12, 2] },
+  { a = [10, 2], b = "int64", result = [22, 2] },
+  { a = "int64", b = [18, 6], result = [26, 6] },
+  { a = [38, 0], b = "int64", result = [38, 0] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.least"]
+sql = "least(a, b)"
+operation = "least floating-point number"
+operands = ["a", "b"]
+nulls = "skipped"
+nan = "skipped"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+  { a = "float32", b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float64", b = [10, 2], as_float = { b = "nearest" }, result = "float64" },
+  { a = [38, 10], b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int64", b = "float64", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.least"]
+sql = "least(a, 0)"
+operation = "least"
+operands = ["a", "0"]
+nulls = "skipped"
+constant_type = [1, 0]
+types = [
+  { a = [1, 0], result = [10, 0] },
+  { a = [10, 2], result = [12, 2] },
+  { a = [38, 0], result = [38, 0] },
+  { a = [38, 10], result = [38, 10] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.least"]
+sql = "least(1.5, a)"
+operation = "least"
+operands = ["1.5", "a"]
+nulls = "skipped"
+constant_type = [2, 1]
+types = [
+  { a = [1, 0], result = [2, 1] },
+  { a = [10, 2], result = [10, 2] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.least"]
+sql = "least(a, 0)"
+operation = "least"
+operands = ["a", "0"]
+nulls = "skipped"
+constant_type = "int32"
+types = [
+  { a = "int8", result = "int32" },
+  { a = "int32", result = "int32" },
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.least"]
+sql = "least(a, 0)"
+operation = "least floating-point number"
+operands = ["a", "0"]
+nulls = "skipped"
+nan = "skipped"
+constant_type = "int32"
+types = [
+  { a = "float64", as_float = { "0" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.least"]
+sql = "least(a, b, 0)"
+operation = "least"
+operands = [["a", "b"], "0"]
+nulls = "skipped"
+constant_type = [1, 0]
+types = [
+  { a = [10, 2], b = [18, 6], inner = [18, 6], result = [18, 6] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.least"]
+sql = "least(a, b, a)"
+operation = "least floating-point number"
+operands = [["a", "b"], "a"]
+nulls = "skipped"
+nan = "skipped"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.least"]
+sql = "least(a, b / a)"
+operation = "least"
+operands = ["a", { operation = "exact divide", operands = ["b", "a"], rounding = "half away from zero", on_zero = "error" }]
+nulls = "skipped"
+types = [
+  { a = [5, 2], b = [10, 2], inner = [18, 8], result = [18, 8] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.least"]
+sql = "least(b / a, a)"
+operation = "least"
+operands = [{ operation = "exact divide", operands = ["b", "a"], rounding = "half away from zero", on_zero = "error" }, "a"]
+nulls = "skipped"
+types = [
+  { a = [5, 2], b = [10, 2], inner = [18, 8], result = [18, 8] },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.conditional.least"]
+sql = "least(a, b)"
+operation = "least"
+operands = ["a", "b"]
+nulls = "skipped"
+types = [
+  { a = [1, 0], b = [1, 0], result = [1, 0], answer_type = "by value" },
+  { a = [1, 0], b = [10, 2], result = [10, 2], answer_type = "by value" },
+  { a = [10, 2], b = [10, 2], result = [10, 2], answer_type = "by value" },
+  { a = [10, 2], b = [18, 6], result = [18, 6], answer_type = "by value" },
+  { a = [18, 6], b = [10, 2], result = [18, 6], answer_type = "by value" },
+  { a = [38, 0], b = [38, 0], result = [38, 0], answer_type = "by value" },
+  { a = [38, 10], b = [38, 10], result = [38, 10], answer_type = "by value" },
+  { a = [38, 37], b = [38, 37], result = [38, 37], answer_type = "by value" },
+  { a = [10, 2], b = [38, 10], result = [38, 10], answer_type = "by value" },
+  { a = [38, 0], b = [10, 2], result = [40, 2], answer_type = "by value" },
+  { a = [38, 0], b = [38, 10], result = [48, 10], answer_type = "by value" },
+  { a = [38, 37], b = [10, 2], result = [45, 37], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.conditional.least"]
+sql = "least(a, b)"
+operation = "least"
+operands = ["a", "b"]
+nulls = "skipped"
+types = [
+  { a = "int16", b = "int16", result = "int16" },
+  { a = "int16", b = "int64", result = "int64" },
+  { a = "int32", b = "int32", result = "int32" },
+  { a = "int64", b = "int32", result = "int64" },
+  { a = "int64", b = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.conditional.least"]
+sql = "least(a, b)"
+operation = "least"
+operands = ["a", "b"]
+nulls = "skipped"
+types = [
+  { a = "int32", b = [10, 2], result = [12, 2], answer_type = "by value" },
+  { a = [10, 2], b = "int64", result = [21, 2], answer_type = "by value" },
+  { a = "int64", b = [38, 10], result = [38, 10], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.conditional.least"]
+sql = "least(a, b)"
+operation = "least floating-point number"
+operands = ["a", "b"]
+nulls = "skipped"
+nan = "skipped"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+  { a = "float32", b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float64", b = [10, 2], as_float = { b = "nearest" }, result = "float64" },
+  { a = [38, 10], b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int64", b = "float64", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.conditional.least"]
+sql = "least(a, 0)"
+operation = "least"
+operands = ["a", "0"]
+nulls = "skipped"
+constant_type = [1, 0]
+types = [
+  { a = [1, 0], result = [1, 0], answer_type = "by value" },
+  { a = [10, 2], result = [10, 2], answer_type = "by value" },
+  { a = [38, 0], result = [38, 0], answer_type = "by value" },
+  { a = [38, 10], result = [38, 10], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.conditional.least"]
+sql = "least(1.5, a)"
+operation = "least"
+operands = ["1.5", "a"]
+nulls = "skipped"
+constant_type = [2, 1]
+types = [
+  { a = [1, 0], result = [2, 1], answer_type = "by value" },
+  { a = [10, 2], result = [10, 2], answer_type = "by value" },
+  { a = [38, 0], result = [39, 1], answer_type = "by value" },
+  { a = [38, 10], result = [38, 10], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.conditional.least"]
+sql = "least(a, 0)"
+operation = "least"
+operands = ["a", "0"]
+nulls = "skipped"
+constant_type = "int32"
+types = [
+  { a = "int16", result = "int32" },
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.conditional.least"]
+sql = "least(a, 0)"
+operation = "least floating-point number"
+operands = ["a", "0"]
+nulls = "skipped"
+nan = "skipped"
+constant_type = "int32"
+types = [
+  { a = "float64", as_float = { "0" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.conditional.least"]
+sql = "least(a, b, 0)"
+operation = "least"
+operands = [["a", "b"], "0"]
+nulls = "skipped"
+constant_type = [1, 0]
+types = [
+  { a = [10, 2], b = [18, 6], inner = [18, 6], result = [18, 6], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.conditional.least"]
+sql = "least(a, b, a)"
+operation = "least floating-point number"
+operands = [["a", "b"], "a"]
+nulls = "skipped"
+nan = "skipped"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.conditional.least"]
+sql = "least(a, b)"
+operation = "least"
+operands = ["a", "b"]
+nulls = "skipped"
+types = [
+  { a = [1, 0], b = [1, 0], result = [1, 0] },
+  { a = [1, 0], b = [10, 2], result = [18, 2] },
+  { a = [10, 2], b = [10, 2], result = [10, 2] },
+  { a = [10, 2], b = [18, 6], result = [18, 6] },
+  { a = [18, 6], b = [10, 2], result = [18, 6] },
+  { a = [38, 0], b = [38, 0], result = [38, 0] },
+  { a = [38, 10], b = [38, 10], result = [38, 10] },
+  { a = [38, 37], b = [38, 37], result = [38, 37] },
+  { a = [10, 2], b = [38, 10], result = [38, 10] },
+  { a = [38, 0], b = [10, 2], result = [38, 2] },
+  { a = [38, 0], b = [38, 10], result = [38, 10] },
+  { a = [38, 37], b = [10, 2], result = [38, 37] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.conditional.least"]
+sql = "least(a, b)"
+operation = "least"
+operands = ["a", "b"]
+nulls = "skipped"
+types = [
+  { a = "int8", b = "uint8", result = "int16" },
+  { a = "int32", b = "uint32", result = "int64" },
+  { a = "uint32", b = "int64", result = "int64" },
+  { a = "int64", b = "int64", result = "int64" },
+  { a = "uint64", b = "uint64", result = "uint64" },
+  { a = "uint64", b = "int128", result = "int128" },
+  { a = "int128", b = "uint128", result = "int256" },
+  { a = "int256", b = "int256", result = "int256" },
+  { a = "uint8", b = "uint256", result = "uint256" },
+  { a = "uint256", b = "uint256", result = "uint256" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.conditional.least"]
+sql = "least(a, b)"
+operation = "least"
+operands = ["a", "b"]
+nulls = "skipped"
+types = [
+  { a = "int8", b = [1, 0], result = [9, 0] },
+  { a = "int32", b = [1, 0], result = [9, 0] },
+  { a = "int32", b = [10, 2], result = [18, 2] },
+  { a = [10, 2], b = "int64", result = [38, 2] },
+  { a = "uint64", b = [18, 6], result = [38, 6] },
+  { a = [38, 0], b = "uint64", result = [38, 0] },
+  { a = "int64", b = [38, 37], result = [76, 37] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.conditional.least"]
+sql = "least(a, b)"
+operation = "least floating-point number"
+operands = ["a", "b"]
+nulls = "skipped"
+nan = "skipped"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+  { a = "float32", b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int32", b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float64", b = "uint8", as_float = { b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.conditional.least"]
+sql = "least(a, 0)"
+operation = "least"
+operands = ["a", "0"]
+nulls = "skipped"
+constant_type = [1, 0]
+types = [
+  { a = [1, 0], result = [9, 0] },
+  { a = [10, 2], result = [18, 2] },
+  { a = [38, 0], result = [38, 0] },
+  { a = [38, 10], result = [38, 10] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.conditional.least"]
+sql = "least(a, 0)"
+operation = "least"
+operands = ["a", "0"]
+nulls = "skipped"
+constant_type = "uint8"
+types = [
+  { a = "int8", result = "int16" },
+  { a = "uint32", result = "uint32" },
+  { a = "int64", result = "int64" },
+  { a = "uint256", result = "uint256" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.conditional.least"]
+sql = "least(a, 0)"
+operation = "least floating-point number"
+operands = ["a", "0"]
+nulls = "skipped"
+nan = "skipped"
+constant_type = "uint8"
+types = [
+  { a = "float64", as_float = { "0" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.conditional.least"]
+sql = "least(a, b, 0)"
+operation = "least"
+operands = [["a", "b"], "0"]
+nulls = "skipped"
+constant_type = [1, 0]
+types = [
+  { a = [10, 2], b = [18, 6], inner = [18, 6], result = [18, 6] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.conditional.least"]
+sql = "least(a, b, a)"
+operation = "least floating-point number"
+operands = [["a", "b"], "a"]
+nulls = "skipped"
+nan = "skipped"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.conditional.least"]
+sql = "least(a, b / a)"
+operation = "least"
+operands = ["a", { operation = "exact divide", operands = ["b", "a"], rounding = "toward zero", on_zero = "error even for NULL" }]
+nulls = "skipped"
+types = [
+  { a = [5, 2], b = [10, 2], inner = [18, 2], result = [18, 2] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.conditional.least"]
+sql = "least(b / a, a)"
+operation = "least"
+operands = [{ operation = "exact divide", operands = ["b", "a"], rounding = "toward zero", on_zero = "error even for NULL" }, "a"]
+nulls = "skipped"
+types = [
+  { a = [5, 2], b = [10, 2], inner = [18, 2], result = [18, 2] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.least"]
+sql = "least(a, b)"
+operation = "least"
+operands = ["a", "b"]
+nulls = "skipped"
+types = [
+  { a = [1, 0], b = [1, 0], result = [1, 0] },
+  { a = [1, 0], b = [10, 2], result = [10, 2] },
+  { a = [10, 2], b = [10, 2], result = [10, 2] },
+  { a = [10, 2], b = [18, 6], result = [18, 6] },
+  { a = [18, 6], b = [10, 2], result = [18, 6] },
+  { a = [38, 0], b = [38, 0], result = [38, 0] },
+  { a = [38, 10], b = [38, 10], result = [38, 10] },
+  { a = [38, 37], b = [38, 37], result = [38, 37] },
+  { a = [10, 2], b = [38, 10], result = [38, 10] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.least"]
+sql = "least(a, b)"
+operation = "least"
+operands = ["a", "b"]
+nulls = "skipped"
+types = [
+  { a = "int8", b = "uint8", result = "int16" },
+  { a = "int32", b = "int32", result = "int32" },
+  { a = "int32", b = "uint32", result = "int64" },
+  { a = "int64", b = "uint64", result = "int128" },
+  { a = "int64", b = "int64", result = "int64" },
+  { a = "uint64", b = "uint64", result = "uint64" },
+  { a = "int128", b = "int128", result = "int128" },
+  { a = "uint8", b = "uint128", result = "uint128" },
+  { a = "uint128", b = "uint128", result = "uint128" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.least"]
+sql = "least(a, b)"
+operation = "least"
+operands = ["a", "b"]
+nulls = "skipped"
+types = [
+  { a = "int8", b = [1, 0], result = [3, 0] },
+  { a = "int32", b = [10, 2], result = [12, 2] },
+  { a = [10, 2], b = "int64", result = [21, 2] },
+  { a = "uint64", b = [18, 6], result = [26, 6] },
+  { a = "int128", b = [10, 2], result = [38, 2] },
+  { a = [38, 0], b = "int64", result = [38, 0] },
+  { a = "int64", b = [38, 37], result = [38, 37] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.least"]
+sql = "least(a, b)"
+operation = "least floating-point number"
+operands = ["a", "b"]
+nulls = "skipped"
+nan = "skipped"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+  { a = "float32", b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float64", b = [10, 2], as_float = { b = "nearest" }, result = "float64" },
+  { a = [38, 10], b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int64", b = "float64", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.least"]
+sql = "least(a, 0)"
+operation = "least"
+operands = ["a", "0"]
+nulls = "skipped"
+constant_type = [1, 0]
+types = [
+  { a = [1, 0], result = [10, 0] },
+  { a = [10, 2], result = [12, 2] },
+  { a = [38, 0], result = [38, 0] },
+  { a = [38, 10], result = [38, 10] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.least"]
+sql = "least(1.5, a)"
+operation = "least"
+operands = ["1.5", "a"]
+nulls = "skipped"
+constant_type = [2, 1]
+types = [
+  { a = [1, 0], result = [2, 1] },
+  { a = [10, 2], result = [10, 2] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.least"]
+sql = "least(a, b, 1.5)"
+operation = "least"
+operands = [["a", "b"], "1.5"]
+nulls = "skipped"
+constant_type = [2, 1]
+types = [
+  { a = "int8", b = "uint8", inner = [6, 1], result = [6, 1] },
+  { a = "int32", b = "uint32", inner = [20, 1], result = [20, 1] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.least"]
+sql = "least(a, 0)"
+operation = "least"
+operands = ["a", "0"]
+nulls = "skipped"
+constant_type = "int32"
+types = [
+  { a = "int8", result = "int8" },
+  { a = "int64", result = "int64" },
+  { a = "uint64", result = "uint64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.least"]
+sql = "least(a, 0)"
+operation = "least floating-point number"
+operands = ["a", "0"]
+nulls = "skipped"
+nan = "skipped"
+constant_type = "int32"
+types = [
+  { a = "float64", as_float = { "0" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.least"]
+sql = "least(a, b, 0)"
+operation = "least"
+operands = [["a", "b"], "0"]
+nulls = "skipped"
+constant_type = [1, 0]
+types = [
+  { a = [10, 2], b = [18, 6], inner = [18, 6], result = [18, 6] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.least"]
+sql = "least(a, b, a)"
+operation = "least floating-point number"
+operands = [["a", "b"], "a"]
+nulls = "skipped"
+nan = "skipped"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.least"]
+sql = "least(a, decimal_division(b, a))"
+operation = "least"
+operands = ["a", { operation = "exact divide", operands = ["b", "a"], rounding = "half to even", on_zero = "error" }]
+nulls = "skipped"
+types = [
+  { a = [5, 2], b = [10, 2], inner = [18, 8], result = [18, 8] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.least"]
+sql = "least(decimal_division(b, a), a)"
+operation = "least"
+operands = [{ operation = "exact divide", operands = ["b", "a"], rounding = "half to even", on_zero = "error" }, "a"]
+nulls = "skipped"
+types = [
+  { a = [5, 2], b = [10, 2], inner = [18, 8], result = [18, 8] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.least"]
+sql = "a + least(b, 5)"
+operation = "add"
+operands = ["a", { operation = "least", operands = ["b", "5"], nulls = "skipped" }]
+constant_type = [1, 0]
+types = [
+  { a = "int32", b = [9, 2], as_decimal = { a = [10, 0] }, inner = [12, 2], result = [13, 2] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.least"]
+sql = "a + least(b, 5)"
+operation = "add"
+operands = ["a", { operation = "least", operands = ["b", "5"], nulls = "skipped" }]
+constant_type = [1, 0]
+types = [
+  { a = "int32", b = [9, 2], as_decimal = { a = [10, 0] }, inner = [12, 2], result = [13, 2] },
+]

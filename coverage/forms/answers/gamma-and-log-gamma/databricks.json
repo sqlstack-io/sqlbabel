@@ -1,0 +1,11 @@
+{
+"engine":"4.2.0 0000000000000000000000000000000000000000",
+"recorded":"2026-12-31",
+"statement":"SELECT i, CAST({sql} AS STRING) AS answer FROM (SELECT col1 AS i, CAST(col2 AS DECIMAL(10,2)) AS `a` FROM (VALUES (0,'1'))) AS t",
+"inputs":[
+
+],
+"expressions":[
+
+]
+}

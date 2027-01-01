@@ -7,10 +7,10 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from scripts.form_progress.constants import DECIMAL, FLOAT, WHOLE
+from scripts.form_progress.constants import DECIMAL, FLOAT, FLOATS, WHOLE
 from scripts.form_progress.exceptions import ShowFormsError
 from scripts.form_progress.models import LeftOutExample, Requirement, Shown
-from scripts.form_requirements.models import DecimalType, FloatType, WholeType
+from scripts.form_requirements.models import DecimalType, FloatType, ListType, WholeType
 from scripts.form_requirements.types import NumberType
 
 
@@ -40,6 +40,8 @@ def stored_columns(
 
 
 def _number_type(kind: dict[str, Any]) -> NumberType:
+    if FLOATS in kind:
+        return ListType(kind[FLOATS])
     if FLOAT in kind:
         return FloatType(kind[FLOAT])
     return WholeType(*kind[WHOLE]) if WHOLE in kind else DecimalType(*kind[DECIMAL])
@@ -59,6 +61,8 @@ def _question(requirement: Requirement | LeftOutExample) -> str:
 
 
 def _kind(kind: NumberType) -> dict[str, Any]:
+    if isinstance(kind, ListType):
+        return {FLOATS: kind.bits}
     if isinstance(kind, FloatType):
         return {FLOAT: kind.bits}
     if isinstance(kind, WholeType):

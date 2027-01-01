@@ -14,8 +14,14 @@ from scripts.form_progress.constants import (
     AS_FLOAT,
     BESIDE_ROUNDED,
     BIGINT_LIMIT,
+    CAST_DECIMAL,
+    CLICKHOUSE,
+    COUNTED,
     DIVIDE,
+    FLOAT_EXTREMES,
     FLOAT_OPERATIONS,
+    GREATEST_FLOAT,
+    LIST_PRODUCT,
     MULTIPLY,
     ROUND_FLOAT,
     ROUNDING,
@@ -29,35 +35,45 @@ from scripts.form_requirements._helpers.decimals import decimal_text, largest_st
 from scripts.form_requirements._helpers.floats import float_of, is_same_float
 from scripts.form_requirements._helpers.nearest import nearest_to
 from scripts.form_requirements._helpers.wholes import holds, whole_limits
-from scripts.form_requirements.constants import QUOTIENT
-from scripts.form_requirements.main.decimal_extremes import decimal_extremes
-from scripts.form_requirements.main.divide_cases import divide_cases
-from scripts.form_requirements.main.float_extremes import float_extremes
-from scripts.form_requirements.main.float_pairs import float_pairs
-from scripts.form_requirements.main.float_rounding import float_rounding
-from scripts.form_requirements.main.halfway_steps import halfway_steps
-from scripts.form_requirements.main.inner_rounding_cases import inner_rounding_cases
-from scripts.form_requirements.main.product_pairs import product_pairs
-from scripts.form_requirements.main.rounded_pairs import rounded_pairs
-from scripts.form_requirements.main.storage_edges import storage_edges
-from scripts.form_requirements.main.sum_pairs import sum_pairs
-from scripts.form_requirements.main.turning_points import turning_points
-from scripts.form_requirements.main.whole_extremes import whole_extremes
-from scripts.form_requirements.main.whole_pairs import whole_pairs
+from scripts.form_requirements.constants import LISTS, PRODUCT_LISTS, QUOTIENT
+from scripts.form_requirements.main.decimals.decimal_extremes import decimal_extremes
+from scripts.form_requirements.main.decimals.divide_cases import divide_cases
+from scripts.form_requirements.main.decimals.product_pairs import product_pairs
+from scripts.form_requirements.main.decimals.storage_edges import storage_edges
+from scripts.form_requirements.main.decimals.sum_pairs import sum_pairs
+from scripts.form_requirements.main.decimals.turning_points import turning_points
+from scripts.form_requirements.main.floats.float_extremes import float_extremes
+from scripts.form_requirements.main.floats.float_pairs import float_pairs
+from scripts.form_requirements.main.floats.float_rounding import float_rounding
+from scripts.form_requirements.main.floats.list_extremes import list_extremes
+from scripts.form_requirements.main.roundings.halfway_steps import halfway_steps
+from scripts.form_requirements.main.roundings.inner_rounding_cases import inner_rounding_cases
+from scripts.form_requirements.main.roundings.rounded_pairs import rounded_pairs
+from scripts.form_requirements.main.wholes.whole_extremes import whole_extremes
+from scripts.form_requirements.main.wholes.whole_pairs import whole_pairs
 from scripts.form_requirements.models import (
     DecimalType,
     DivideCase,
     FloatType,
+    ListType,
     NestedDivide,
     RoundingPair,
     WholeType,
 )
-from scripts.form_requirements.types import NumberType
+from scripts.form_requirements.types import AnswerType, NumberType
 
 
 def extreme_values(*, requirement: Requirement, name: str) -> tuple[str | None, ...]:
     """The values one column must be tested on whatever it is used for."""
     kind: NumberType = requirement.columns[name]
+    if isinstance(kind, ListType):
+        multiplies: bool = any(
+            step.operation == LIST_PRODUCT for step in steps_of(requirement.asks)
+        )
+        return list_extremes(
+            lists=LISTS + PRODUCT_LISTS if multiplies else LISTS,
+            holds_null=requirement.warehouse != CLICKHOUSE,
+        )
     if isinstance(kind, FloatType):
         return float_extremes(kind)
     if isinstance(kind, DecimalType):
@@ -102,7 +118,7 @@ def float_rows(*, requirement: Requirement, step: Step) -> list[Row]:
             pair if places == [0, 1] else (pair[1], pair[0])
             for pair in float_pairs(operator=operator, kind=step.result)
         ]
-    return [row for row in rows if _are_held(requirement=requirement, row=row)]
+    return [row for row in rows if are_held(requirement=requirement, row=row)]
 
 
 def _float_rounding_rows(*, requirement: Requirement, step: Step) -> list[Row]:
@@ -134,7 +150,7 @@ def _halfway_rows(*, requirement: Requirement, step: Step, place: int | None) ->
     if place is None or not isinstance(step.result, FloatType):
         return []
     kind: NumberType = tuple(requirement.columns.values())[place]
-    if isinstance(kind, FloatType) or isinstance(step.operands[0], Step):
+    if isinstance(kind, (FloatType, ListType)) or isinstance(step.operands[0], Step):
         return []
     exact: DecimalType = (
         kind if isinstance(kind, DecimalType) else DecimalType(len(str(whole_limits(kind)[1])), 0)
@@ -151,19 +167,32 @@ def _halfway_rows(*, requirement: Requirement, step: Step, place: int | None) ->
             FLOAT_OPERATIONS.get(one.operation, "") for one in steps_of(requirement.asks)
         }
         beside: str = "1" if operators & {MULTIPLY, QUOTIENT} else "0"
+        for one in steps_of(requirement.asks):
+            if one.operation in FLOAT_EXTREMES:
+                beside = "-inf" if one.operation == GREATEST_FLOAT else "inf"
         rows = [(value, beside) if place == 0 else (beside, value) for value in values]
-    return [row for row in rows if _are_held(requirement=requirement, row=row)]
+    return [row for row in rows if are_held(requirement=requirement, row=row)]
 
 
 def rows_between_columns(*, requirement: Requirement, step: Step) -> list[Row]:
     """The rows of an add, a subtract or a multiply of the two columns."""
-    left, right = (kind_of(operand=one, requirement=requirement) for one in step.operands)
+    left, right = (_given(operand=one, requirement=requirement) for one in step.operands)
     texts: list[tuple[str, str]] = _texts(step=step, left=left, right=right)
     first_is_left: bool = next(iter(requirement.columns)) == column_of(
         operand=step.operands[0], requirement=requirement
     )
     rows: list[Row] = [(one, other) if first_is_left else (other, one) for one, other in texts]
-    return [row for row in rows if _are_held(requirement=requirement, row=row)]
+    return [row for row in rows if are_held(requirement=requirement, row=row)]
+
+
+def _given(*, operand: Operand, requirement: Requirement) -> AnswerType | None:
+    """An operand's type, or its column's where that is cast to a longer decimal."""
+    if not isinstance(operand, Step) or operand.operation != CAST_DECIMAL:
+        return kind_of(operand=operand, requirement=requirement)
+    kind: AnswerType | None = _given(operand=operand.operands[0], requirement=requirement)
+    if not isinstance(kind, WholeType):
+        return kind
+    return DecimalType(len(str(whole_limits(kind)[1])), 0)
 
 
 def rows_behind_a_sign(*, requirement: Requirement, step: Step) -> list[Row]:
@@ -187,7 +216,7 @@ def rows_behind_a_sign(*, requirement: Requirement, step: Step) -> list[Row]:
         )
     ]
     rows: list[Row] = [(one, other) if sides == names else (other, one) for one, other in texts]
-    return [row for row in rows if _are_held(requirement=requirement, row=row)]
+    return [row for row in rows if are_held(requirement=requirement, row=row)]
 
 
 def rows_beside_a_constant(*, requirement: Requirement, step: Step) -> list[Row]:
@@ -199,7 +228,7 @@ def rows_beside_a_constant(*, requirement: Requirement, step: Step) -> list[Row]
     others: list[str] = [one for one in step.operands if isinstance(one, str) and one != name]
     if name not in sides or not others:
         return []
-    left, right = (kind_of(operand=one, requirement=requirement) for one in step.operands)
+    left, right = (_given(operand=one, requirement=requirement) for one in step.operands)
     place: int = sides.index(name)
     constant: Decimal = Decimal(others[0])
     texts: list[tuple[str, str]] = _texts(
@@ -209,7 +238,22 @@ def rows_beside_a_constant(*, requirement: Requirement, step: Step) -> list[Row]
         written=(constant, None) if place else (None, constant),
     )
     rows: list[Row] = [(pair[place],) for pair in texts]
-    return [row for row in rows if _are_held(requirement=requirement, row=row)]
+    return [row for row in rows if are_held(requirement=requirement, row=row)]
+
+
+def bit_rows(*, requirement: Requirement, step: Step) -> list[Row]:
+    """Numbers on both sides of each width a warehouse may count in, and every other bit."""
+    name: str | None = column_of(operand=step.operands[0], requirement=requirement)
+    if name is None or len(requirement.columns) > 1:
+        return []
+    kind: NumberType = requirement.columns[name]
+    if not isinstance(kind, WholeType):
+        return []
+    edges: set[int] = {1 << bits for bits in (7, 8, 15, 16, 31, 32, 63, 64, step.settings[COUNTED])}
+    sizes: set[int] = {edge + near for edge, near in product(edges, (-1, 0, 1))}
+    alternate: int = ((1 << kind.bits) - 1) // 3
+    numbers: set[int] = {*sizes, *(-size for size in sizes), alternate, 2 * alternate, ~alternate}
+    return [(str(number),) for number in sorted(numbers) if holds(kind=kind, number=number)]
 
 
 def divide_rows(*, requirement: Requirement, step: Step) -> list[Row]:
@@ -287,8 +331,8 @@ def _nested(requirement: Requirement) -> NestedDivide | None:
 def _texts(
     *,
     step: Step,
-    left: NumberType | None,
-    right: NumberType | None,
+    left: AnswerType | None,
+    right: AnswerType | None,
     written: tuple[Decimal | None, Decimal | None] = (None, None),
 ) -> list[tuple[str, str]]:
     """The pairs of an operation's two sides, one of which the expression may have written."""
@@ -326,11 +370,11 @@ def _texts(
     ]
 
 
-def _decimals(*kinds: NumberType | None) -> list[DecimalType | None]:
+def _decimals(*kinds: AnswerType | None) -> list[DecimalType | None]:
     return [kind if isinstance(kind, DecimalType) else None for kind in kinds]
 
 
-def _are_held(*, requirement: Requirement, row: Row) -> bool:
+def are_held(*, requirement: Requirement, row: Row) -> bool:
     """Whether each column's type has the value given for it. Decimals are given their own."""
     return all(
         _is_held(kind=kind, value=value)
@@ -340,6 +384,8 @@ def _are_held(*, requirement: Requirement, row: Row) -> bool:
 
 
 def _is_held(*, kind: NumberType, value: str) -> bool:
+    if isinstance(kind, ListType):
+        return True
     if isinstance(kind, FloatType):
         return is_same_float(left=float(value), right=float_of(text=value, kind=kind))
     if isinstance(kind, DecimalType):
@@ -348,7 +394,7 @@ def _is_held(*, kind: NumberType, value: str) -> bool:
 
 
 def cut_pairs(
-    *, dividend: NumberType, divisor: NumberType, written: Decimal | None, result: NumberType | None
+    *, dividend: NumberType, divisor: NumberType, written: Decimal | None, result: AnswerType | None
 ) -> list[tuple[str, str]]:
     """Multiples of the divisor and one last digit either side, in every pair of signs that fits."""
     steps: int | None = None if written is None else abs(int(written.scaleb(_scale(divisor))))
@@ -394,11 +440,11 @@ def _above_zero(
     return found
 
 
-def _scale(kind: NumberType) -> int:
+def _scale(kind: AnswerType) -> int:
     return kind.scale if isinstance(kind, DecimalType) else 0
 
 
-def _largest(kind: NumberType | None) -> int:
+def _largest(kind: AnswerType | None) -> int:
     """In steps of last decimals."""
     if isinstance(kind, WholeType):
         return whole_limits(kind)[1]

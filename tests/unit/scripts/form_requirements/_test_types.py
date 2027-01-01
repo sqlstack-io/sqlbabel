@@ -133,3 +133,28 @@ class RoundedQuotientTestCase:
     description: str
     kind: DecimalType
     expected_pairs: set[tuple[int, int]]
+
+
+@dataclass(frozen=True)
+class ListLengthTestCase:
+    description: str
+    of: str
+    numbers: list[float]
+    expected_number: str
+    expected_past: bool
+
+
+@dataclass(frozen=True)
+class ListProductTestCase:
+    description: str
+    numbers: list[float]
+    expected_number: str
+    expected_past: bool
+
+
+@dataclass(frozen=True)
+class ListStepsTestCase:
+    description: str
+    of: str
+    count: int
+    expected_steps: int

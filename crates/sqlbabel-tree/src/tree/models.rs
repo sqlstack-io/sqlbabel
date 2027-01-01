@@ -78,6 +78,8 @@ pub enum ColumnType {
     Whole(WholeType),
     /// A floating-point number.
     Float(FloatWidth),
+    /// A list of floating-point numbers of one width.
+    FloatList(FloatWidth),
     /// A type no form reads yet.
     Other,
 }

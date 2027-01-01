@@ -293,6 +293,16 @@ types = [
 ]
 
 [[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-minus"]
+sql = "SAFE_DIVIDE(a, b) - a"
+operation = "subtract"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "NULL, also when too large" }, "a"]
+types = [
+  { a = [29, 0], b = [10, 5], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
 warehouse = "postgres"
 features = ["pg.expressions.math.op-minus"]
 sql = "a - b"

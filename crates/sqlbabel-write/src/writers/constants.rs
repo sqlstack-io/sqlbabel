@@ -9,6 +9,20 @@ pub const NULL_OVER_ZERO: KnownDifference = KnownDifference {
     largest_gap: "none: no number changes",
 };
 
+/// ClickHouse's cast to a type that is not `Nullable` fails on NULL.
+pub const CAST_NULL: KnownDifference = KnownDifference {
+    name: "ClickHouse cast that fails on NULL",
+    reason: "With ClickHouse's default settings, a cast to a type that is not `Nullable`, such as `CAST(x AS UInt64)`, fails when the value is NULL. A cast of a decimal, such as `toUInt8(x)`, can fail there too: ClickHouse keeps a number under each NULL, often 0, and that number may not fit the type. The SQL here returns NULL.",
+    largest_gap: "none: no number changes, but an error can become NULL",
+};
+
+/// Databricks's `try_` functions and BigQuery's `SAFE_` ones do not fail when an answer is too large.
+pub const NULL_WHEN_LARGE: KnownDifference = KnownDifference {
+    name: "NULL for an answer too large",
+    reason: "Databricks's `try_` functions, BigQuery's `SAFE_` ones and DuckDB's `TRY`, such as `try_divide` and `SAFE_ADD`, give NULL when an answer is too large for its type. The SQL here fails on such an answer, or returns the right number where its own type holds it.",
+    largest_gap: "none: no number changes, but NULL can become an error or the right number",
+};
+
 /// PostgreSQL's `/` picks its decimals from the two values, which no other warehouse can do.
 pub const QUOTIENT_DECIMALS: KnownDifference = KnownDifference {
     name: "decimals of a PostgreSQL divide",
@@ -21,6 +35,13 @@ pub const WRAPPED: KnownDifference = KnownDifference {
     name: "ClickHouse answer that wrapped round",
     reason: "ClickHouse returns a wrong number, with no error, when a step of a 38-digit calculation does not fit in 128 bits, or when a whole number passes the end of its type. The answer here is the right number, or an error when it is too large for its type.",
     largest_gap: "any size, but only where ClickHouse's own answer is wrong",
+};
+
+/// ClickHouse's `gcd` and `lcm` fail on numbers that have an answer.
+pub const COMMON_FAILS: KnownDifference = KnownDifference {
+    name: "ClickHouse gcd or lcm that fails",
+    reason: "ClickHouse's `gcd` and `lcm` fail with \"division by zero\" when a side is 0. They fail with \"out of range\" on a type's smallest number beside -1, and on the smallest and largest numbers of a signed answer of 64 bits or more. The SQL here gives the right number: `gcd(0, 5)` is 5, and `lcm(0, 5)` is 0.",
+    largest_gap: "none: no number changes, but an error can become the right number",
 };
 
 /// Databricks's `pmod` adds two negative whole numbers without checking the sum.
@@ -40,7 +61,7 @@ pub const ROUNDED_DOWN: KnownDifference = KnownDifference {
 /// Warehouses fail at different sizes when an answer does not fit its type. Named even where only exact SQL is allowed: no number changes.
 pub const TOO_LARGE: KnownDifference = KnownDifference {
     name: "answer too large for its type",
-    reason: "The types allow an answer with more digits than its own type holds. For such an answer one warehouse may fail where another returns the right number.",
+    reason: "The types allow an answer with more digits than its own type holds. For such an answer one warehouse may fail where another returns the right number, or the NULL of another value in the same calculation.",
     largest_gap: "none: no number changes",
 };
 
@@ -51,11 +72,18 @@ pub const TOO_LARGE_ELSEWHERE: KnownDifference = KnownDifference {
     largest_gap: "none: no number changes",
 };
 
+/// Snowflake and ClickHouse can round a calculated number past 38 digits to one of the other sign.
+pub const WRAPPED_ROUNDING: KnownDifference = KnownDifference {
+    name: "rounding past 38 digits that wrapped round",
+    reason: "A decimal calculation on Snowflake or ClickHouse can give a few more digits than its type says. When such a number is rounded in 128 bits, the answer can come back with the other sign and other digits, without an error. The answer here is the right number, or an error when it has too many digits.",
+    largest_gap: "any: the source's own answer is wrong there",
+};
+
 /// Warehouses do different things with an answer outside what floating point holds. Named even where only exact SQL is allowed: no other number changes.
 pub const FLOAT_LIMITS: KnownDifference = KnownDifference {
     name: "outside what floating point holds",
-    reason: "An answer too large for floating point is infinity on some warehouses and an error on others. One too close to zero is zero, except on PostgreSQL, where it is an error. Every other answer is the same.",
-    largest_gap: "none: at least one side fails",
+    reason: "An answer too large for floating point is infinity on some warehouses and an error on others. One too close to zero is zero, except on PostgreSQL, where it is an error. A `hypot` whose exact answer is just past the largest number may be that number on one and infinity on another. Every other answer is the same.",
+    largest_gap: "none where both answers are inside the limits. Past them, one side is infinity, zero or an error. For a `hypot` it can be infinity beside the largest number, which is at most 2 steps short of the exact answer",
 };
 
 /// Snowflake, DuckDB, BigQuery and Databricks can answer without noticing a divide by zero.
@@ -65,9 +93,67 @@ pub const MISSED_ZERO: KnownDifference = KnownDifference {
     largest_gap: "none: no number changes, but NULL or 0 can become an error",
 };
 
+/// Snowflake, BigQuery and PostgreSQL can answer NULL without noticing that a square root beside a NULL fails.
+pub const MISSED_ROOT: KnownDifference = KnownDifference {
+    name: "square root of a negative number that went unnoticed",
+    reason: "Snowflake, BigQuery and PostgreSQL can return NULL for a calculation with a NULL on one side without noticing that a square root on the other side is of a negative number. It depends on how the table is stored and how the query is written. The SQL here always fails on such a root.",
+    largest_gap: "none: no number changes, but NULL can become an error",
+};
+
+/// Snowflake, BigQuery and Databricks can answer NULL without noticing that one side of a divide is too large beside a NULL.
+pub const MISSED_LARGE: KnownDifference = KnownDifference {
+    name: "number too large that went unnoticed",
+    reason: "Snowflake, BigQuery and Databricks can return NULL for a divide or a remainder without noticing that one of its numbers is too large for its type. All three can miss the number being divided where the divisor is NULL, or a zero that the query turns into NULL. Snowflake and BigQuery can also miss the divisor where the number being divided is NULL. Snowflake was seen to do it for decimals and BigQuery for `/`, `MOD` and `DIV`, in a table of one row, and Databricks on values written in the query. The translated SQL may fail where the source returns NULL.",
+    largest_gap: "none: no number changes, but NULL can become an error",
+};
+
+/// A divide that is too large below zero is an error on BigQuery. Elsewhere it is minus infinity, whose square root is NULL here.
+pub const ROOT_PAST_LIMITS: KnownDifference = KnownDifference {
+    name: "NULL for the square root of a divide too large below zero",
+    reason: "BigQuery fails when a divide is too large for floating point, even inside `SAFE.SQRT`. Snowflake, Databricks, ClickHouse and DuckDB answer minus infinity, which is below zero, so the square root is NULL. Every other answer is the same.",
+    largest_gap: "none: no number changes, but an error can become NULL",
+};
+
+/// No warehouse promises the last digits of a power, so no two of them always agree.
+pub const POWER_DIGITS: KnownDifference = KnownDifference {
+    name: "last digits of a power",
+    reason: "Warehouses do not agree on the last digits of a power, and none promises them. The limits are the most that was measured on real warehouses, and not a promise. 0, infinity, NaN, NULL and errors are the same.",
+    largest_gap: "measured: 2 neighbouring 64-bit floating-point numbers, 3 when one side is ClickHouse, or 90 (about the 14th digit) when one side is ClickHouse and the size of the number raised is within 0.0625 of 1",
+};
+
+/// The last digits of the other maths functions differ too.
+pub const MATHS_DIGITS: KnownDifference = KnownDifference {
+    name: "last digits of a maths function",
+    reason: "Warehouses do not agree on the last digits of functions such as `hypot`, `log1p`, `sec`, `erf` and `gamma`, and none promises them. The limits are the most that was measured on real warehouses, and not a promise. 0, infinity, NaN, NULL and errors are the same, except that a `hypot` one or two steps past the largest number may be that number and not infinity.",
+    largest_gap: "measured: 4 neighbouring 64-bit floating-point numbers, at most 2 on each side. For gamma 15, for its logarithm and `erfc` 6, and for the logarithm of gamma below zero also 0.0000000000006. For a secant or cosecant of 10^12 or more in size, of an angle above 1, up to 150,002 (about the 11th digit) when one side is Snowflake or DuckDB, and 300,000 when both are",
+};
+
+/// The last digits of a sum depend on the order its numbers are added in, which no warehouse promises.
+pub const LENGTH_DIGITS: KnownDifference = KnownDifference {
+    name: "last digits of a vector's length",
+    reason: "The length of a list is a sum, and its last digits depend on the order the numbers are added in, which differs between warehouses. The longer the list, the more of them can differ. 0, infinity, NaN, NULL and errors are the same.",
+    largest_gap: "for a list of n numbers, about 2n neighbouring 64-bit floating-point numbers for the sum of sizes, and n for the root of the squares: for 1,000 numbers, about the 13th digit",
+};
+
+/// What is refused where a calculation uses a power or a maths function, whose last digits it could make larger.
+pub(crate) const POWER_INSIDE: &str = "calculating with a power or a maths function";
+/// What is refused where a calculation uses a rounding whose wrong number `WRAPPED_ROUNDING` replaces, since that difference only explains the rounding's own answer.
+pub(crate) const WRAPPED_INSIDE: &str = "calculating with a rounding that may wrap round";
 /// What is refused where a calculation would turn that 0 into another number, which `MISSED_ZERO` does not cover.
 pub(crate) const UNNOTICED_INSIDE: &str =
     "calculating with a multiply that may miss a divide by zero";
+/// What is refused where the NULL that a difference allows in place of a failure would be skipped and an ordinary number take its place.
+pub(crate) const NULL_SKIPPED: &str = "a function that would skip a NULL that stands for a failure";
+/// What is refused where a number too large for floating point is an error on one warehouse, and minus infinity on another, whose square root would then be NULL.
+pub(crate) const NULL_PAST_LIMITS: &str =
+    "a square root that is NULL below zero, of a calculation that can be too large";
+/// What is refused where the divisor is a written 0 that becomes NULL. Most warehouses then answer NULL without noticing that the other side is too large, and the SQL here would fail.
+pub(crate) const OVER_NULL: &str = "dividing a calculation that can be too large by a written zero";
+/// What is refused where a replacement for NaN fails for a row that does not need it on one warehouse and not on the other.
+pub(crate) const REPLACEMENT_FAILS: &str =
+    "a replacement that can fail for a row that does not need it";
+/// What is refused on Databricks, which works out both steps as one and loses the NULL of the inner one.
+pub(crate) const REGROUPED: &str = "calculating with an answer that is NULL when it is too large";
 
 /// ClickHouse rounds a number of 20 digits or more twice on its way to floating point.
 pub const LONG_DIGITS: KnownDifference = KnownDifference {
@@ -78,6 +164,8 @@ pub const LONG_DIGITS: KnownDifference = KnownDifference {
 
 /// The most digits every warehouse's decimal holds.
 pub(crate) const MAX_PRECISION: u8 = 38;
+/// The digits of a BIGNUMERIC, the widest decimal of any.
+pub(crate) const MOST_DIGITS: u8 = 76;
 /// The fewest digits before the point an answer may be narrowed to: what a 64-bit whole number holds.
 pub(crate) const FEWEST_WHOLE: u8 = 18;
 /// The fewest decimals that may stand in for PostgreSQL's.
@@ -86,3 +174,5 @@ pub(crate) const FEWEST_DECIMALS: u8 = 16;
 pub(crate) const MOST_DECIMALS: u8 = 20;
 /// The most bits a whole number has on any warehouse.
 pub(crate) const LARGEST_WHOLE: u16 = 256;
+/// Zero in floating point.
+pub(crate) const NOTHING: f64 = 0.0;

@@ -1,50 +1,46 @@
 //! `recipe`: BigQuery's SQL for each operation.
 
-use sqlbabel_tree::operations::main::filled::filled;
-use sqlbabel_tree::operations::main::safe_divide::safe_divide;
-use sqlbabel_tree::operations::models::{
-    DivideResult, OnZero, Operation, PastRounding, PastType, Steps,
-};
+use sqlbabel_tree::operations::main::sql::filled::filled;
+use sqlbabel_tree::operations::main::sql::safe_divide::safe_divide;
+use sqlbabel_tree::operations::models::{OnZero, Operation, PastRounding, PastType, Steps};
 use sqlbabel_tree::writing::models::Piece;
 
-use crate::recipes::_helpers::arithmetic::arithmetic;
-use crate::recipes::_helpers::exact_divide::{exact_divide, fits_bignumeric, zero};
-use crate::recipes::_helpers::float::{float_arithmetic, float_divide, to_float};
-use crate::recipes::_helpers::float_round::float_round;
-use crate::recipes::_helpers::long_divide::long_divide;
-use crate::recipes::_helpers::round::round;
-use crate::recipes::_helpers::sign::{float_sign, sign};
-use crate::recipes::_helpers::whole::{
-    whole_absolute, whole_arithmetic, whole_negate, whole_round, whole_to_decimal,
+use crate::recipes::_helpers::functions::extreme::extreme;
+use crate::recipes::_helpers::functions::float_function::float_function;
+use crate::recipes::_helpers::functions::round::round;
+use crate::recipes::_helpers::functions::sign::sign;
+use crate::recipes::_helpers::functions::whole_function::whole_function;
+use crate::recipes::_helpers::numbers::float::{float_arithmetic, float_divide, to_float};
+use crate::recipes::_helpers::numbers::safe::safe_decimals;
+use crate::recipes::_helpers::numbers::whole::{
+    whole_arithmetic, whole_negate, whole_round, whole_to_decimal,
 };
-use crate::recipes::_helpers::whole_divide::cut;
+use crate::recipes::_helpers::operators::arithmetic::arithmetic;
+use crate::recipes::_helpers::operators::exact_divide::{divide, zero};
+use crate::recipes::_helpers::operators::whole_divide::cut;
 
 /// BigQuery's SQL for `operation`, or `None` when it is not written yet.
 pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
     match operation {
         Operation::ExactDivide {
-            dividend,
-            divisor,
-            result: DivideResult::Fixed(result),
-            rounding,
-            on_zero: OnZero::Error,
-        } if fits_bignumeric(result) => exact_divide(dividend, divisor, result, rounding)
-            .or_else(|| long_divide(divisor, result, rounding)),
+            on_zero: OnZero::Error | OnZero::NullOrTooLarge,
+            ..
+        } => divide(operation),
         Operation::Arithmetic {
             operator,
             left,
             right,
             result,
-            steps: Steps::Exact,
+            steps: Steps::Exact | Steps::HeldIn128,
         } => arithmetic(operator, left, right, result),
-        Operation::Round {
-            value,
-            digits,
-            rounding,
+        Operation::Arithmetic {
+            operator,
+            left,
+            right,
             result,
-        } if fits_bignumeric(result) && fits_bignumeric(value) => {
-            round(value, digits, rounding, result)
-        }
+            steps: Steps::ExactOrNull,
+        } => safe_decimals(operator, left, right, result),
+        Operation::Round { .. } => round(operation),
         Operation::Negate {
             past: PastType::Error,
             ..
@@ -55,9 +51,24 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             ..
         }
         | Operation::FloatAbsolute(_) => Some(filled("ABS(#)")),
-        Operation::WholeAbsolute { value, result } => whole_absolute(value, result),
-        Operation::Sign { value, result } => sign(value, result),
-        Operation::FloatSign { width, zero } => Some(float_sign(width, zero)),
+        Operation::WholeAbsolute { .. }
+        | Operation::Bucket { .. }
+        | Operation::CountBits { .. }
+        | Operation::WholeDigits { .. }
+        | Operation::WholeReplace { .. }
+        | Operation::ToWhole { .. }
+        | Operation::ToDecimal { .. }
+        | Operation::WholeWithin(_)
+        | Operation::DecimalWithin { .. }
+        | Operation::WholeArithmetic {
+            past: PastType::Null,
+            ..
+        }
+        | Operation::WholeNegate {
+            past: PastType::Null,
+            ..
+        } => whole_function(operation),
+        Operation::Sign { .. } | Operation::FloatSign { .. } => sign(operation),
         Operation::FloatArithmetic {
             operator,
             width,
@@ -68,11 +79,15 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             on_zero,
             past,
         } => float_divide(width, on_zero, past),
-        Operation::FloatRound {
-            width,
-            rounding,
-            zero,
-        } => float_round(width, rounding, zero),
+        Operation::FloatCheck { .. }
+        | Operation::TruthAsNumber(_)
+        | Operation::FloatReplace { .. }
+        | Operation::FloatRound { .. }
+        | Operation::Power(_)
+        | Operation::Maths(_)
+        | Operation::ListLength { .. }
+        | Operation::SquareRoot(_) => float_function(operation),
+        Operation::Extreme { .. } => extreme(operation),
         Operation::ToFloat { value, width, rule } => to_float(value, width, rule),
         Operation::WholeArithmetic {
             operator,
@@ -95,7 +110,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         } => whole_round(value, digits, rounding, result),
         Operation::WholeToDecimal { value, result } => whole_to_decimal(value, result),
         Operation::WholeDivide {
-            on_zero: OnZero::Error,
+            on_zero: OnZero::Error | OnZero::NullOrTooLarge,
             ..
         }
         | Operation::Remainder {
@@ -118,12 +133,14 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::WholeDivide { .. }
         | Operation::Remainder { .. }
         | Operation::Arithmetic { .. }
-        | Operation::Round { .. }
         | Operation::WholeArithmetic { .. }
         | Operation::Negate { .. }
         | Operation::Absolute { .. }
         | Operation::WholeNegate { .. }
         | Operation::WholeRound { .. }
-        | Operation::MayHideDivideByZero(_) => None,
+        | Operation::Common { .. }
+        | Operation::SeededRandom(_)
+        | Operation::ListProduct { .. }
+        | Operation::MayHideFailure(_) => None,
     }
 }

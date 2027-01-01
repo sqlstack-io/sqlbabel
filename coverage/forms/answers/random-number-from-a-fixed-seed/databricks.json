@@ -1,0 +1,37 @@
+{
+"engine":"4.2.0 0000000000000000000000000000000000000000",
+"recorded":"2027-01-01",
+"statement":"SELECT i, CAST({sql} AS STRING) AS answer FROM (SELECT col1 AS i, CAST(col2 AS DECIMAL(10,2)) AS `a` FROM (VALUES (0,'1'))) AS t",
+"inputs":[
+[[]]
+],
+"expressions":[
+{"sql":"rand(0)","columns":[],"answer_type":"float64","inputs":0,"answers":["0.7604953758285915"]},
+{"sql":"rand(1)","columns":[],"answer_type":"float64","inputs":0,"answers":["0.6363787615254752"]},
+{"sql":"rand(-1)","columns":[],"answer_type":"float64","inputs":0,"answers":["0.3030262136082562"]},
+{"sql":"rand((-1))","columns":[],"inputs":0,"answers":["0.3030262136082562"]},
+{"sql":"rand(9007199254740992)","columns":[],"answer_type":"float64","inputs":0,"answers":["0.3042876139529338"]},
+{"sql":"rand(9007199254740993)","columns":[],"answer_type":"float64","inputs":0,"answers":["0.5320674758531929"]},
+{"sql":"rand(9223372036854775807)","columns":[],"answer_type":"float64","inputs":0,"answers":["0.17715881442674208"]},
+{"sql":"rand(-9223372036854775808)","columns":[],"answer_type":"float64","inputs":0,"answers":["0.18084965112285223"]},
+{"sql":"rand((-9223372036854775808))","columns":[],"inputs":0,"answers":["0.18084965112285223"]},
+{"sql":"random(0)","columns":[],"answer_type":"float64","inputs":0,"answers":["0.7604953758285915"]},
+{"sql":"random(1)","columns":[],"answer_type":"float64","inputs":0,"answers":["0.6363787615254752"]},
+{"sql":"random(-1)","columns":[],"answer_type":"float64","inputs":0,"answers":["0.3030262136082562"]},
+{"sql":"random((-1))","columns":[],"inputs":0,"answers":["0.3030262136082562"]},
+{"sql":"random(9007199254740992)","columns":[],"answer_type":"float64","inputs":0,"answers":["0.3042876139529338"]},
+{"sql":"random(9007199254740993)","columns":[],"answer_type":"float64","inputs":0,"answers":["0.5320674758531929"]},
+{"sql":"random(9223372036854775807)","columns":[],"answer_type":"float64","inputs":0,"answers":["0.17715881442674208"]},
+{"sql":"random(-9223372036854775808)","columns":[],"answer_type":"float64","inputs":0,"answers":["0.18084965112285223"]},
+{"sql":"random((-9223372036854775808))","columns":[],"inputs":0,"answers":["0.18084965112285223"]},
+{"sql":"randn(0)","columns":[],"answer_type":"float64","inputs":0,"answers":["1.6034991609278433"]},
+{"sql":"randn(1)","columns":[],"answer_type":"float64","inputs":0,"answers":["1.6845611254444919"]},
+{"sql":"randn(-1)","columns":[],"answer_type":"float64","inputs":0,"answers":["-1.1760378827493814"]},
+{"sql":"randn((-1))","columns":[],"inputs":0,"answers":["-1.1760378827493814"]},
+{"sql":"randn(9007199254740992)","columns":[],"answer_type":"float64","inputs":0,"answers":["-0.008838761054508114"]},
+{"sql":"randn(9007199254740993)","columns":[],"answer_type":"float64","inputs":0,"answers":["0.19251975793996554"]},
+{"sql":"randn(9223372036854775807)","columns":[],"answer_type":"float64","inputs":0,"answers":["-0.023841785718521923"]},
+{"sql":"randn(-9223372036854775808)","columns":[],"answer_type":"float64","inputs":0,"answers":["-1.2178111243153018"]},
+{"sql":"randn((-9223372036854775808))","columns":[],"inputs":0,"answers":["-1.2178111243153018"]}
+]
+}

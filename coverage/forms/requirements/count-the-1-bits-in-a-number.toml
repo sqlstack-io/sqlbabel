@@ -1,0 +1,281 @@
+# What a count of the 1 bits means on each warehouse, and the types it must be tested on. README.md describes the fields. Result types are the
+# ones the real warehouse gave its own answer. A change here needs a reviewer's approval.
+form = "Count the 1 bits in a number"
+
+[not_covered.features]
+"ch.functions.bit.bithammingdistance" = "counts the bits in which two numbers differ, which waits for Bitwise XOR"
+"dd.functions.bitstring.bit-count" = "counts the bits of a bit string, which comes with Bit strings"
+"pg.functions.binarystring.bit-count" = "counts the bits of bytes, which are not numbers"
+
+[not_covered.columns]
+"a floating-point column on ClickHouse" = "counts the bits it is stored in, not those of the number"
+"a SMALLINT, or another number of bits, on PostgreSQL" = "a SMALLINT cannot be turned into bits by itself, and only 8, 16, 32 and 64 were measured"
+
+[[left_out]]
+claim = "a floating-point column on ClickHouse"
+warehouse = "clickhouse"
+refused = [
+  { sql = "bitCount(a)", a = "float64" },
+  { sql = "bitCount(a)", a = "float32" },
+]
+read = { sql = "bitCount(a)", a = "int64" }
+
+[[left_out]]
+claim = "a SMALLINT, or another number of bits, on PostgreSQL"
+warehouse = "postgres"
+refused = [
+  { sql = "bit_count(a::int::bit(16))", a = "int16" },
+  { sql = "bit_count(a::bit(13))", a = "int32" },
+  { sql = "bit_count(a::bit)", a = "int32" },
+]
+read = { sql = "bit_count(a::bit(16))", a = "int32" }
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.bit-count"]
+sql = "bit_count(a)"
+operation = "count of the 1 bits"
+operands = ["a"]
+counted = 64
+types = [
+  { a = "int8", result = "int32" },
+  { a = "int16", result = "int32" },
+  { a = "int32", result = "int32" },
+  { a = "int64", result = "int32" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.bit-count"]
+sql = "bit_count(a + b)"
+operation = "count of the 1 bits"
+operands = [{ operation = "add whole numbers", operands = ["a", "b"] }]
+counted = 64
+types = [
+  { a = "int32", b = "int32", inner = "int32", result = "int32" },
+  { a = "int8", b = "int8", inner = "int8", result = "int32" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.bit-count"]
+sql = "bit_count(a) + b"
+operation = "add whole numbers"
+operands = [{ operation = "count of the 1 bits", operands = ["a"], counted = 64 }, "b"]
+types = [
+  { a = "int32", b = "int32", inner = "int32", result = "int32" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.bit.bit-count"]
+sql = "BIT_COUNT(a)"
+operation = "count of the 1 bits"
+operands = ["a"]
+counted = 64
+types = [
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.bit.bit-count"]
+sql = "BIT_COUNT(a + b)"
+operation = "count of the 1 bits"
+operands = [{ operation = "add whole numbers", operands = ["a", "b"] }]
+counted = 64
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.bit.bit-count"]
+sql = "BIT_COUNT(a) + b"
+operation = "add whole numbers"
+operands = [{ operation = "count of the 1 bits", operands = ["a"], counted = 64 }, "b"]
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.bitstring.bit-count"]
+sql = "bit_count(a::bit(8))"
+operation = "count of the 1 bits"
+operands = ["a"]
+counted = 8
+types = [
+  { a = "int32", result = "int64" },
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.bitstring.bit-count"]
+sql = "bit_count(a::bit(16))"
+operation = "count of the 1 bits"
+operands = ["a"]
+counted = 16
+types = [
+  { a = "int32", result = "int64" },
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.bitstring.bit-count"]
+sql = "bit_count(a::bit(32))"
+operation = "count of the 1 bits"
+operands = ["a"]
+counted = 32
+types = [
+  { a = "int32", result = "int64" },
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.bitstring.bit-count"]
+sql = "bit_count(a::bit(64))"
+operation = "count of the 1 bits"
+operands = ["a"]
+counted = 64
+types = [
+  { a = "int32", result = "int64" },
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.bitstring.bit-count"]
+sql = "bit_count((a + b)::bit(32))"
+operation = "count of the 1 bits"
+operands = [{ operation = "add whole numbers", operands = ["a", "b"] }]
+counted = 32
+types = [
+  { a = "int32", b = "int32", inner = "int32", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.bitstring.bit-count"]
+sql = "bit_count(a::bit(32)) + b"
+operation = "add whole numbers"
+operands = [{ operation = "count of the 1 bits", operands = ["a"], counted = 32 }, "b"]
+types = [
+  { a = "int32", b = "int32", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.bit.bitcount"]
+sql = "bitCount(a)"
+operation = "count of the 1 bits"
+operands = ["a"]
+types = [
+  { a = "int8", counted = 8, result = "uint8" },
+  { a = "uint8", counted = 8, result = "uint8" },
+  { a = "int16", counted = 16, result = "uint8" },
+  { a = "uint16", counted = 16, result = "uint8" },
+  { a = "int32", counted = 32, result = "uint8" },
+  { a = "uint32", counted = 32, result = "uint8" },
+  { a = "int64", counted = 64, result = "uint8" },
+  { a = "uint64", counted = 64, result = "uint8" },
+  { a = "int128", counted = 128, result = "uint8" },
+  { a = "uint128", counted = 128, result = "uint8" },
+  { a = "int256", counted = 256, result = "uint16" },
+  { a = "uint256", counted = 256, result = "uint16" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.bit.bitcount"]
+sql = "bitCount(a + b)"
+operation = "count of the 1 bits"
+operands = [{ operation = "add whole numbers", operands = ["a", "b"] }]
+types = [
+  { a = "int32", b = "int32", inner = "int64", counted = 64, result = "uint8" },
+  { a = "uint8", b = "uint8", inner = "uint16", counted = 16, result = "uint8" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.bit.bitcount"]
+sql = "bitCount(a + b)"
+operation = "count of the 1 bits"
+operands = [{ operation = "add whole numbers", operands = ["a", "b"], past = "wraps" }]
+counted = 64
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "uint8" },
+  { a = "uint64", b = "uint64", inner = "uint64", result = "uint8" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.bit.bitcount"]
+sql = "bitCount(intDiv(a + b, 2))"
+operation = "count of the 1 bits"
+operands = [
+  { operation = "whole-number divide", on_zero = "error even for NULL", operands = [
+    { operation = "add whole numbers", operands = [
+      "a",
+      "b",
+    ], past = "wraps" },
+    "2",
+  ] },
+]
+constant_type = "uint8"
+counted = 64
+types = [
+  { a = "uint64", b = "uint64", innermost = "uint64", inner = "uint64", result = "uint8" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.bit.bitcount"]
+sql = "bitCount(a) + b"
+operation = "add whole numbers"
+operands = [{ operation = "count of the 1 bits", operands = ["a"], counted = 32 }, "b"]
+types = [
+  { a = "int32", b = "int32", inner = "uint8", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.bit-count"]
+sql = "bit_count(a)"
+operation = "count of the 1 bits"
+operands = ["a"]
+types = [
+  { a = "int8", counted = 8, result = "int8" },
+  { a = "uint8", counted = 8, result = "int8" },
+  { a = "int16", counted = 16, result = "int8" },
+  { a = "uint16", counted = 16, result = "int8" },
+  { a = "int32", counted = 32, result = "int8" },
+  { a = "uint32", counted = 32, result = "int8" },
+  { a = "int64", counted = 64, result = "int8" },
+  { a = "uint64", counted = 64, result = "int16" },
+  { a = "int128", counted = 128, result = "int16" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.bit-count"]
+sql = "bit_count(a + b)"
+operation = "count of the 1 bits"
+operands = [{ operation = "add whole numbers", operands = ["a", "b"] }]
+types = [
+  { a = "int32", b = "int32", inner = "int32", counted = 32, result = "int8" },
+  { a = "uint64", b = "uint64", inner = "uint64", counted = 64, result = "int16" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.bit-count"]
+sql = "bit_count(a) + b"
+operation = "add whole numbers"
+operands = [{ operation = "count of the 1 bits", operands = ["a"], counted = 32 }, "b"]
+types = [
+  { a = "int32", b = "int32", inner = "int8", result = "int32" },
+]

@@ -1,0 +1,17 @@
+[[entry]]
+kind = "attempt"
+sealed = "29660330cc78d8249a2f00d229bf23f1f859715157a191013f49ae2e47d9e471"
+head = "4498eda43b03142bfd387265cd2d058950e404e1"
+source = "957c7931cd949a1e1ce84c52e1ec3ca5729de010ed5b027fef82013ea77a3b5d"
+
+[[entry]]
+kind = "result"
+sealed = "29660330cc78d8249a2f00d229bf23f1f859715157a191013f49ae2e47d9e471"
+head = "4498eda43b03142bfd387265cd2d058950e404e1"
+outcome = "passed"
+problems = 0
+made = "a1e22c7f83b7f9d8475d09dc973ac3a7e6a5a9cf9d2f5ead5751a2be0b6d1eac"
+answers = "69e6f1c850a700b90d4bf8957b64755089ec96fdbb55b0b2e489cfff14aebaad"
+source = "957c7931cd949a1e1ce84c52e1ec3ca5729de010ed5b027fef82013ea77a3b5d"
+readers = { "databricks" = { read = 1 } }
+directions = { "databricks to snowflake" = { known_difference = 1 }, "databricks to databricks" = { known_difference = 1 }, "databricks to bigquery" = { known_difference = 1 }, "databricks to postgres" = { known_difference = 1 }, "databricks to clickhouse" = { known_difference = 1 }, "databricks to duckdb" = { known_difference = 1 } }

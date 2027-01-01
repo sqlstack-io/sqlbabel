@@ -1,0 +1,87 @@
+//! Floating point: `+`, `-`, `*`, `/` and a minus sign.
+
+use sqlbabel_tree::operations::models::{
+    FloatOnZero, FloatSource, FloatWidth, NumberType, Operation, Operator, PastFloat, Rounding,
+    ToFloatRule, ZeroSign,
+};
+use sqlbabel_tree::tree::models::{ColumnType as Kind, Node, Unread};
+
+use crate::expressions::_helpers::operators::hidden::between;
+
+/// Whether `+`, `-`, `*` or `/` works in floating point: when either side is. `operator` is `None` for a divide.
+pub(crate) fn is_float(left: Kind, right: Kind) -> bool {
+    matches!(left, Kind::Float(_)) || matches!(right, Kind::Float(_))
+}
+
+/// The operation in floating point, or a divide when there is no `operator`. The other side becomes floating point first.
+pub(crate) fn float_operation(
+    operator: Option<Operator>,
+    (left, left_kind): (Node, Kind),
+    (right, right_kind): (Node, Kind),
+) -> Result<(Node, Kind), Unread> {
+    let width = FloatWidth::Double;
+    let past = PastFloat::InfinityOrZero;
+    let operation = match operator {
+        Some(operator) => Operation::FloatArithmetic {
+            operator,
+            width,
+            past,
+        },
+        None => Operation::FloatDivide {
+            width,
+            on_zero: FloatOnZero::Error,
+            past,
+        },
+    };
+    let node = between(
+        operation,
+        to_float(left, left_kind, width)?,
+        to_float(right, right_kind, width)?,
+    );
+    Ok((node, Kind::Float(width)))
+}
+
+/// A minus sign.
+pub(crate) fn float_negate(value: Node, width: FloatWidth) -> (Node, Kind) {
+    let node = Node::Operation {
+        operation: Operation::FloatNegate(width),
+        operands: vec![value],
+    };
+    (node, Kind::Float(width))
+}
+
+/// Rounding to a whole number. Its functions give a zero without a sign. 32-bit numbers are not read yet.
+pub(crate) fn float_round(
+    value: Node,
+    width: FloatWidth,
+    rounding: Rounding,
+) -> Result<(Node, Kind), Unread> {
+    if width != FloatWidth::Double {
+        return Err(Unread::UnsupportedTypes);
+    }
+    let node = Node::Operation {
+        operation: Operation::FloatRound {
+            width,
+            rounding,
+            zero: ZeroSign::Dropped,
+        },
+        operands: vec![value],
+    };
+    Ok((node, Kind::Float(width)))
+}
+
+/// `node` in this width.
+pub(crate) fn to_float(node: Node, kind: Kind, width: FloatWidth) -> Result<Node, Unread> {
+    let (value, rule) = match kind {
+        Kind::Float(_) => return Ok(node),
+        Kind::Decimal(decimal) => (
+            FloatSource::Exact(NumberType::Decimal(decimal)),
+            ToFloatRule::Nearest,
+        ),
+        Kind::Whole(_) | Kind::FloatList(_) | Kind::Other => return Err(Unread::UnsupportedTypes),
+    };
+    Ok(Node::Operation {
+        operation: Operation::ToFloat { value, width, rule },
+        operands: vec![node],
+    })
+}

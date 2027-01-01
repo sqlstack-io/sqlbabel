@@ -1,13 +1,16 @@
 //! A tree as data, so what a requirement expects can be compared with it.
 
 use serde_json::{Value as Json, json};
-use sqlbabel_tree::operations::main::operation_name::operation_name;
 use sqlbabel_tree::operations::models::{
-    DecimalType, DivideResult, FloatOnZero, FloatSource, FloatWidth, Hides, NanSign, NumberType,
-    OnZero, Operation, PastFloat, PastRounding, PastType, RemainderSign, Rounding, SignOf,
-    SignType, Steps, ToFloatRule, WholeType, ZeroSign,
+    AtPole, AtZero, BelowZero, BucketNan, BucketOf, CastNull, CheckedNull, CommonFails,
+    DecimalType, DigitsBelowZero, DivideResult, EmptyProduct, ExtremeOf, FloatOnZero, FloatSource,
+    FloatWidth, Hides, LengthOf, Letters, ListNulls, MathsFunction, MathsRules, MinusOneAndBelow,
+    NanBeside, NanSign, Nulls, NumberType, OnZero, OnePower, Operation, PastFloat, PastRounding,
+    PastType, PowerLimit, PowerRules, RemainderSign, Replaces, Rounding, SeededFunction, SignOf,
+    SignType, Steps, ToFloatRule, WholeType, WorkedOut, ZeroSign,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
+use sqlbabel_tree::writing::main::operation_name::operation_name;
 
 /// `node`, with every option of every operation in it.
 pub(crate) fn shape(node: &Node) -> Json {
@@ -36,6 +39,14 @@ pub(crate) fn shape(node: &Node) -> Json {
 
 fn operation_shape(operation: Operation) -> Json {
     match operation {
+        Operation::SeededRandom(function) => json!({
+            "function": match function {
+                SeededFunction::SnowflakeRandom => "snowflake random",
+                SeededFunction::DatabricksRand => "databricks rand",
+                SeededFunction::DatabricksRandom => "databricks random",
+                SeededFunction::DatabricksRandn => "databricks randn",
+            },
+        }),
         Operation::ExactDivide {
             dividend,
             divisor,
@@ -64,6 +75,8 @@ fn operation_shape(operation: Operation) -> Json {
             "result": decimal(result),
             "steps": match steps {
                 Steps::Exact => "exact",
+                Steps::ExactOrNull => "exact, NULL when too large",
+                Steps::HeldIn128 => "exact, held in 128 bits",
                 Steps::Signed128 => "signed 128-bit",
             },
         }),
@@ -112,6 +125,35 @@ fn operation_shape(operation: Operation) -> Json {
             json!({"value": whole(value), "result": whole(result)})
         }
         Operation::FloatAbsolute(width) => json!({"value": float(width)}),
+        Operation::SquareRoot(below_zero) => json!({
+            "result": float(FloatWidth::Double),
+            "below_zero": match below_zero {
+                BelowZero::Error => "error",
+                BelowZero::Nan => "NaN",
+                BelowZero::Null => "NULL",
+            },
+        }),
+        Operation::Power(rules) => power_shape(rules),
+        Operation::Maths(rules) => maths_shape(rules),
+        Operation::ListLength { of, past, nulls } => json!({
+            "result": float(FloatWidth::Double),
+            "of": match of {
+                LengthOf::Sizes => "sum of the sizes",
+                LengthOf::Squares => "root of the sum of the squares",
+                LengthOf::Largest => "largest size",
+            },
+            "past": past_float(past),
+            "list_nulls": list_nulls(nulls),
+        }),
+        Operation::ListProduct { empty, past, nulls } => json!({
+            "result": float(FloatWidth::Double),
+            "empty": match empty {
+                EmptyProduct::Null => "NULL",
+                EmptyProduct::Zero => "0",
+            },
+            "past": past_float(past),
+            "list_nulls": list_nulls(nulls),
+        }),
         Operation::Sign { value, result } => json!({
             "value": match value {
                 SignOf::Exact(kind) => exact(kind),
@@ -137,11 +179,13 @@ fn operation_shape(operation: Operation) -> Json {
             digits,
             rounding,
             result,
+            past,
         } => json!({
             "value": decimal(value),
             "digits": digits,
             "rounding": rounding_name(rounding),
             "result": decimal(result),
+            "past": past_rounding(past),
         }),
         Operation::WholeArithmetic {
             operator: _,
@@ -199,6 +243,122 @@ fn operation_shape(operation: Operation) -> Json {
             "past": past_float(past),
         }),
         Operation::FloatNegate(width) => json!({"value": float(width)}),
+        Operation::FloatCheck { width, is: _, null } => json!({
+            "value": float(width),
+            "null": match null {
+                CheckedNull::Null => "NULL",
+                CheckedNull::False => "false",
+            },
+        }),
+        Operation::ToWhole {
+            value,
+            result,
+            past,
+            null,
+        } => json!({
+            "value": exact(value),
+            "result": whole(result),
+            "past": past_name(past),
+            "null": cast_null(null),
+        }),
+        Operation::ToDecimal {
+            value,
+            result,
+            null,
+        } => json!({
+            "value": exact(value),
+            "result": decimal(result),
+            "null": cast_null(null),
+        }),
+        Operation::WholeWithin(kind) => json!({"value": whole(kind)}),
+        Operation::DecimalWithin { kind, .. } => json!({"value": decimal(kind)}),
+        Operation::WholeReplace {
+            value,
+            replaced,
+            with,
+        } => json!({
+            "value": whole(value),
+            "result": whole(value),
+            "replaced": replaced.to_string(),
+            "with": with.to_string(),
+        }),
+        Operation::WholeDigits {
+            value,
+            base,
+            below_zero,
+            letters,
+            whole_groups_of,
+        } => json!({
+            "value": whole(value),
+            "base": base,
+            "below_zero": match below_zero {
+                DigitsBelowZero::MinusSign => json!("minus sign"),
+                DigitsBelowZero::Bits(bits) => json!({"bits": bits}),
+                DigitsBelowZero::Error => json!("error"),
+            },
+            "letters": match letters {
+                Letters::Capital => "capital",
+                Letters::Small => "small",
+            },
+            "whole_groups_of": whole_groups_of,
+        }),
+        Operation::CountBits {
+            value,
+            counted,
+            result,
+        } => json!({"value": whole(value), "counted": counted, "result": whole(result)}),
+        Operation::Common {
+            of: _,
+            left,
+            right,
+            result,
+            past,
+            fails,
+        } => json!({
+            "left": whole(left),
+            "right": whole(right),
+            "result": whole(result),
+            "past": past_name(past),
+            "fails": match fails {
+                CommonFails::Never => "never",
+                CommonFails::ZeroAndLimits => "on zero and the type's limits",
+            },
+        }),
+        Operation::Bucket {
+            of,
+            bounds: _,
+            result,
+        } => match of {
+            BucketOf::Exact { number, bounds } => json!({
+                "value": exact(number),
+                "bounds": decimal(bounds),
+                "result": whole(result),
+            }),
+            BucketOf::Double(nan) => json!({
+                "value": float(FloatWidth::Double),
+                "nan": match nan {
+                    BucketNan::Null => "NULL",
+                    BucketNan::Last => "the last bucket",
+                },
+                "result": whole(result),
+            }),
+        },
+        Operation::TruthAsNumber(kind) => json!({"result": whole(kind)}),
+        Operation::FloatReplace {
+            width,
+            replaces,
+            worked_out,
+        } => json!({
+            "result": float(width),
+            "replaces": match replaces {
+                Replaces::Nan => "NaN",
+                Replaces::NotFiniteOrNull => "NaN, infinity and NULL",
+            },
+            "worked_out": match worked_out {
+                WorkedOut::WhenNeeded => "when needed",
+                WorkedOut::Always => "always",
+            },
+        }),
         Operation::FloatRound {
             width,
             rounding,
@@ -220,7 +380,39 @@ fn operation_shape(operation: Operation) -> Json {
                 ToFloatRule::LongDigitsThenDivide => "digits to 64 bits, then divide",
             },
         }),
-        Operation::MayHideDivideByZero(hides) => json!({
+        Operation::Extreme {
+            pick: _,
+            nulls,
+            value,
+        } => {
+            let nulls = match nulls {
+                Nulls::Skipped => "skipped",
+                Nulls::NullIfAny => "NULL if any",
+                Nulls::NullIfFirst => "NULL if the first is",
+                Nulls::NullIfSecond => "NULL if the second is",
+            };
+            match value {
+                ExtremeOf::Exact {
+                    left,
+                    right,
+                    result,
+                } => json!({
+                    "nulls": nulls,
+                    "left": exact(left),
+                    "right": exact(right),
+                    "result": exact(result),
+                }),
+                ExtremeOf::Float { width, nan } => json!({
+                    "nulls": nulls,
+                    "nan": match nan {
+                        NanBeside::Wins => "wins",
+                        NanBeside::Skipped => "skipped",
+                    },
+                    "result": float(width),
+                }),
+            }
+        }
+        Operation::MayHideFailure(hides) => json!({
             "hides": match hides {
                 Hides::BesideZeroOrNull => "beside zero or NULL",
                 Hides::AfterNull => "after NULL",
@@ -275,6 +467,7 @@ fn past_name(past: PastType) -> &'static str {
     match past {
         PastType::Error => "error",
         PastType::Wraps => "wraps",
+        PastType::Null => "NULL",
     }
 }
 
@@ -282,7 +475,16 @@ fn past_rounding(past: PastRounding) -> &'static str {
     match past {
         PastRounding::Error => "error",
         PastRounding::Wraps => "wraps",
+        PastRounding::WrapsBeforeCut => "wraps before digits are cut",
         PastRounding::MultipleBelow => "multiple below",
+        PastRounding::Null => "NULL",
+    }
+}
+
+fn list_nulls(nulls: ListNulls) -> &'static str {
+    match nulls {
+        ListNulls::Possible => "possible",
+        ListNulls::Never => "never",
     }
 }
 
@@ -290,6 +492,7 @@ fn past_float(past: PastFloat) -> &'static str {
     match past {
         PastFloat::InfinityOrZero => "infinity or zero",
         PastFloat::ErrorOrZero => "error or zero",
+        PastFloat::NullOrZero => "NULL or zero",
         PastFloat::Error => "error",
     }
 }
@@ -318,4 +521,72 @@ fn exact(kind: NumberType) -> Json {
 
 fn decimal(kind: DecimalType) -> Json {
     json!([kind.precision, kind.scale])
+}
+
+fn maths_shape(rules: MathsRules) -> Json {
+    let mut shown = json!({
+        "result": float(FloatWidth::Double),
+        "past": past_float(rules.past),
+        "measured_max_ulps": rules.measured_max_ulps,
+    });
+    let special = match rules.function {
+        MathsFunction::LongSide
+        | MathsFunction::Secant
+        | MathsFunction::ErrorFunction
+        | MathsFunction::ErrorFunctionRest => None,
+        MathsFunction::Gamma(AtPole::Error) | MathsFunction::LogGamma(AtPole::Error) => {
+            Some(("at_pole", "error"))
+        }
+        MathsFunction::Gamma(AtPole::Float) => Some(("at_pole", "infinity or NaN")),
+        MathsFunction::LogGamma(AtPole::Float) => Some(("at_pole", "infinity")),
+        MathsFunction::LogOfOnePlus(MinusOneAndBelow::Null) => {
+            Some(("minus_one_and_below", "NULL"))
+        }
+        MathsFunction::LogOfOnePlus(MinusOneAndBelow::Float) => {
+            Some(("minus_one_and_below", "minus infinity or NaN"))
+        }
+        MathsFunction::Cosecant(AtZero::Error) => Some(("at_zero", "error")),
+        MathsFunction::Cosecant(AtZero::Infinity) => Some(("at_zero", "infinity")),
+        MathsFunction::Cosecant(AtZero::Null) => Some(("at_zero", "NULL")),
+    };
+    if let (Some((name, rule)), Some(fields)) = (special, shown.as_object_mut()) {
+        fields.insert(name.to_owned(), rule.into());
+    }
+    shown
+}
+
+fn power_shape(rules: PowerRules) -> Json {
+    let limit = |limit, infinite| match limit {
+        PowerLimit::Error => "error",
+        PowerLimit::Float => infinite,
+        PowerLimit::Null => "NULL",
+    };
+    let below_zero = |rule| match rule {
+        BelowZero::Error => "error",
+        BelowZero::Nan => "NaN",
+        BelowZero::Null => "NULL",
+    };
+    json!({
+        "result": float(FloatWidth::Double),
+        "zero_to_negative": limit(rules.zero_to_negative, "infinity"),
+        "zero_to_minus_infinity": limit(rules.zero_to_minus_infinity, "infinity"),
+        "negative_to_fraction": below_zero(rules.negative_to_fraction),
+        "minus_infinity_to_fraction": limit(rules.minus_infinity_to_fraction, "infinity or zero"),
+        "negative_to_nan": below_zero(rules.negative_to_nan),
+        "one": match rules.one {
+            OnePower::One => "1",
+            OnePower::Nan => "NaN",
+        },
+        "past": past_float(rules.past),
+        "measured_max_ulps": rules.measured_max_ulps,
+        "measured_max_ulps_near_one": rules.measured_max_ulps_near_one,
+    })
+}
+
+fn cast_null(null: CastNull) -> &'static str {
+    match null {
+        CastNull::Null => "NULL",
+        CastNull::Error => "error",
+        CastNull::NullOrError => "NULL or error",
+    }
 }

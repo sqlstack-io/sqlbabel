@@ -231,8 +231,21 @@ operation = "round"
 operands = [{ operation = "add", operands = ["a", "b"] }]
 digits = -1
 rounding = "down"
+past = "wraps before digits are cut"
 types = [
   { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 0] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.floor"]
+sql = "FLOOR(a + b, -1)"
+operation = "round"
+operands = [{ operation = "add", operands = ["a", "b"] }]
+digits = -1
+rounding = "down"
+types = [
+  { a = [38, 2], b = [38, 2], inner = [38, 2], result = [38, 0] },
 ]
 
 [[requirement]]
@@ -457,6 +470,31 @@ types = [
 ]
 
 [[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.floor"]
+sql = "SAFE.FLOOR(a)"
+operation = "round"
+operands = ["a"]
+digits = 0
+rounding = "down"
+past = "NULL"
+types = [
+  { a = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.floor"]
+sql = "SAFE.FLOOR(a)"
+operation = "round"
+operands = ["a"]
+digits = 0
+rounding = "down"
+types = [
+  { a = [10, 2], result = [38, 9] },
+]
+
+[[requirement]]
 warehouse = "postgres"
 features = ["pg.functions.math.floor"]
 sql = "floor(a)"
@@ -634,8 +672,10 @@ operation = "round"
 operands = [{ operation = "add", operands = ["a", "b"] }]
 digits = -1
 rounding = "down"
+past = "wraps"
 types = [
   { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 0] },
+  { a = [38, 2], b = [38, 2], inner = [38, 2], result = [38, 2] },
 ]
 
 [[requirement]]

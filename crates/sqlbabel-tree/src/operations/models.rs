@@ -1,8 +1,12 @@
 //! The operations. None can hold a query's own names, values or SQL, so a recipe cannot depend on them.
 
+use crate::operations::types::{CastSide, StoredType};
+
 /// What an operation means. Every option that changes an answer is a typed field.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Operation {
+    /// A random number that one warehouse's own function works out from a seed, a written 64-bit whole number. No other function gives the same one, so only that function can stand for it, and it is never part of another operation.
+    SeededRandom(SeededFunction),
     /// The first operand divided by the second, exactly, then rounded.
     ExactDivide {
         /// The dividend's type.
@@ -55,6 +59,8 @@ pub enum Operation {
         rounding: Rounding,
         /// The answer's type.
         result: DecimalType,
+        /// What an answer past 38 digits does.
+        past: PastRounding,
     },
     /// Two whole numbers added, subtracted or multiplied, exactly.
     WholeArithmetic {
@@ -84,6 +90,72 @@ pub enum Operation {
         value: WholeType,
         /// The answer's type.
         result: WholeType,
+    },
+    /// How many bits are 1 in a whole number written in `counted` bits. One below zero is written as 2 to that power more than it is, so -1 has `counted` of them. Only the lowest bits are counted of one that needs more. The result holds every answer.
+    CountBits {
+        /// Its type.
+        value: WholeType,
+        /// The bits it is written in, at most 256.
+        counted: u16,
+        /// The answer's type.
+        result: WholeType,
+    },
+    /// A whole number as text, in the digits of another base, then the letters from A. Zero is `0`, and there are no other zeros in front unless `whole_groups_of` asks for them.
+    WholeDigits {
+        /// Its type.
+        value: WholeType,
+        /// The base, from 2 to 36.
+        base: u8,
+        /// What a number below zero gives.
+        below_zero: DigitsBelowZero,
+        /// The size of the letters.
+        letters: Letters,
+        /// Zeros are added in front until the number of digits is a multiple of this. 1 adds none.
+        whole_groups_of: u8,
+    },
+    /// An exact number without decimals in a whole-number type, as a cast gives it. A reader rounds one with decimals first.
+    ToWhole {
+        /// Its type.
+        value: NumberType,
+        /// The answer's type.
+        result: WholeType,
+        /// What a number outside that type does.
+        past: PastType,
+        /// What NULL does.
+        null: CastNull,
+    },
+    /// A whole number that must fit this type. The query fails where it does not. NULL stays NULL. Only writers use it, on a warehouse that calculates in a wider type than the source.
+    WholeWithin(WholeType),
+    /// The same for a decimal.
+    DecimalWithin {
+        /// Its type.
+        kind: DecimalType,
+        /// Where that type ends.
+        end: DecimalEnd,
+    },
+    /// A whole number, or another one in its place where it is the one named. NULL stays NULL.
+    WholeReplace {
+        /// Its type and the answer's.
+        value: WholeType,
+        /// The number that is replaced.
+        replaced: i128,
+        /// What takes its place.
+        with: i128,
+    },
+    /// The greatest number that divides two whole numbers, or the lowest one that both divide. It is exact and never below zero. Beside 0, the greatest divisor is the other number without its sign, and the lowest multiple is 0.
+    Common {
+        /// Which of the two.
+        of: CommonOf,
+        /// The first one's type.
+        left: WholeType,
+        /// The second one's type.
+        right: WholeType,
+        /// The answer's type.
+        result: WholeType,
+        /// What an answer outside that type does.
+        past: PastType,
+        /// Which numbers fail although they have an answer.
+        fails: CommonFails,
     },
     /// A whole number rounded once to a written number of digits.
     WholeRound {
@@ -129,6 +201,15 @@ pub enum Operation {
         /// The decimal it becomes.
         result: DecimalType,
     },
+    /// An exact number in a decimal type that holds every value of its own, as a cast gives it. It changes no number. A reader rounds one with more decimals first.
+    ToDecimal {
+        /// Its type.
+        value: NumberType,
+        /// The answer's type.
+        result: DecimalType,
+        /// What NULL does.
+        null: CastNull,
+    },
     /// Two floating-point numbers of one width added, subtracted or multiplied, and rounded once to that width, as IEEE 754 says.
     FloatArithmetic {
         /// Which of the three.
@@ -165,6 +246,50 @@ pub enum Operation {
         /// What -0 gives.
         zero: ZeroSign,
     },
+    /// The square root of a 64-bit floating-point number, rounded to the nearest one. The root of -0 is -0.
+    SquareRoot(BelowZero),
+    /// The first 64-bit floating-point number to the power of the second. No warehouse promises the last digits, so the answer is only near the exact one, as `measured_max_ulps` says. Where the rules say nothing, C's `pow` does: anything to the power of 0 is 1, and a zero or an infinity below zero keeps its sign only to an odd power.
+    Power(PowerRules),
+    /// A maths function of 64-bit floating-point numbers. As for a power, the answer is only near the exact one.
+    Maths(MathsRules),
+    /// The length of a list of 64-bit floating-point numbers, as a vector. An empty list gives 0, a NULL list NULL, and a NULL inside the list fails.
+    ListLength {
+        /// How it is measured.
+        of: LengthOf,
+        /// What a sum too large for floating point does.
+        past: PastFloat,
+        /// Whether the list may be NULL or hold one.
+        nulls: ListNulls,
+    },
+    /// The numbers of a list of 64-bit floating-point numbers multiplied from the first to the last, starting at 1 and rounding once after each. A NULL in it is skipped. A NULL list, and one of nothing but NULLs, give NULL.
+    ListProduct {
+        /// What a list with nothing in it gives.
+        empty: EmptyProduct,
+        /// What a step between two finite numbers does when its answer is too large, or too small to be anything but zero.
+        past: PastFloat,
+        /// Whether the list may be NULL or hold one.
+        nulls: ListNulls,
+    },
+    /// Whether a floating-point number is NaN, infinite or finite: true or false.
+    FloatCheck {
+        /// The operand's width.
+        width: FloatWidth,
+        /// Which of the three.
+        is: FloatIs,
+        /// What NULL gives.
+        null: CheckedNull,
+    },
+    /// True as 1 and false as 0, in this type. NULL stays NULL.
+    TruthAsNumber(WholeType),
+    /// The first floating-point number, or the second where the first is one of those `replaces` names.
+    FloatReplace {
+        /// The width of both and of the answer.
+        width: FloatWidth,
+        /// What the second takes the place of.
+        replaces: Replaces,
+        /// When the second is worked out, and so when its failure counts.
+        worked_out: WorkedOut,
+    },
     /// A floating-point number rounded to a whole one, which is always exact. Infinity and NaN stay as they are.
     FloatRound {
         /// The width of the operand and of the answer.
@@ -183,8 +308,216 @@ pub enum Operation {
         /// How it is rounded.
         rule: ToFloatRule,
     },
-    /// An operation on two values, as a warehouse works it out that can answer without noticing a divide by zero in one of them. Whether it does depends on how the table is stored.
-    MayHideDivideByZero(Hides),
+    /// The greatest or the least of two values, both converted to one type first. Of two that are equal, such as 0 and -0, the first.
+    Extreme {
+        /// Which of the two.
+        pick: Pick,
+        /// What NULL on one side does.
+        nulls: Nulls,
+        /// What the two values are.
+        value: ExtremeOf,
+    },
+    /// How many bounds a number has reached, which are those at or below it. The first operand is the number. The others are the bounds, numbers written in the query, lowest first. Two equal ones both count. NULL gives NULL.
+    Bucket {
+        /// What is compared.
+        of: BucketOf,
+        /// How many bounds there are, at least one.
+        bounds: u16,
+        /// The answer's type.
+        result: WholeType,
+    },
+    /// An operation on two values, as a warehouse works it out that can answer without noticing that one of them fails, on a divide by zero for one. Whether it does depends on how the table is stored.
+    MayHideFailure(Hides),
+}
+
+/// What `ToWhole` and `ToDecimal` do with NULL.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum CastNull {
+    /// It stays NULL.
+    Null,
+    /// The query fails, as ClickHouse's does in a cast to a type that is not `Nullable`.
+    Error,
+    /// It stays NULL, or the query fails. ClickHouse keeps a number under each NULL, which depends on how the value was stored, and its cast of a decimal fails when that is past the type.
+    NullOrError,
+}
+
+/// What `Bucket` compares.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum BucketOf {
+    /// Exact numbers, by their exact values. No bound is rounded to the number's decimals.
+    Exact {
+        /// The number's type.
+        number: NumberType,
+        /// The smallest type that holds every bound.
+        bounds: DecimalType,
+    },
+    /// 64-bit floating-point numbers. 0 and -0 are equal.
+    Double(BucketNan),
+}
+
+/// What `Bucket` gives for NaN.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum BucketNan {
+    /// NULL.
+    Null,
+    /// The last bucket, as if it were the greatest number.
+    Last,
+}
+
+/// Which of the two `Common` gives.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum CommonOf {
+    /// The greatest common divisor.
+    Divisor,
+    /// The lowest common multiple.
+    Multiple,
+}
+
+/// Which numbers `Common` fails on although they have an answer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum CommonFails {
+    /// None.
+    Never,
+    /// ClickHouse's: 0 on either side, the smallest number of a signed type beside -1 of another, and, where the answer's type is signed and has 64 bits or more, the smallest or largest number of that type on either side.
+    ZeroAndLimits,
+}
+
+/// Which of two values `Extreme` gives.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Pick {
+    /// The greatest.
+    Greatest,
+    /// The least.
+    Least,
+}
+
+/// What NULL on one side of `Extreme` gives. NULL on both always gives NULL.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Nulls {
+    /// The other side.
+    Skipped,
+    /// NULL.
+    NullIfAny,
+    /// NULL when it is the first. Writers use this where the second is a number written in the query, which is never NULL.
+    NullIfFirst,
+    /// NULL when it is the second, where the first is such a number.
+    NullIfSecond,
+}
+
+/// What `Extreme` compares.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ExtremeOf {
+    /// Exact numbers. One that `result` cannot hold is an error, whichever side is the answer.
+    Exact {
+        /// The first one's type.
+        left: NumberType,
+        /// The second one's type.
+        right: NumberType,
+        /// The type both become. It has every decimal of both.
+        result: NumberType,
+    },
+    /// Floating-point numbers of one width.
+    Float {
+        /// Their width.
+        width: FloatWidth,
+        /// What NaN on one side does.
+        nan: NanBeside,
+    },
+}
+
+/// What NaN beside a number gives in `Extreme`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum NanBeside {
+    /// NaN.
+    Wins,
+    /// The number.
+    Skipped,
+}
+
+/// A warehouse's own functions for `Extreme`.
+#[derive(Clone, Copy, Debug)]
+pub struct ExtremeFunctions {
+    /// The text before the two sides, for the greatest.
+    pub greatest: &'static str,
+    /// The text before the two sides, for the least.
+    pub least: &'static str,
+    /// The text after the two sides.
+    pub close: &'static str,
+    /// What they do with NULL.
+    pub nulls: Nulls,
+    /// The type a side or an answer has there.
+    pub stored: StoredType,
+    /// Whether they put two decimals in the last type, or one that holds as much, without being told.
+    pub by_itself: fn(DecimalType, DecimalType, DecimalType) -> bool,
+    /// A side in another type.
+    pub cast: CastSide,
+}
+
+/// What `ListLength` gives. Sums are added in any order, so their last digits are not certain.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum LengthOf {
+    /// The sum of the numbers without their signs. NaN gives NaN.
+    Sizes,
+    /// The square root of the sum of the squares, each rounded to 64 bits first. So a square can be infinity or 0 where the length itself would not be. NaN gives NaN.
+    Squares,
+    /// The largest number without its sign. NaN is skipped, and a list of nothing else gives 0.
+    Largest,
+}
+
+/// What `ListProduct` gives for a list with nothing in it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum EmptyProduct {
+    /// NULL.
+    Null,
+    /// 0, which is ClickHouse's.
+    Zero,
+}
+
+/// What is known about NULL in the list of `ListLength` or `ListProduct`. A column's type does not say, so a reader only claims `Never` where its warehouse cannot hold one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ListNulls {
+    /// The list may be NULL or hold a NULL.
+    Possible,
+    /// Neither the list nor anything in it is ever NULL.
+    Never,
+}
+
+/// What `FloatCheck` looks for. Every floating-point number is exactly one of them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum FloatIs {
+    /// Not a number.
+    Nan,
+    /// Infinity, of either sign.
+    Infinite,
+    /// Neither of them.
+    Finite,
+}
+
+/// What `FloatReplace` replaces.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Replaces {
+    /// NaN. NULL stays NULL.
+    Nan,
+    /// NaN, either infinity, and NULL.
+    NotFiniteOrNull,
+}
+
+/// When `FloatReplace` works out its second side.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum WorkedOut {
+    /// Only for a row that needs it.
+    WhenNeeded,
+    /// For every row, so its failure counts even where it is not the answer.
+    Always,
+}
+
+/// What `FloatCheck` gives for NULL.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum CheckedNull {
+    /// NULL.
+    Null,
+    /// False, as Databricks does.
+    False,
 }
 
 /// How many bits a floating-point number has.
@@ -203,6 +536,8 @@ pub enum PastFloat {
     InfinityOrZero,
     /// Too large fails, and too small becomes zero.
     ErrorOrZero,
+    /// Too large, from two finite numbers, becomes NULL, and too small becomes zero. A failure on the way to an operand still fails.
+    NullOrZero,
     /// Both fail.
     Error,
 }
@@ -279,7 +614,7 @@ pub enum ToFloatRule {
     LongDigitsThenDivide,
 }
 
-/// Beside what a warehouse may not notice a divide by zero.
+/// Beside what a warehouse may not notice a failure.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Hides {
     /// A value it knows to be NULL in every row or, in a multiply, zero in every row, as Snowflake does.
@@ -308,6 +643,26 @@ pub enum NumberType {
     Whole(WholeType),
 }
 
+/// What the digits of a number below zero are.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum DigitsBelowZero {
+    /// A minus sign, then the digits of its size.
+    MinusSign,
+    /// The digits of 2 to the power of this many bits more than it is, so -1 has every bit set.
+    Bits(u16),
+    /// The query fails.
+    Error,
+}
+
+/// The size of the letters used as digits.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Letters {
+    /// A to Z.
+    Capital,
+    /// a to z.
+    Small,
+}
+
 /// What a whole-number answer outside its type does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum PastType {
@@ -315,17 +670,23 @@ pub enum PastType {
     Error,
     /// The answer wraps round to a wrong number without an error, as ClickHouse's does.
     Wraps,
+    /// The answer is NULL. A failure on the way to an operand still fails.
+    Null,
 }
 
-/// What a whole number rounded to one outside its type does.
+/// What a number rounded to one outside its type does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum PastRounding {
     /// The query fails.
     Error,
     /// The answer wraps round to a wrong number without an error, as ClickHouse's signed ones do.
     Wraps,
+    /// What is added to round wraps round in 128 bits, and then digits are cut off, as Snowflake's `ROUND` does. The answer of its `FLOOR` and `CEIL` of a number without decimals wraps round itself. Both are wrong, without an error.
+    WrapsBeforeCut,
     /// The answer is the next multiple below, which is wrong, without an error, as ClickHouse's unsigned ones are.
     MultipleBelow,
+    /// The answer is NULL. A failure on the way to an operand still fails.
+    Null,
 }
 
 /// What `Arithmetic` does.
@@ -344,8 +705,136 @@ pub enum Operator {
 pub enum Steps {
     /// Every step is exact.
     Exact,
+    /// The same, and an answer with more digits before the point than the result holds is NULL. A failure on the way to an operand still fails.
+    ExactOrNull,
+    /// Every step is exact, and the answer is held in signed 128 bits of last decimals, as 38 digits are on Snowflake. So some numbers with one more digit are kept, and one past the bits fails. A side that is given more decimals first fails past 38 digits.
+    HeldIn128,
     /// In signed 128-bit whole numbers of last decimals, as ClickHouse does. Writing a side of an add or subtract with the result's decimals wraps round without an error, then adding or subtracting them fails when it does not fit. A product wraps round without an error.
     Signed128,
+}
+
+/// Where a decimal type ends.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum DecimalEnd {
+    /// At its digits.
+    Digits,
+    /// At signed 128 bits of its last decimals.
+    Signed128,
+}
+
+/// What the square root of a number below zero gives. NaN is not below zero.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum BelowZero {
+    /// It fails.
+    Error,
+    /// NaN.
+    Nan,
+    /// NULL.
+    Null,
+}
+
+/// Which maths function, and what one warehouse gives where others do not agree.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct MathsRules {
+    /// The function.
+    pub function: MathsFunction,
+    /// What an answer that floating point cannot hold does.
+    pub past: PastFloat,
+    /// The most neighbouring 64-bit floating-point numbers the answer may be from the exact one rounded once. It comes from what was measured, and is not a promise.
+    pub measured_max_ulps: u8,
+}
+
+/// The functions of `Maths`. NaN gives NaN, and NULL gives NULL.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum MathsFunction {
+    /// The square root of both squares added up, as C's `hypot` gives it: only the answer itself can be too large, and an infinity beside NaN gives infinity.
+    LongSide,
+    /// The natural logarithm of 1 plus the operand, close for a tiny one too.
+    LogOfOnePlus(MinusOneAndBelow),
+    /// 1 divided by the cosine. NaN for an infinity.
+    Secant,
+    /// 1 divided by the sine. NaN for an infinity.
+    Cosecant(AtZero),
+    /// Twice the area under the bell curve `exp(-x * x) / sqrt(pi)` from 0 to the operand: `erf`.
+    ErrorFunction,
+    /// 1 less the error function, close for a tiny answer too: `erfc`.
+    ErrorFunctionRest,
+    /// Gamma, which is the factorial of a whole number less 1.
+    Gamma(AtPole),
+    /// The natural logarithm of the size of gamma.
+    LogGamma(AtPole),
+}
+
+/// What gamma and its logarithm give where gamma has no value: for zero, for a whole number below it, and for minus infinity.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum AtPole {
+    /// It fails, but the logarithm for minus infinity is infinity.
+    Error,
+    /// Gamma is infinity with the sign of a zero, and NaN for the others. Its logarithm is infinity for all of them.
+    Float,
+}
+
+/// What the logarithm of 1 plus a number gives for -1 and every number below it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum MinusOneAndBelow {
+    /// NULL.
+    Null,
+    /// Minus infinity for -1, and NaN below it.
+    Float,
+}
+
+/// What a cosecant gives for zero.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum AtZero {
+    /// It fails.
+    Error,
+    /// Infinity with the sign of the zero.
+    Infinity,
+    /// NULL.
+    Null,
+}
+
+/// What a power gives in the cases warehouses do not agree on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct PowerRules {
+    /// 0 to a finite power below zero. To an odd one, the infinity has the sign of the 0.
+    pub zero_to_negative: PowerLimit,
+    /// 0 to the power of minus infinity.
+    pub zero_to_minus_infinity: PowerLimit,
+    /// A finite number below zero to a finite power that is not whole.
+    pub negative_to_fraction: BelowZero,
+    /// Minus infinity to such a power.
+    pub minus_infinity_to_fraction: PowerLimit,
+    /// A number below zero, or minus infinity, to the power of NaN.
+    pub negative_to_nan: BelowZero,
+    /// 1 to the power of NaN, and 1 or -1 to the power of an infinity.
+    pub one: OnePower,
+    /// What an answer that floating point cannot hold does.
+    pub past: PastFloat,
+    /// The most neighbouring 64-bit floating-point numbers the answer may be from the exact one rounded once. It comes from what was measured, and is not a promise.
+    pub measured_max_ulps: u8,
+    /// The same for a base whose size is within 1/16 of 1, where a huge exponent makes ClickHouse less exact.
+    pub measured_max_ulps_near_one: u8,
+}
+
+/// What a power gives where its exact answer is infinite or zero.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum PowerLimit {
+    /// It fails.
+    Error,
+    /// Infinity or zero.
+    Float,
+    /// NULL.
+    Null,
+}
+
+/// What 1 gives to a power that is not a number, or infinite.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum OnePower {
+    /// 1.
+    One,
+    /// NaN.
+    Nan,
 }
 
 /// An exact decimal type.
@@ -409,4 +898,17 @@ pub enum OnZero {
     Zero,
     /// The same, and a NULL divisor counts as zero.
     ZeroEvenIfDivisorNull,
+}
+
+/// The functions of `SeededRandom`, each by its own name.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SeededFunction {
+    /// Snowflake's `RANDOM`: a signed 64-bit whole number.
+    SnowflakeRandom,
+    /// Databricks's `rand`: a 64-bit floating-point number from 0 up to 1.
+    DatabricksRand,
+    /// Databricks's `random`, which is also from 0 up to 1.
+    DatabricksRandom,
+    /// Databricks's `randn`: a 64-bit floating-point number around 0, of any size.
+    DatabricksRandn,
 }

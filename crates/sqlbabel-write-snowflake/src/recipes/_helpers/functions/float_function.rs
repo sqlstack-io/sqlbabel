@@ -1,0 +1,44 @@
+//! `float_function`: Snowflake's SQL for the functions of floating-point numbers alone.
+
+use sqlbabel_tree::operations::main::sql::filled::filled;
+use sqlbabel_tree::operations::models::{BelowZero, Operation, Replaces};
+use sqlbabel_tree::writing::models::Piece;
+
+use crate::recipes::_helpers::functions::float_check::float_check;
+use crate::recipes::_helpers::functions::float_round::float_round;
+use crate::recipes::_helpers::functions::list_length::list_length;
+use crate::recipes::_helpers::functions::list_product::list_product;
+use crate::recipes::_helpers::functions::maths::maths;
+use crate::recipes::_helpers::functions::power::power;
+
+/// A check, a replacement for NaN, rounding to a whole number, a power, another maths function or a square root. `None` for any other operation.
+pub(crate) fn float_function(operation: Operation) -> Option<Vec<Piece>> {
+    match operation {
+        Operation::FloatRound {
+            width,
+            rounding,
+            zero,
+        } => float_round(width, rounding, zero),
+        Operation::FloatCheck { .. } | Operation::TruthAsNumber(_) => float_check(operation),
+        Operation::FloatReplace {
+            replaces: Replaces::Nan,
+            ..
+        } => Some(filled("CASE WHEN # = 'NaN'::FLOAT THEN @ ELSE # END")),
+        Operation::FloatReplace {
+            replaces: Replaces::NotFiniteOrNull,
+            ..
+        } => Some(filled("CASE WHEN ABS(#) < 'inf'::FLOAT THEN # ELSE @ END")),
+        Operation::Power(rules) => power(rules),
+        Operation::Maths(rules) => maths(rules),
+        Operation::ListLength { of, past, .. } => list_length(of, past),
+        Operation::ListProduct { empty, past, nulls } => list_product(empty, past, nulls),
+        Operation::SquareRoot(BelowZero::Error) => Some(filled("SQRT(#)")),
+        Operation::SquareRoot(BelowZero::Null) => {
+            Some(filled("CASE WHEN # < 0 THEN NULL ELSE SQRT(#) END"))
+        }
+        Operation::SquareRoot(BelowZero::Nan) => {
+            Some(filled("CASE WHEN # < 0 THEN 'NaN'::FLOAT ELSE SQRT(#) END"))
+        }
+        _ => None,
+    }
+}

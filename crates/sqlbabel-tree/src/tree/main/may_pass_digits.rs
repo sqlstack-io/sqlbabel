@@ -1,8 +1,8 @@
 //! `may_pass_digits`: whether a decimal can have more digits than a warehouse's type says.
 
-use crate::operations::main::digits_of_whole::digits_of_whole;
-use crate::operations::main::exact_result::exact_result;
-use crate::operations::main::exact_rounded::exact_rounded;
+use crate::operations::main::exact::digits_of_whole::digits_of_whole;
+use crate::operations::main::exact::exact_result::exact_result;
+use crate::operations::main::exact::exact_rounded::exact_rounded;
 use crate::operations::models::{DecimalType, DivideResult, Operation};
 use crate::tree::models::Node;
 
@@ -40,7 +40,7 @@ pub fn may_pass_digits(node: &Node, most: u8) -> bool {
         Operation::Negate { .. }
         | Operation::Absolute { .. }
         | Operation::Sign { .. }
-        | Operation::MayHideDivideByZero(_) => Some(0),
+        | Operation::MayHideFailure(_) => Some(0),
         _ => None,
     };
     digits.is_none_or(|digits| digits > most)

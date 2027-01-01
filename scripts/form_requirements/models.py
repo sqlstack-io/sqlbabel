@@ -29,6 +29,23 @@ class FloatType:
 
 
 @dataclass(frozen=True)
+class ListType:
+    """A list of floating-point numbers of `bits` bits. Its value is written as `[1, nan, NULL]`."""
+
+    bits: int
+
+
+@dataclass(frozen=True)
+class TruthType:
+    """True or false, which is not 1 or 0."""
+
+
+@dataclass(frozen=True)
+class TextType:
+    """Text, compared letter by letter."""
+
+
+@dataclass(frozen=True)
 class FloatResult:
     """An operation's answer. `past` is one too large, or rounded to zero from another number."""
 

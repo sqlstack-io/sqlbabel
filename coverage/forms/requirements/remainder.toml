@@ -10,10 +10,20 @@ form = "Remainder"
 "dd.functions.numeric.fmod" = "answers in floating point; next, with floating-point rows"
 
 [not_covered.columns]
+"a calculation inside SAFE.MOD on BigQuery" = "a failure of the calculation must not become NULL, and that was not tested"
 "a floating-point column" = "next, with floating-point rows"
 "two signed ClickHouse columns" = "fails on the smallest number over -1, whose remainder is 0; waits for a named difference"
 "decimals that need more than 38 digits once lined up" = "Snowflake fails and DuckDB answers in floating point"
 "ClickHouse decimals of which twice the decimals do not fit their storage" = "fails on every row"
+
+[[left_out]]
+claim = "a calculation inside SAFE.MOD on BigQuery"
+warehouse = "bigquery"
+refused = [
+  { sql = "SAFE.MOD(a + 1, b)", a = "int64", b = "int64" },
+  { sql = "SAFE.MOD(a, b - 1)", a = "int64", b = "int64" },
+]
+read = { sql = "SAFE.MOD(a, b)", a = "int64", b = "int64" }
 
 [[left_out]]
 claim = "ch.functions.arithmetic.modornull"
@@ -228,6 +238,20 @@ types = [
 
 [[requirement]]
 warehouse = "databricks"
+features = ["db.functions.percentsign"]
+sql = "(a + 1) % nullif(b, 0)"
+operation = "remainder"
+operands = [{ operation = "add whole numbers", operands = ["a", "1"] }, "b"]
+sign = "the dividend's"
+on_zero = "NULL"
+hides = "beside NULL"
+constant_type = "int32"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
 features = ["db.functions.try-mod"]
 sql = "try_mod(a, b)"
 operation = "remainder"
@@ -272,6 +296,33 @@ types = [
 warehouse = "bigquery"
 features = ["bq.functions.mathematical.mod"]
 sql = "MOD(a, NULLIF(b, 0))"
+operation = "remainder"
+operands = ["a", "b"]
+sign = "the dividend's"
+on_zero = "NULL"
+types = [
+  { a = "int64", b = "int64", result = "int64" },
+  { a = [10, 2], b = [5, 2], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.mod"]
+sql = "MOD(a + 1, NULLIF(b, 0))"
+operation = "remainder"
+operands = [{ operation = "add whole numbers", operands = ["a", "1"] }, "b"]
+sign = "the dividend's"
+on_zero = "NULL"
+hides = "beside NULL"
+constant_type = "int64"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.mod"]
+sql = "SAFE.MOD(a, b)"
 operation = "remainder"
 operands = ["a", "b"]
 sign = "the dividend's"
@@ -484,4 +535,95 @@ on_zero = "NULL"
 types = [
   { a = "int32", b = "int32", result = "int32" },
   { a = [10, 2], b = [5, 2], result = [10, 2] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-percent"]
+sql = "(a + 1) % nullif(b, 0)"
+operation = "remainder"
+operands = [{ operation = "add whole numbers", operands = ["a", "1"] }, "b"]
+sign = "the dividend's"
+on_zero = "NULL"
+constant_type = "int64"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.mod"]
+sql = "MOD(a + a, NULLIF(b, 0))"
+operation = "remainder"
+operands = [{ operation = "add", operands = ["a", "a"], steps = "exact, held in 128 bits" }, "b"]
+sign = "the dividend's"
+on_zero = "NULL"
+hides = "beside zero or NULL"
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 0] },
+  { a = [38, 2], b = [5, 0], inner = [38, 2], result = [38, 2] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.mod"]
+sql = "MOD(a, NULLIF(b + b, 0))"
+operation = "remainder"
+operands = ["a", { operation = "add", operands = ["b", "b"], steps = "exact, held in 128 bits" }]
+sign = "the dividend's"
+on_zero = "NULL"
+hides = "beside zero or NULL"
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 0] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.percentsign"]
+sql = "(a + a) % nullif(b, 0)"
+operation = "remainder"
+operands = [{ operation = "add", operands = ["a", "a"] }, "b"]
+sign = "the dividend's"
+on_zero = "NULL"
+hides = "beside NULL"
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 0] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.mod"]
+sql = "MOD(a + a, NULLIF(b, 0))"
+operation = "remainder"
+operands = [{ operation = "add", operands = ["a", "a"] }, "b"]
+sign = "the dividend's"
+on_zero = "NULL"
+hides = "beside NULL"
+types = [
+  { a = [38, 9], b = [38, 9], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.mod"]
+sql = "MOD(a, NULLIF(b + b, 0))"
+operation = "remainder"
+operands = ["a", { operation = "add", operands = ["b", "b"] }]
+sign = "the dividend's"
+on_zero = "NULL"
+hides = "beside NULL"
+types = [
+  { a = [38, 9], b = [38, 9], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-percent"]
+sql = "(a + a) % nullif(b, 0)"
+operation = "remainder"
+operands = [{ operation = "add", operands = ["a", "a"] }, "b"]
+sign = "the dividend's"
+on_zero = "NULL"
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 0] },
 ]

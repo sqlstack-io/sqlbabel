@@ -13,6 +13,8 @@ pub(crate) enum Kind {
     WholeNumber(i64),
     /// A floating-point number.
     Float(FloatWidth),
+    /// A list of 64-bit floating-point numbers.
+    DoubleList,
     /// A type no form reads yet.
     Other,
 }

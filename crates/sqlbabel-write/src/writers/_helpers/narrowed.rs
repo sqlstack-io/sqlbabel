@@ -1,14 +1,15 @@
 //! `narrowed`: an answer with more digits than the warehouse holds, in the widest type it has.
 
-use sqlbabel_tree::operations::main::exact_decimal::exact_decimal;
-use sqlbabel_tree::operations::main::exact_quotient::exact_quotient;
-use sqlbabel_tree::operations::main::exact_remainder::exact_remainder;
-use sqlbabel_tree::operations::main::exact_result::exact_result;
-use sqlbabel_tree::operations::main::exact_rounded::exact_rounded;
+use sqlbabel_tree::operations::main::exact::exact_decimal::exact_decimal;
+use sqlbabel_tree::operations::main::exact::exact_extreme::exact_extreme;
+use sqlbabel_tree::operations::main::exact::exact_quotient::exact_quotient;
+use sqlbabel_tree::operations::main::exact::exact_result::exact_result;
+use sqlbabel_tree::operations::main::exact::exact_rounded::exact_rounded;
 use sqlbabel_tree::operations::models::{
-    DecimalType, DivideResult, NumberType, Operation, Operator, Rounding, SignOf, SignType, Steps,
-    WholeType,
+    BucketOf, DecimalType, DivideResult, ExtremeOf, NumberType, Operation, Operator, PastRounding,
+    Rounding, SignOf, SignType, Steps, WholeType,
 };
+use sqlbabel_tree::tree::main::exact_remainder::exact_remainder;
 use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::models::Warehouse;
 
@@ -28,6 +29,7 @@ pub(crate) fn narrowed(operation: Operation, warehouse: Warehouse) -> Option<Ope
         value,
         digits,
         rounding,
+        past: PastRounding::Error,
         ..
     } = operation
     {
@@ -46,6 +48,9 @@ pub(crate) fn narrowed(operation: Operation, warehouse: Warehouse) -> Option<Ope
             result: longest_whole(dividend, divisor, warehouse)?,
             on_zero,
         });
+    }
+    if let Operation::Extreme { .. } = operation {
+        return narrowed_extreme(operation, warehouse);
     }
     let Operation::Arithmetic {
         operator,
@@ -80,6 +85,39 @@ pub(crate) fn narrowed(operation: Operation, warehouse: Warehouse) -> Option<Ope
         },
         steps: Steps::Exact,
     })
+}
+
+/// A greatest or least whose sides together have more digits than `warehouse` holds. It fails on a side that needs them, even one that is not the answer.
+fn narrowed_extreme(operation: Operation, warehouse: Warehouse) -> Option<Operation> {
+    let mut other = operation;
+    let Operation::Extreme {
+        value:
+            ExtremeOf::Exact {
+                left,
+                right,
+                result: NumberType::Decimal(result),
+            },
+        ..
+    } = &mut other
+    else {
+        return None;
+    };
+    let scale = exact_extreme(&[*left, *right])?.scale.min(result.scale);
+    let held = match warehouse {
+        Warehouse::Snowflake | Warehouse::Databricks | Warehouse::DuckDb => {
+            MAX_PRECISION.checked_sub(scale)?
+        }
+        Warehouse::BigQuery => MAX_PRECISION,
+        Warehouse::Postgres | Warehouse::ClickHouse => return None,
+    };
+    if whole(*result) <= held || held < FEWEST_WHOLE {
+        return None;
+    }
+    *result = DecimalType {
+        precision: held.checked_add(scale)?,
+        scale,
+    };
+    Some(other)
 }
 
 /// The type `warehouse` cuts a quotient to when it has none that holds every answer. Databricks's `DIV` always gives a BIGINT, and Snowflake's divide keeps 6 decimals or more beside the answer.
@@ -135,6 +173,7 @@ fn narrowed_round(
             precision: MAX_PRECISION,
             scale: exact.scale,
         },
+        past: PastRounding::Error,
     })
 }
 
@@ -154,6 +193,7 @@ pub(crate) fn tightened(operation: Operation) -> Option<Operation> {
         value,
         digits,
         rounding,
+        past: PastRounding::Error,
         ..
     } = operation
     {
@@ -163,10 +203,14 @@ pub(crate) fn tightened(operation: Operation) -> Option<Operation> {
             digits,
             rounding,
             result,
+            past: PastRounding::Error,
         });
     }
     if let Operation::WholeDivide { .. } | Operation::Remainder { .. } = operation {
         return tightened_divide(operation);
+    }
+    if let Operation::Extreme { .. } = operation {
+        return tightened_extreme(operation);
     }
     let Operation::Arithmetic {
         operator,
@@ -236,8 +280,35 @@ fn tightened_divide(operation: Operation) -> Option<Operation> {
     }
 }
 
-/// Whether the answer's type has decimals no answer has, as BigQuery's fixed types do. Elsewhere they would take digits from the operation around it.
+/// A greatest or least in the smallest decimal that holds both sides, when its own is larger.
+fn tightened_extreme(operation: Operation) -> Option<Operation> {
+    let mut other = operation;
+    let Operation::Extreme {
+        value:
+            ExtremeOf::Exact {
+                left,
+                right,
+                result: NumberType::Decimal(result),
+            },
+        ..
+    } = &mut other
+    else {
+        return None;
+    };
+    let every = exact_extreme(&[*left, *right])?;
+    let smaller = every.scale <= result.scale && whole(every) <= whole(*result);
+    if !smaller || every == *result {
+        return None;
+    }
+    *result = every;
+    Some(other)
+}
+
+/// Whether the answer's type has decimals no answer has, as BigQuery's fixed types do. Elsewhere they would take digits from the operation around it. A greatest or least never needs a larger type than its sides do.
 pub(crate) fn wastes_digits(operation: Operation, warehouse: Warehouse) -> bool {
+    if let Operation::Extreme { .. } = operation {
+        return tightened_extreme(operation).is_some();
+    }
     let Operation::Arithmetic {
         operator,
         left,
@@ -316,6 +387,24 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
             sign,
             on_zero,
         },
+        Operation::Extreme {
+            pick,
+            nulls,
+            value:
+                ExtremeOf::Exact {
+                    left,
+                    right,
+                    result,
+                },
+        } => Operation::Extreme {
+            pick,
+            nulls,
+            value: ExtremeOf::Exact {
+                left: number_written(0, left),
+                right: number_written(1, right),
+                result,
+            },
+        },
         Operation::Arithmetic {
             operator,
             left,
@@ -374,11 +463,13 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
             digits,
             rounding,
             result,
+            past,
         } => Operation::Round {
             value: written(0, value),
             digits,
             rounding,
             result,
+            past,
         },
         Operation::WholeArithmetic {
             operator,
@@ -392,6 +483,33 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
             right: whole_written(1, right),
             result,
             past,
+        },
+        Operation::Common {
+            of,
+            left,
+            right,
+            result,
+            past,
+            fails,
+        } => Operation::Common {
+            of,
+            left: whole_written(0, left),
+            right: whole_written(1, right),
+            result,
+            past,
+            fails,
+        },
+        Operation::Bucket {
+            of: BucketOf::Exact { number, bounds },
+            bounds: count,
+            result,
+        } => Operation::Bucket {
+            of: BucketOf::Exact {
+                number: number_written(0, number),
+                bounds,
+            },
+            bounds: count,
+            result,
         },
         Operation::WholeNegate {
             value,
@@ -419,27 +537,105 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
             value: whole_written(0, value),
             result,
         },
+        Operation::ToDecimal {
+            value,
+            result,
+            null,
+        } => Operation::ToDecimal {
+            value: number_written(0, value),
+            result,
+            null,
+        },
+        Operation::ToWhole {
+            value,
+            result,
+            past,
+            null,
+        } => Operation::ToWhole {
+            value: number_written(0, value),
+            result,
+            past,
+            null,
+        },
+        Operation::WholeWithin(_) | Operation::DecimalWithin { .. } => operation,
+        Operation::WholeReplace {
+            value,
+            replaced,
+            with,
+        } => Operation::WholeReplace {
+            value: whole_written(0, value),
+            replaced,
+            with,
+        },
+        Operation::WholeDigits {
+            value,
+            base,
+            below_zero,
+            letters,
+            whole_groups_of,
+        } => Operation::WholeDigits {
+            value: whole_written(0, value),
+            base,
+            below_zero,
+            letters,
+            whole_groups_of,
+        },
+        Operation::CountBits {
+            value,
+            counted,
+            result,
+        } => {
+            let held = whole_written(0, value);
+            Operation::CountBits {
+                value: held,
+                counted: if held.signed {
+                    counted
+                } else {
+                    counted.max(held.bits)
+                },
+                result,
+            }
+        }
         Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. }
         | Operation::FloatNegate(_)
         | Operation::FloatAbsolute(_)
+        | Operation::SquareRoot(_)
+        | Operation::Power(_)
+        | Operation::Maths(_)
+        | Operation::ListLength { .. }
+        | Operation::ListProduct { .. }
         | Operation::FloatSign { .. }
         | Operation::Sign {
             value: SignOf::Float { .. },
             ..
         }
+        | Operation::FloatCheck { .. }
+        | Operation::TruthAsNumber(_)
+        | Operation::FloatReplace { .. }
         | Operation::FloatRound { .. }
         | Operation::ToFloat { .. }
-        | Operation::MayHideDivideByZero(_) => operation,
+        | Operation::Bucket { .. }
+        | Operation::Extreme {
+            value: ExtremeOf::Float { .. },
+            ..
+        }
+        | Operation::SeededRandom(_)
+        | Operation::MayHideFailure(_) => operation,
     }
 }
 
 /// The type of an operation's answer. `None` for a column, a constant, or an answer without one type.
 pub(crate) fn written_type(node: &Node) -> Option<DecimalType> {
-    let Node::Operation { operation, .. } = node else {
+    let Node::Operation {
+        operation,
+        operands,
+    } = node
+    else {
         return None;
     };
     match *operation {
+        Operation::DecimalWithin { .. } => operands.first().and_then(written_type),
         Operation::Arithmetic { result, .. }
         | Operation::ExactDivide {
             result: DivideResult::Fixed(result),
@@ -455,11 +651,20 @@ pub(crate) fn written_type(node: &Node) -> Option<DecimalType> {
             result: NumberType::Decimal(result),
             ..
         }
+        | Operation::Extreme {
+            value:
+                ExtremeOf::Exact {
+                    result: NumberType::Decimal(result),
+                    ..
+                },
+            ..
+        }
         | Operation::Remainder {
             result: NumberType::Decimal(result),
             ..
         }
-        | Operation::WholeToDecimal { result, .. } => Some(result),
+        | Operation::WholeToDecimal { result, .. }
+        | Operation::ToDecimal { result, .. } => Some(result),
         Operation::Negate { value, .. } => Some(value),
         Operation::ExactDivide { .. }
         | Operation::WholeDivide { .. }
@@ -467,16 +672,33 @@ pub(crate) fn written_type(node: &Node) -> Option<DecimalType> {
         | Operation::WholeArithmetic { .. }
         | Operation::WholeNegate { .. }
         | Operation::WholeRound { .. }
+        | Operation::CountBits { .. }
+        | Operation::WholeDigits { .. }
+        | Operation::WholeReplace { .. }
+        | Operation::ToWhole { .. }
+        | Operation::WholeWithin(_)
+        | Operation::Bucket { .. }
+        | Operation::Common { .. }
         | Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. }
         | Operation::FloatNegate(_)
         | Operation::FloatAbsolute(_)
+        | Operation::SquareRoot(_)
+        | Operation::Power(_)
+        | Operation::Maths(_)
+        | Operation::ListLength { .. }
+        | Operation::ListProduct { .. }
         | Operation::FloatSign { .. }
         | Operation::Sign { .. }
         | Operation::WholeAbsolute { .. }
+        | Operation::FloatCheck { .. }
+        | Operation::TruthAsNumber(_)
+        | Operation::FloatReplace { .. }
         | Operation::FloatRound { .. }
+        | Operation::Extreme { .. }
         | Operation::ToFloat { .. }
-        | Operation::MayHideDivideByZero(_) => None,
+        | Operation::SeededRandom(_)
+        | Operation::MayHideFailure(_) => None,
     }
 }
 

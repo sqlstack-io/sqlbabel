@@ -1,0 +1,28 @@
+//! Where BigQuery may answer without noticing a failure.
+
+use sqlbabel_tree::operations::models::{Hides, Operation};
+use sqlbabel_tree::tree::main::can_fail_unnoticed::can_fail_unnoticed;
+use sqlbabel_tree::tree::main::is_written_number::is_written_number;
+use sqlbabel_tree::tree::main::overflows_after_null::overflows_after_null;
+use sqlbabel_tree::tree::main::overflows_beside_zero::overflows_beside_zero;
+use sqlbabel_tree::tree::models::Node;
+
+/// `operation` on `left` and `right`. BigQuery does not work one side out when it knows that the other is NULL in every row, or in a small query when the left one is NULL. A number written in the query is never NULL. In the same places, beside NULL, or beside a zero that the query turns into NULL, it does not notice that the left side of a `MOD` is too large. Nor, where the left one is NULL, that the right side of a divide or `MOD` of decimals is.
+pub(crate) fn between(operation: Operation, left: Node, right: Node) -> Node {
+    let hidden = (can_fail_unnoticed(&left) && !is_written_number(&right))
+        || (can_fail_unnoticed(&right) && !is_written_number(&left))
+        || (matches!(operation, Operation::Remainder { .. })
+            && overflows_beside_zero(operation, &left, &right))
+        || overflows_after_null(operation, &left, &right);
+    let node = Node::Operation {
+        operation,
+        operands: vec![left, right],
+    };
+    if !hidden {
+        return node;
+    }
+    Node::Operation {
+        operation: Operation::MayHideFailure(Hides::BesideNull),
+        operands: vec![node],
+    }
+}

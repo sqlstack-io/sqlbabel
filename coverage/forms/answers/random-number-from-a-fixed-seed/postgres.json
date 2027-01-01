@@ -1,0 +1,11 @@
+{
+"engine":"19.0",
+"recorded":"2027-01-01",
+"statement":"SELECT i, CAST({sql} AS TEXT) AS answer FROM (SELECT col1 AS i, CAST(col2 AS NUMERIC(10,2)) AS \"a\" FROM (VALUES (0,'1')) AS v(col1, col2)) AS t",
+"inputs":[
+
+],
+"expressions":[
+
+]
+}

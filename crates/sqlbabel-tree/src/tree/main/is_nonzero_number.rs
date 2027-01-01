@@ -14,7 +14,10 @@ pub fn is_nonzero_number(node: &Node) -> bool {
             f64::from_bits(number.bits).classify() != FpCategory::Zero
         }
         Node::Operation {
-            operation: Operation::WholeToDecimal { .. } | Operation::ToFloat { .. },
+            operation:
+                Operation::WholeToDecimal { .. }
+                | Operation::ToDecimal { .. }
+                | Operation::ToFloat { .. },
             operands,
         } => operands.iter().all(is_nonzero_number),
         _ => false,

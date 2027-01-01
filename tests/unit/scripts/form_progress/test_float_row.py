@@ -5,8 +5,8 @@ from __future__ import annotations
 import pytest
 
 from scripts.form_progress._helpers.read import parse_requirements
-from scripts.form_progress.main.float_row import float_row
-from scripts.form_progress.main.true_to_tree import is_true_to_tree
+from scripts.form_progress.main.judging.float_row import float_row
+from scripts.form_progress.main.judging.true_to_tree import is_true_to_tree
 from scripts.form_progress.models import Requirement
 from scripts.form_progress.types import Answer
 from tests.unit.scripts.form_progress._test_types import FloatRowTestCase, OwnFloatTestCase
@@ -56,12 +56,46 @@ operands = ["a"]
 rounding = "half away from zero"
 zero = "has no sign"
 types = [{ a = "float64", result = "float64" }]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["divide"]
+sql = "a / (b / b)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "divide floating-point numbers", operands = ["b", "b"], on_zero = "error", past = "infinity or zero" }]
+on_zero = "error"
+past = "infinity or zero"
+types = [{ a = "float64", b = "float64", inner = "float64", result = "float64" }]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["divide"]
+sql = "a / (b / b), marked"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "divide floating-point numbers", operands = ["b", "b"], on_zero = "error", past = "infinity or zero" }]
+hides = "beside NULL"
+on_zero = "error"
+past = "infinity or zero"
+types = [{ a = "float64", b = "float64", inner = "float64", result = "float64" }]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["divide"]
+sql = "-a / b"
+operation = "divide floating-point numbers"
+operands = [{ operation = "negate a whole number", operands = ["a"], past = "error" }, "b"]
+on_zero = "error"
+past = "infinity or zero"
+types = [{ a = "int64", b = "float64", inner = "int64", as_float = { inner = "nearest" }, result = "float64" }]
 """
-_FLOATS, _LONG_DECIMAL, _SINGLES, _RINT, _ROUND = parse_requirements(_FILE)
+_FLOATS, _LONG_DECIMAL, _SINGLES, _RINT, _ROUND, _NOTICES, _MAY_MISS, _MINUS = parse_requirements(
+    _FILE
+)
 _LIMITS: list[str] = ["outside what floating point holds"]
 _LAST_BIT: list[str] = ["last bit of a long ClickHouse number"]
 _OUT_OF_RANGE: Answer = {"error": "out of range"}
 _BY_ZERO: Answer = {"error": "division by zero"}
+_LEAST_WHOLE: str = str(-(2**63))
 # 1 more than halfway between 2 to the power 80 and the next 64-bit number. The 1 is lost in 64 binary digits.
 _PAST_HALFWAY: str = str(2**80 + 2**27 + 1)
 _ROUNDED_TWICE: str = "1.2089258196146292e+24"
@@ -155,6 +189,7 @@ _ROUNDED_ONCE: str = "1.2089258196146294e+24"
             "0.0",
             _LIMITS,
             "known_difference",
+            "duckdb",
         ),
         FloatRowTestCase(
             "the source fails and zero has the wrong sign",
@@ -164,6 +199,7 @@ _ROUNDED_ONCE: str = "1.2089258196146294e+24"
             "-0.0",
             _LIMITS,
             "wrong",
+            "duckdb",
         ),
         FloatRowTestCase(
             "32 bits written with more digits",
@@ -201,6 +237,15 @@ _ROUNDED_ONCE: str = "1.2089258196146294e+24"
             _LAST_BIT,
             "wrong",
         ),
+        FloatRowTestCase(
+            "NULL where both have to fail",
+            _MINUS,
+            (_LEAST_WHOLE, "0.0"),
+            _OUT_OF_RANGE,
+            None,
+            ["answer too large for its type"],
+            "wrong",
+        ),
     ),
     ids=lambda case: case.description,
 )
@@ -212,6 +257,7 @@ def test_given_two_answers_when_compared_then_only_a_named_limit_on_that_row_exc
         row=test_case.row,
         pair=(test_case.own, test_case.theirs),
         differences=test_case.differences,
+        target_warehouse=test_case.target,
     )
     assert outcome == test_case.expected_outcome
 
@@ -243,6 +289,11 @@ def test_given_two_answers_when_compared_then_only_a_named_limit_on_that_row_exc
             "0.0",
             True,
         ),
+        OwnFloatTestCase("NULL beside a failure", _NOTICES, (None, "0"), None, False),
+        OwnFloatTestCase("NULL beside a marked failure", _MAY_MISS, (None, "0"), None, True),
+        OwnFloatTestCase("a marked failure without NULL", _MAY_MISS, ("1", "0"), None, False),
+        OwnFloatTestCase("NULL beside too large", _MINUS, (_LEAST_WHOLE, None), None, True),
+        OwnFloatTestCase("too large without NULL", _MINUS, (_LEAST_WHOLE, "1"), None, False),
         OwnFloatTestCase("infinity stays", _ROUND, ("-Infinity",), "-inf", True),
     ),
     ids=lambda case: case.description,

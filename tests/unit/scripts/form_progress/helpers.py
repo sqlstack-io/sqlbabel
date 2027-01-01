@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 from dataclasses import astuple, replace
+from decimal import ROUND_HALF_UP, Decimal, localcontext
 from typing import Any
 
+from scripts.form_progress._helpers.compare import direction_outcome
 from scripts.form_progress._helpers.read import parse_requirements
+from scripts.form_progress._helpers.shown import stored_columns
 from scripts.form_progress.constants import WAREHOUSES
-from scripts.form_progress.main.required_rows import required_rows
-from scripts.form_progress.main.work_out import work_out
+from scripts.form_progress.main.judging.null_when_large import is_null_when_large
+from scripts.form_progress.main.progress.work_out import work_out
+from scripts.form_progress.main.rows.required_rows import required_rows
 from scripts.form_progress.models import (
     AnswerFile,
     Progress,
@@ -20,6 +24,7 @@ from scripts.form_progress.models import (
 from scripts.form_progress.types import Answer, Row
 from scripts.form_requirements.models import DecimalType, WholeType
 from scripts.form_requirements.types import NumberType
+from tests.unit.scripts.form_progress._test_types import FloatRowTestCase, TooLargeTestCase
 
 WRITTEN: str = "written"
 RESULT: DecimalType = DecimalType(16, 8)
@@ -66,7 +71,7 @@ NESTED_TREE: dict[str, Any] = TREE | {
 }
 HIDING: Requirement = replace(NESTED, asks=replace(NESTED_STEP, hides="beside zero or NULL"))
 HIDING_TREE: dict[str, Any] = {
-    "operation": "divide by zero that may go unnoticed",
+    "operation": "failure that may go unnoticed",
     "hides": "beside zero or NULL",
     "operands": [NESTED_TREE],
 }
@@ -214,9 +219,13 @@ BESIDE_TREE: dict[str, Any] = {
 
 
 def right_answers() -> dict[Row, Answer]:
-    """A different answer for every required row, and NULL for NULL / 0."""
+    """What dividing gives, to 8 decimals, for every required row."""
     rows: tuple[Row, ...] = required_rows(REQUIREMENT)
-    return {row: str(number) for number, row in enumerate(rows)} | {(None, "0"): None}
+    answers: dict[Row, Answer] = dict.fromkeys(rows)
+    numbers: list[Row] = list(filter(all, rows))
+    answers |= dict.fromkeys(numbers, {"error": "division by zero"})
+    divided: filter[Row] = filter(lambda row: Decimal(str(row[1])), numbers)
+    return answers | {row: _quotient(str(row[0]), str(row[1])) for row in divided}
 
 
 def progress(
@@ -227,19 +236,20 @@ def progress(
     differences: list[str],
     requirement: Requirement = REQUIREMENT,
     kept_as: dict[str, NumberType] | None = None,
+    target: str = "duckdb",
 ) -> Progress:
-    """The requirement, read as `tree` and written for DuckDB, with these saved answers."""
+    """The requirement, read as `tree` and written for `target`, with these saved answers."""
     columns: tuple[tuple[str, NumberType], ...] = tuple(requirement.columns.items())
     files: dict[str, AnswerFile] = {warehouse: AnswerFile(saved={}) for warehouse in WAREHOUSES}
     files[requirement.warehouse].saved[requirement.sql, columns] = SavedAnswers(
         own, requirement.answer_type
     )
-    files["duckdb"].saved[WRITTEN, columns] = SavedAnswers(theirs, None)
+    files[target].saved[WRITTEN, columns] = SavedAnswers(theirs, None)
     shown: Shown = Shown(
         tree=tree,
         unread=None,
         written={
-            "duckdb": {
+            target: {
                 "sql": WRITTEN,
                 "columns": [_shown(kind) for kind in (kept_as or requirement.columns).values()],
                 "differences": differences,
@@ -255,6 +265,75 @@ def progress(
     )
 
 
+def problems_of(*, requirement: Requirement, under_null: str | None) -> tuple[str, ...]:
+    """What is wrong when its own warehouse kept `under_null` under each NULL it was asked on."""
+    files: dict[str, AnswerFile] = {warehouse: AnswerFile(saved={}) for warehouse in WAREHOUSES}
+    files[requirement.warehouse].saved[requirement.sql, tuple(requirement.columns.items())] = (
+        SavedAnswers({}, requirement.answer_type, under_null)
+    )
+    return work_out(
+        requirements=(requirement,),
+        asked=((),),
+        shown=(Shown(tree=None, unread="unread", written={}),),
+        answers=files,
+    ).problems
+
+
+def rounded_sum(*, rounding: str, past: str, operation: str = "add", scale: int = 0) -> Requirement:
+    """Two 38-digit columns added or multiplied, then rounded to tens as that warehouse does."""
+    wide: DecimalType = DecimalType(38, scale)
+    total: Step = Step(operation, ("A", "B"), wide, {"steps": "exact"})
+    warehouses: dict[str, str] = {"wraps": "clickhouse", "wraps before digits are cut": "snowflake"}
+    return replace(
+        REQUIREMENT,
+        warehouse=warehouses[past],
+        asks=Step("round", (total,), wide, {"digits": -1, "rounding": rounding, "past": past}),
+        columns={"A": wide, "B": wide},
+        answer_type=wide,
+    )
+
+
+def _quotient(dividend: str, divisor: str) -> str:
+    with localcontext(prec=60):
+        exact: Decimal = Decimal(dividend) / Decimal(divisor)
+        return format(exact.quantize(Decimal("1e-8"), ROUND_HALF_UP), "f")
+
+
 def _shown(kind: NumberType) -> dict[str, Any]:
     names: dict[type[object], str] = {WholeType: "whole", DecimalType: "decimal"}
     return {names[type(kind)]: list(astuple(kind))}
+
+
+def direction_of(*, test_case: FloatRowTestCase, column: dict[str, Any]) -> str:
+    """What `test_case` is, with every column stored in `column` on its target."""
+    target: str = test_case.target
+    requirement: Requirement = test_case.requirement
+    written: dict[str, Any] = {
+        "sql": "written",
+        "columns": [column] * len(test_case.row),
+        "differences": test_case.differences,
+    }
+    stored: tuple[tuple[str, NumberType], ...] = stored_columns(
+        requirement=requirement, written=written
+    )
+    files: dict[str, AnswerFile] = {
+        warehouse: AnswerFile(saved={}) for warehouse in (requirement.warehouse, target)
+    }
+    files[requirement.warehouse].saved[requirement.sql, tuple(requirement.columns.items())] = (
+        SavedAnswers({test_case.row: test_case.own}, None)
+    )
+    files[target].saved["written", stored] = SavedAnswers({test_case.row: test_case.theirs}, None)
+    return direction_outcome(
+        requirement=requirement,
+        rows=(test_case.row,),
+        shown=Shown(tree={}, unread=None, written={target: written}),
+        target=target,
+        answers=files,
+    )
+
+
+def is_excused(*, requirement: Requirement, test_case: TooLargeTestCase) -> bool:
+    """Whether NULL may stand for the answer of `test_case` because that is too large."""
+    return is_null_when_large(
+        requirement=requirement, row=test_case.row, pair=(test_case.own, test_case.theirs)
+    )

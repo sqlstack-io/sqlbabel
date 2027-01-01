@@ -1,20 +1,22 @@
 //! `recipe`: ClickHouse's SQL for each operation.
 
-use sqlbabel_tree::operations::main::filled::filled;
-use sqlbabel_tree::operations::main::safe_divide::safe_divide;
+use sqlbabel_tree::operations::main::sql::filled::filled;
+use sqlbabel_tree::operations::main::sql::safe_divide::safe_divide;
 use sqlbabel_tree::operations::models::{
-    DivideResult, OnZero, Operation, PastType, Rounding, Steps,
+    DivideResult, OnZero, Operation, PastRounding, PastType, Rounding, Steps,
 };
 use sqlbabel_tree::writing::models::Piece;
 
-use crate::recipes::_helpers::arithmetic::{arithmetic, wrapping_arithmetic};
-use crate::recipes::_helpers::exact_divide::{exact_divide, own_divide, zero};
-use crate::recipes::_helpers::float::{float_arithmetic, float_divide, to_float};
-use crate::recipes::_helpers::float_round::float_round;
-use crate::recipes::_helpers::round::round;
-use crate::recipes::_helpers::sign::sign;
-use crate::recipes::_helpers::whole::whole;
-use crate::recipes::_helpers::whole_divide::cut;
+use crate::recipes::_helpers::functions::extreme::extreme;
+use crate::recipes::_helpers::functions::float_function::float_function;
+use crate::recipes::_helpers::functions::round::{round, rounded};
+use crate::recipes::_helpers::functions::sign::sign;
+use crate::recipes::_helpers::functions::whole_function::whole_function;
+use crate::recipes::_helpers::numbers::float::{float_arithmetic, float_divide, to_float};
+use crate::recipes::_helpers::numbers::whole::whole;
+use crate::recipes::_helpers::operators::arithmetic::{arithmetic, wrapping_arithmetic};
+use crate::recipes::_helpers::operators::exact_divide::{exact_divide, own_divide, zero};
+use crate::recipes::_helpers::operators::whole_divide::cut;
 
 /// ClickHouse's SQL for `operation`, or `None` when it is not written yet.
 pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
@@ -38,7 +40,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             left,
             right,
             result,
-            steps: Steps::Exact,
+            steps: Steps::Exact | Steps::HeldIn128,
         } => arithmetic(operator, left, right, result),
         Operation::Arithmetic {
             operator,
@@ -52,7 +54,14 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             digits,
             rounding,
             result,
+            past: PastRounding::Error,
         } => round(value, digits, rounding, result),
+        Operation::Round {
+            digits,
+            rounding,
+            past: PastRounding::Wraps,
+            ..
+        } => Some(rounded(vec![Piece::Operand(0)], digits, rounding)),
         Operation::Negate {
             past: PastType::Error,
             ..
@@ -71,6 +80,14 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             ..
         }
         | Operation::FloatAbsolute(_) => Some(filled("abs(#)")),
+        Operation::Bucket { .. }
+        | Operation::CountBits { .. }
+        | Operation::Common { .. }
+        | Operation::WholeDigits { .. }
+        | Operation::WholeReplace { .. }
+        | Operation::ToWhole { .. }
+        | Operation::DecimalWithin { .. }
+        | Operation::WholeWithin(_) => whole_function(operation),
         Operation::Sign { .. } | Operation::FloatSign { .. } => sign(operation),
         Operation::FloatArithmetic {
             operator,
@@ -82,17 +99,23 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             on_zero,
             past,
         } => float_divide(width, on_zero, past),
-        Operation::FloatRound {
-            width,
-            rounding,
-            zero,
-        } => float_round(width, rounding, zero),
+        Operation::FloatCheck { .. }
+        | Operation::TruthAsNumber(_)
+        | Operation::FloatReplace { .. }
+        | Operation::FloatRound { .. }
+        | Operation::Power(_)
+        | Operation::Maths(_)
+        | Operation::ListLength { .. }
+        | Operation::ListProduct { .. }
+        | Operation::SquareRoot(_) => float_function(operation),
+        Operation::Extreme { .. } => extreme(operation),
         Operation::ToFloat { value, width, rule } => to_float(value, width, rule),
         Operation::WholeArithmetic { .. }
         | Operation::WholeNegate { .. }
         | Operation::WholeAbsolute { .. }
         | Operation::WholeRound { .. }
-        | Operation::WholeToDecimal { .. } => whole(operation),
+        | Operation::WholeToDecimal { .. }
+        | Operation::ToDecimal { .. } => whole(operation),
         Operation::WholeDivide {
             on_zero: OnZero::Error | OnZero::ErrorEvenIfDividendNull,
             ..
@@ -116,6 +139,14 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         Operation::ExactDivide { .. }
         | Operation::WholeDivide { .. }
         | Operation::Remainder { .. }
-        | Operation::MayHideDivideByZero(_) => None,
+        | Operation::Round { .. }
+        | Operation::Negate { .. }
+        | Operation::Absolute { .. }
+        | Operation::Arithmetic {
+            steps: Steps::ExactOrNull,
+            ..
+        }
+        | Operation::SeededRandom(_)
+        | Operation::MayHideFailure(_) => None,
     }
 }

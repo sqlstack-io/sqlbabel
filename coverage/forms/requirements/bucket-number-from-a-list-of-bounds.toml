@@ -1,0 +1,379 @@
+# What a bucket number from a list of bounds means on each warehouse, and the types it must be tested on. README.md describes the fields. Result
+# types are the ones the real warehouse gave its own answer. A change here needs a reviewer's approval.
+form = "Bucket number from a list of bounds"
+
+[not_covered.columns]
+"a bound that is not a written number" = "whether the bounds are in order is only known when the query runs, and out of order the answer means nothing"
+"an empty list, or one out of order" = "an empty one always gives 0, and out of order the answer means nothing"
+"a REAL column on PostgreSQL" = "it compares in 32 bits or in 64 by how the bounds are written"
+
+[[left_out]]
+claim = "a bound that is not a written number"
+warehouse = "bigquery"
+refused = [
+  { sql = "RANGE_BUCKET(a, [1, b])", a = "int64", b = "int64" },
+  { sql = "RANGE_BUCKET(a, [1, NULL])", a = "int64" },
+  { sql = "RANGE_BUCKET(a, [1, CAST('5' AS INT64)])", a = "int64" },
+]
+read = { sql = "RANGE_BUCKET(a, [1, 5])", a = "int64" }
+
+[[left_out]]
+claim = "an empty list, or one out of order"
+warehouse = "bigquery"
+refused = [
+  { sql = "RANGE_BUCKET(a, [])", a = "int64" },
+  { sql = "RANGE_BUCKET(a, [5, 1])", a = "int64" },
+  { sql = "RANGE_BUCKET(a, [1.5, 0.7])", a = "float64" },
+]
+read = { sql = "RANGE_BUCKET(a, [1, 1])", a = "int64" }
+
+[[left_out]]
+claim = "a REAL column on PostgreSQL"
+warehouse = "postgres"
+refused = [
+  { sql = "width_bucket(a, ARRAY[0.7])", a = "float32" },
+  { sql = "width_bucket(a, ARRAY[1, 2])", a = "float32" },
+]
+read = { sql = "width_bucket(a, ARRAY[0.7])", a = "float64" }
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.range-bucket"]
+sql = "RANGE_BUCKET(a, [1, 5, 5, 10])"
+operation = "bucket from a list of bounds"
+operands = ["a", "1", "5", "5", "10"]
+types = [
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.range-bucket"]
+sql = "RANGE_BUCKET(a, [-1, 5])"
+operation = "bucket from a list of bounds"
+operands = ["a", "-1", "5"]
+types = [
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.range-bucket"]
+sql = "SAFE.RANGE_BUCKET(a, [-1, 5])"
+operation = "bucket from a list of bounds"
+operands = ["a", "-1", "5"]
+types = [
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.range-bucket"]
+sql = "RANGE_BUCKET(a, [5])"
+operation = "bucket from a list of bounds"
+operands = ["a", "5"]
+types = [
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.range-bucket"]
+sql = "RANGE_BUCKET(a, [9007199254740992, 9007199254740993])"
+operation = "bucket from a list of bounds"
+operands = ["a", "9007199254740992", "9007199254740993"]
+types = [
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.range-bucket"]
+sql = "RANGE_BUCKET(a, [-9223372036854775807, 9223372036854775807])"
+operation = "bucket from a list of bounds"
+operands = ["a", "-9223372036854775807", "9223372036854775807"]
+types = [
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.range-bucket"]
+sql = "RANGE_BUCKET(a, [NUMERIC '-1.5', NUMERIC '2'])"
+operation = "bucket from a list of bounds"
+operands = ["a", "-1.5", "2"]
+types = [
+  { a = "int64", result = "int64" },
+  { a = [38, 9], result = "int64" },
+  { a = [10, 2], result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.range-bucket"]
+sql = "RANGE_BUCKET(a, [NUMERIC '-1.234', NUMERIC '1.234'])"
+operation = "bucket from a list of bounds"
+operands = ["a", "-1.234", "1.234"]
+types = [
+  { a = [4, 2], result = "int64" },
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.range-bucket"]
+sql = "RANGE_BUCKET(a, [BIGNUMERIC '1.5'])"
+operation = "bucket from a list of bounds"
+operands = ["a", "1.5"]
+types = [
+  { a = "int64", result = "int64" },
+  { a = [38, 9], result = "int64" },
+  { a = [76, 38], result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.range-bucket"]
+sql = "RANGE_BUCKET(a, [NUMERIC '2', NUMERIC '9223372036854775807'])"
+operation = "bucket from a list of bounds"
+operands = ["a", "2", "9223372036854775807"]
+types = [
+  { a = [10, 2], result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.range-bucket"]
+sql = "RANGE_BUCKET(a, [0.7, 1e3])"
+operation = "bucket of a floating-point number from a list of bounds"
+constant_type = "float64"
+nan = "NULL"
+operands = ["a", "0.7", "1e3"]
+types = [
+  { a = "float64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.range-bucket"]
+sql = "RANGE_BUCKET(a, [1.5, 2])"
+operation = "bucket of a floating-point number from a list of bounds"
+constant_type = "float64"
+nan = "NULL"
+operands = ["a", "1.5", "2"]
+types = [
+  { a = "int64", as_float = { a = "nearest" }, result = "int64" },
+  { a = "float64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.range-bucket"]
+sql = "RANGE_BUCKET(a, [-0.0, 0.0])"
+operation = "bucket of a floating-point number from a list of bounds"
+constant_type = "float64"
+nan = "NULL"
+operands = ["a", "-0.0", "0.0"]
+types = [
+  { a = "float64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.range-bucket"]
+sql = "RANGE_BUCKET(a, [9007199254740992.0, 9007199254740993.0])"
+operation = "bucket of a floating-point number from a list of bounds"
+constant_type = "float64"
+nan = "NULL"
+operands = ["a", "9007199254740992.0", "9007199254740993.0"]
+types = [
+  { a = "int64", as_float = { a = "nearest" }, result = "int64" },
+  { a = "float64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.range-bucket"]
+sql = "RANGE_BUCKET(a + b, [NUMERIC '-9223372036854775808', NUMERIC '0', NUMERIC '9223372036854775808'])"
+operation = "bucket from a list of bounds"
+operands = [{ operation = "add whole numbers", operands = ["a", "b"] }, "-9223372036854775808", "0", "9223372036854775808"]
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.width-bucket"]
+sql = "width_bucket(a, ARRAY[1, 5, 5, 10])"
+operation = "bucket from a list of bounds"
+operands = ["a", "1", "5", "5", "10"]
+types = [
+  { a = "int16", result = "int32" },
+  { a = "int32", result = "int32" },
+  { a = "int64", result = "int32" },
+  { a = [10, 2], result = "int32" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.width-bucket"]
+sql = "width_bucket(a, ARRAY[-1, 5])"
+operation = "bucket from a list of bounds"
+operands = ["a", "-1", "5"]
+types = [
+  { a = "int32", result = "int32" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.width-bucket"]
+sql = "width_bucket(a, ARRAY[-32769, 2147483648])"
+operation = "bucket from a list of bounds"
+operands = ["a", "-32769", "2147483648"]
+types = [
+  { a = [5, 2], result = "int32" },
+  { a = [18, 2], result = "int32" },
+  { a = [38, 30], result = "int32" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.width-bucket"]
+sql = "width_bucket(a, ARRAY[1.5, 5])"
+operation = "bucket from a list of bounds"
+operands = ["a", "1.5", "5"]
+types = [
+  { a = "int16", result = "int32" },
+  { a = "int64", result = "int32" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.width-bucket"]
+sql = "width_bucket(a, ARRAY[-1.234, 1.234])"
+operation = "bucket from a list of bounds"
+operands = ["a", "-1.234", "1.234"]
+types = [
+  { a = [4, 2], result = "int32" },
+  { a = "int32", result = "int32" },
+  { a = [38, 0], result = "int32" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.width-bucket"]
+sql = "width_bucket(a, ARRAY[-40000, 40000])"
+operation = "bucket from a list of bounds"
+operands = ["a", "-40000", "40000"]
+types = [
+  { a = "int16", result = "int32" },
+  { a = "int32", result = "int32" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.width-bucket"]
+sql = "width_bucket(a, ARRAY[9007199254740992, 9007199254740993])"
+operation = "bucket from a list of bounds"
+operands = ["a", "9007199254740992", "9007199254740993"]
+types = [
+  { a = "int64", result = "int32" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.width-bucket"]
+sql = "width_bucket(a, ARRAY[-100000000000000000000.5, 100000000000000000000.5])"
+operation = "bucket from a list of bounds"
+operands = ["a", "-100000000000000000000.5", "100000000000000000000.5"]
+types = [
+  { a = "int64", result = "int32" },
+  { a = [10, 2], result = "int32" },
+  { a = [30, 0], result = "int32" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.width-bucket"]
+sql = "width_bucket(a, ARRAY[0.7, 1e3])"
+operation = "bucket of a floating-point number from a list of bounds"
+constant_type = "float64"
+nan = "the last bucket"
+operands = ["a", "0.7", "1e3"]
+types = [
+  { a = "float64", result = "int32" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.width-bucket"]
+sql = "width_bucket(a, ARRAY[-0.0, 0.0])"
+operation = "bucket of a floating-point number from a list of bounds"
+constant_type = "float64"
+nan = "the last bucket"
+operands = ["a", "-0.0", "0.0"]
+types = [
+  { a = "float64", result = "int32" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.width-bucket"]
+sql = "width_bucket(a, ARRAY[9007199254740992.0, 9007199254740993.0])"
+operation = "bucket of a floating-point number from a list of bounds"
+constant_type = "float64"
+nan = "the last bucket"
+operands = ["a", "9007199254740992.0", "9007199254740993.0"]
+types = [
+  { a = "float64", result = "int32" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.width-bucket"]
+sql = "width_bucket(a + b, ARRAY[-32768, 0, 32768])"
+operation = "bucket from a list of bounds"
+operands = [{ operation = "add whole numbers", operands = ["a", "b"] }, "-32768", "0", "32768"]
+types = [
+  { a = "int16", b = "int16", inner = "int16", result = "int32" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.width-bucket"]
+sql = "width_bucket(a + b, ARRAY[-2147483648, 0, 2147483648])"
+operation = "bucket from a list of bounds"
+operands = [{ operation = "add whole numbers", operands = ["a", "b"] }, "-2147483648", "0", "2147483648"]
+types = [
+  { a = "int32", b = "int32", inner = "int32", result = "int32" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.width-bucket"]
+sql = "width_bucket(a + b - b, ARRAY[-1, 1])"
+operation = "bucket from a list of bounds"
+operands = [
+  { operation = "subtract whole numbers", operands = [
+    { operation = "add whole numbers", operands = [
+      "a",
+      "b",
+    ] },
+    "b",
+  ] },
+  "-1",
+  "1",
+]
+types = [
+  { a = "int32", b = "int32", innermost = "int32", inner = "int32", result = "int32" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.width-bucket"]
+sql = "width_bucket(a, ARRAY[1, 2]) + b"
+operation = "add whole numbers"
+operands = [{ operation = "bucket from a list of bounds", operands = ["a", "1", "2"] }, "b"]
+types = [
+  { a = "int32", b = "int32", inner = "int32", result = "int32" },
+]

@@ -7,7 +7,7 @@ from fractions import Fraction
 from typing import Any
 
 from scripts.form_progress.types import Answer, Operand, Row
-from scripts.form_requirements.types import NumberType
+from scripts.form_requirements.types import AnswerType, NumberType
 
 
 @dataclass(frozen=True)
@@ -16,10 +16,10 @@ class Step:
 
     operation: str
     operands: tuple[Operand, ...]
-    result: NumberType | None
+    result: AnswerType | None
     settings: dict[str, Any] = field(hash=False)
     hides: str | None = None
-    answer_type: NumberType | None = None
+    answer_type: AnswerType | None = None
 
 
 @dataclass(frozen=True)
@@ -33,7 +33,7 @@ class Requirement:
     asks: Operand
     columns: dict[str, NumberType]
     constant_type: NumberType | None
-    answer_type: NumberType | None
+    answer_type: AnswerType | None
 
 
 @dataclass(frozen=True)
@@ -65,12 +65,24 @@ class Worked:
 
 @dataclass(frozen=True)
 class WorkedFloat:
-    """A floating-point answer worked out by hand, how the source fails, and why others may."""
+    """An answer worked out by hand, its failures, and what its last digits hang on."""
 
     number: float | None
     errors: frozenset[str]
     past: bool
     too_large: bool
+    base: float | None = None
+    function: str | None = None
+    steps_past: int | None = None
+    steps: int = 0
+
+
+@dataclass(frozen=True)
+class Allowance:
+    """How far an answer may be from the exact one: neighbouring 64-bit numbers, or a plain gap."""
+
+    steps: int = 0
+    gap: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -78,7 +90,8 @@ class SavedAnswers:
     """What one real warehouse answered for one expression, by its input row."""
 
     answers: dict[Row, Answer]
-    answer_type: NumberType | None
+    answer_type: AnswerType | None
+    under_null: str | None = None
 
 
 @dataclass(frozen=True)

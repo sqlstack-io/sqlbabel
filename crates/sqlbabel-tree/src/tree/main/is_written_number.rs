@@ -8,7 +8,10 @@ pub fn is_written_number(node: &Node) -> bool {
     match node {
         Node::Value(Value::Integer(_) | Value::Decimal(_) | Value::Double(_)) => true,
         Node::Operation {
-            operation: Operation::WholeToDecimal { .. } | Operation::ToFloat { .. },
+            operation:
+                Operation::WholeToDecimal { .. }
+                | Operation::ToDecimal { .. }
+                | Operation::ToFloat { .. },
             operands,
         } => operands.iter().all(is_written_number),
         _ => false,

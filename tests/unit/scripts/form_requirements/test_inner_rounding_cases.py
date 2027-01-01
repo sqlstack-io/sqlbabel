@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from scripts.form_requirements.main.inner_rounding_cases import inner_rounding_cases
+from scripts.form_requirements.main.roundings.inner_rounding_cases import inner_rounding_cases
 from scripts.form_requirements.models import DecimalType, NestedDivide
 from tests.unit.scripts.form_requirements._test_types import InnerRoundingTestCase
 

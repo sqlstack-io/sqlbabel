@@ -1,0 +1,209 @@
+# What this means on each warehouse, and the types it must be tested on. README.md describes the fields. Result types
+# are the ones the real warehouse gave its own answer. A change here needs a reviewer's approval.
+form = "Error function (erf)"
+
+[not_covered.columns]
+"a whole number of more than 64 bits on ClickHouse" = "not measured"
+
+[[left_out]]
+claim = "a whole number of more than 64 bits on ClickHouse"
+warehouse = "clickhouse"
+refused = [
+  { sql = "erf(a)", a = "int128" },
+  { sql = "erfc(a)", a = "uint256" },
+]
+read = { sql = "erf(a)", a = "int64" }
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.erf"]
+sql = "erf(a)"
+operation = "error function"
+operands = ["a"]
+past = "infinity or zero"
+measured_max_ulps = 1
+types = [
+  { a = "float64", result = "float64" },
+  { a = "float32", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.erf"]
+sql = "erf(a)"
+operation = "error function"
+operands = ["a"]
+past = "infinity or zero"
+measured_max_ulps = 1
+types = [
+  { a = [1, 0], as_float = { a = "nearest" }, result = "float64" },
+  { a = [3, 2], as_float = { a = "nearest" }, result = "float64" },
+  { a = [10, 2], as_float = { a = "nearest" }, result = "float64" },
+  { a = [18, 6], as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 0], as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 10], as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 37], as_float = { a = "nearest" }, result = "float64" },
+  { a = "int16", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int32", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int64", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.erf"]
+sql = "erf(abs(a))"
+operation = "error function"
+operands = [{ operation = "absolute value of a floating-point number", operands = ["a"] }]
+past = "infinity or zero"
+measured_max_ulps = 1
+types = [
+  { a = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.erfc"]
+sql = "erfc(a)"
+operation = "1 less the error function"
+operands = ["a"]
+past = "infinity or zero"
+measured_max_ulps = 3
+types = [
+  { a = "float64", result = "float64" },
+  { a = "float32", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.erfc"]
+sql = "erfc(a)"
+operation = "1 less the error function"
+operands = ["a"]
+past = "infinity or zero"
+measured_max_ulps = 3
+types = [
+  { a = [1, 0], as_float = { a = "nearest" }, result = "float64" },
+  { a = [3, 2], as_float = { a = "nearest" }, result = "float64" },
+  { a = [10, 2], as_float = { a = "nearest" }, result = "float64" },
+  { a = [18, 6], as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 0], as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 10], as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 37], as_float = { a = "nearest" }, result = "float64" },
+  { a = "int16", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int32", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int64", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.erfc"]
+sql = "erfc(abs(a))"
+operation = "1 less the error function"
+operands = [{ operation = "absolute value of a floating-point number", operands = ["a"] }]
+past = "infinity or zero"
+measured_max_ulps = 3
+types = [
+  { a = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.math.erf"]
+sql = "erf(a)"
+operation = "error function"
+operands = ["a"]
+past = "infinity or zero"
+measured_max_ulps = 1
+types = [
+  { a = "float64", result = "float64" },
+  { a = "float32", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.math.erf"]
+sql = "erf(a)"
+operation = "error function"
+operands = ["a"]
+past = "infinity or zero"
+measured_max_ulps = 1
+types = [
+  { a = [1, 0], as_float = { a = "nearest" }, result = "float64" },
+  { a = [3, 2], as_float = { a = "nearest" }, result = "float64" },
+  { a = [10, 2], as_float = { a = "nearest" }, result = "float64" },
+  { a = [18, 6], as_float = { a = "digits, then divide" }, result = "float64" },
+  { a = [38, 0], as_float = { a = "digits to 64 bits, then divide" }, result = "float64" },
+  { a = [38, 10], as_float = { a = "digits to 64 bits, then divide" }, result = "float64" },
+  { a = [38, 37], as_float = { a = "digits to 64 bits, then divide" }, result = "float64" },
+  { a = "int8", as_float = { a = "nearest" }, result = "float64" },
+  { a = "uint8", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int16", as_float = { a = "nearest" }, result = "float64" },
+  { a = "uint16", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int32", as_float = { a = "nearest" }, result = "float64" },
+  { a = "uint32", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "uint64", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.math.erf"]
+sql = "erf(abs(a))"
+operation = "error function"
+operands = [{ operation = "absolute value of a floating-point number", operands = ["a"] }]
+past = "infinity or zero"
+measured_max_ulps = 1
+types = [
+  { a = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.math.erfc"]
+sql = "erfc(a)"
+operation = "1 less the error function"
+operands = ["a"]
+past = "infinity or zero"
+measured_max_ulps = 3
+types = [
+  { a = "float64", result = "float64" },
+  { a = "float32", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.math.erfc"]
+sql = "erfc(a)"
+operation = "1 less the error function"
+operands = ["a"]
+past = "infinity or zero"
+measured_max_ulps = 3
+types = [
+  { a = [1, 0], as_float = { a = "nearest" }, result = "float64" },
+  { a = [3, 2], as_float = { a = "nearest" }, result = "float64" },
+  { a = [10, 2], as_float = { a = "nearest" }, result = "float64" },
+  { a = [18, 6], as_float = { a = "digits, then divide" }, result = "float64" },
+  { a = [38, 0], as_float = { a = "digits to 64 bits, then divide" }, result = "float64" },
+  { a = [38, 10], as_float = { a = "digits to 64 bits, then divide" }, result = "float64" },
+  { a = [38, 37], as_float = { a = "digits to 64 bits, then divide" }, result = "float64" },
+  { a = "int8", as_float = { a = "nearest" }, result = "float64" },
+  { a = "uint8", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int16", as_float = { a = "nearest" }, result = "float64" },
+  { a = "uint16", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int32", as_float = { a = "nearest" }, result = "float64" },
+  { a = "uint32", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "uint64", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.math.erfc"]
+sql = "erfc(abs(a))"
+operation = "1 less the error function"
+operands = [{ operation = "absolute value of a floating-point number", operands = ["a"] }]
+past = "infinity or zero"
+measured_max_ulps = 3
+types = [
+  { a = "float64", inner = "float64", result = "float64" },
+]

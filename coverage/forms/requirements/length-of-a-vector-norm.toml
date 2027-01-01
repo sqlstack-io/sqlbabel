@@ -1,0 +1,169 @@
+# What this means on each warehouse, and the types it must be tested on. README.md describes the fields. Result types
+# are the ones the real warehouse gave its own answer. A change here needs a reviewer's approval.
+#
+# BigQuery to ClickHouse is refused, with known differences allowed too. ClickHouse has no list type that can be NULL or
+# hold one. A stored BigQuery column never holds either, but a column made by a query can, and both have the same type.
+form = "Length of a vector (norm)"
+
+[not_covered.features]
+"db.functions.vector-norm" = "it takes 32-bit numbers and answers in 32 bits, which is not read yet"
+"ch.functions.distance.l2squarednorm" = "the square of the length, without the root, is not read yet"
+"ch.functions.distance.norml2squared" = "another name of `L2SquaredNorm`"
+"ch.functions.distance.normlp" = "another name of `LpNorm`"
+"ch.functions.distance.lpnorm" = "a length with any other power is a power of every number, which was not measured"
+
+[not_covered.columns]
+"a list of 32-bit numbers" = "ClickHouse adds them in 32 bits and Databricks in more, so they are not the same length"
+
+[[left_out]]
+claim = "a list of 32-bit numbers"
+warehouse = "clickhouse"
+refused = [
+  { sql = "L1Norm(a)", a = "float32 list" },
+  { sql = "L2Norm(a)", a = "float32 list" },
+  { sql = "LinfNorm(a)", a = "float32 list" },
+]
+read = { sql = "L2Norm(a)", a = "float64 list" }
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.bqml.ml-lp-norm"]
+sql = "ML.LP_NORM(a, 1.0)"
+operation = "length of a list as a vector"
+operands = ["a"]
+of = "sum of the sizes"
+past = "infinity or zero"
+list_nulls = "possible"
+types = [
+  { a = "float64 list", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.bqml.ml-lp-norm"]
+sql = "ML.LP_NORM(a, 1)"
+operation = "length of a list as a vector"
+operands = ["a"]
+of = "sum of the sizes"
+past = "infinity or zero"
+list_nulls = "possible"
+types = [
+  { a = "float64 list", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.bqml.ml-lp-norm"]
+sql = "ML.LP_NORM(a, 2.0)"
+operation = "length of a list as a vector"
+operands = ["a"]
+of = "root of the sum of the squares"
+past = "infinity or zero"
+list_nulls = "possible"
+types = [
+  { a = "float64 list", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.bqml.ml-lp-norm"]
+sql = "ML.LP_NORM(a, 2)"
+operation = "length of a list as a vector"
+operands = ["a"]
+of = "root of the sum of the squares"
+past = "infinity or zero"
+list_nulls = "possible"
+types = [
+  { a = "float64 list", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.bqml.ml-lp-norm"]
+sql = "ML.LP_NORM(a, CAST('inf' AS FLOAT64))"
+operation = "length of a list as a vector"
+operands = ["a"]
+of = "largest size"
+past = "infinity or zero"
+list_nulls = "possible"
+types = [
+  { a = "float64 list", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.distance.l1norm"]
+sql = "L1Norm(a)"
+operation = "length of a list as a vector"
+operands = ["a"]
+of = "sum of the sizes"
+past = "infinity or zero"
+list_nulls = "never"
+types = [
+  { a = "float64 list", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.distance.norml1"]
+sql = "normL1(a)"
+operation = "length of a list as a vector"
+operands = ["a"]
+of = "sum of the sizes"
+past = "infinity or zero"
+list_nulls = "never"
+types = [
+  { a = "float64 list", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.distance.l2norm"]
+sql = "L2Norm(a)"
+operation = "length of a list as a vector"
+operands = ["a"]
+of = "root of the sum of the squares"
+past = "infinity or zero"
+list_nulls = "never"
+types = [
+  { a = "float64 list", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.distance.norml2"]
+sql = "normL2(a)"
+operation = "length of a list as a vector"
+operands = ["a"]
+of = "root of the sum of the squares"
+past = "infinity or zero"
+list_nulls = "never"
+types = [
+  { a = "float64 list", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.distance.linfnorm"]
+sql = "LinfNorm(a)"
+operation = "length of a list as a vector"
+operands = ["a"]
+of = "largest size"
+past = "infinity or zero"
+list_nulls = "never"
+types = [
+  { a = "float64 list", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.distance.normlinf"]
+sql = "normLinf(a)"
+operation = "length of a list as a vector"
+operands = ["a"]
+of = "largest size"
+past = "infinity or zero"
+list_nulls = "never"
+types = [
+  { a = "float64 list", result = "float64" },
+]

@@ -5,32 +5,51 @@ from __future__ import annotations
 from fractions import Fraction
 
 from scripts.form_progress.constants import (
+    ABSOLUTE,
     ABSOLUTE_FLOAT,
     ADD,
     AS_DECIMAL,
     AS_FLOAT,
+    BUCKET_FLOAT,
+    CAST_DECIMAL,
+    DIVIDES,
     MULTIPLE_BELOW,
     MULTIPLY,
     NEGATE,
     NEGATE_FLOAT,
+    NULL_ON_ZERO,
+    ON_ZERO,
     PAST,
     REST_SIGN,
+    ROUND,
     ROUNDED_DOWN,
     SIGNED_128,
     STEPS,
     SUM_WRAPS,
+    TEXT,
+    TRUTH,
+    TRUTH_AS_NUMBER,
     WRAPPED,
     WRAPPED_PMOD,
+    WRAPPED_ROUNDING,
     WRAPS,
+    WRAPS_BEFORE_CUT,
 )
 from scripts.form_progress.exceptions import UnsupportedColumnsError
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Operand
-from scripts.form_requirements._helpers.floats import float_name
+from scripts.form_requirements._helpers.floats import float_name, list_name
 from scripts.form_requirements._helpers.wholes import whole_name
 from scripts.form_requirements.constants import SIGNED_128_LIMIT, STORAGE_BITS
-from scripts.form_requirements.models import DecimalType, FloatType, WholeType
-from scripts.form_requirements.types import NumberType
+from scripts.form_requirements.models import (
+    DecimalType,
+    FloatType,
+    ListType,
+    TextType,
+    TruthType,
+    WholeType,
+)
+from scripts.form_requirements.types import AnswerType
 
 
 def steps_of(operand: Operand) -> tuple[Step, ...]:
@@ -43,7 +62,7 @@ def steps_of(operand: Operand) -> tuple[Step, ...]:
     return tuple(found)
 
 
-def kind_of(*, operand: Operand, requirement: Requirement) -> NumberType | None:
+def kind_of(*, operand: Operand, requirement: Requirement) -> AnswerType | None:
     """`None` when the values decide it."""
     if not isinstance(operand, Step):
         return requirement.columns.get(operand, requirement.constant_type)
@@ -52,25 +71,54 @@ def kind_of(*, operand: Operand, requirement: Requirement) -> NumberType | None:
     return operand.answer_type or operand.result
 
 
+def is_float_answer(*, operand: Operand, requirement: Requirement) -> bool:
+    """Whether it comes of floating point: a number there, a check of one, or its bucket."""
+    kind: AnswerType | None = kind_of(operand=operand, requirement=requirement)
+    is_number: bool = isinstance(operand, Step) and operand.operation in (
+        TRUTH_AS_NUMBER,
+        BUCKET_FLOAT,
+    )
+    return is_number or isinstance(kind, (FloatType, TruthType))
+
+
 def decimal_of(*, operand: Operand, requirement: Requirement) -> DecimalType:
     """The operand's type, which must be a decimal's."""
-    kind: NumberType | None = kind_of(operand=operand, requirement=requirement)
+    kind: AnswerType | None = kind_of(operand=operand, requirement=requirement)
     if not isinstance(kind, DecimalType):
         raise UnsupportedColumnsError(requirement.sql)
     return kind
 
 
-def shape_of(kind: NumberType) -> list[int] | str:
+def shape_of(kind: AnswerType) -> list[int] | str:
     """A type as the files here write it: digits and decimals, or a name such as `int64`."""
+    if isinstance(kind, TextType):
+        return TEXT
+    if isinstance(kind, TruthType):
+        return TRUTH
     if isinstance(kind, FloatType):
         return float_name(kind)
+    if isinstance(kind, ListType):
+        return list_name(kind)
     return whole_name(kind) if isinstance(kind, WholeType) else [kind.precision, kind.scale]
+
+
+def nulls_divisor(step: Step) -> bool:
+    """Whether it divides exact numbers and turns a zero divisor into NULL."""
+    return step.operation in DIVIDES and step.settings[ON_ZERO] == NULL_ON_ZERO
+
+
+def divides_wholes(*, step: Step, requirement: Requirement) -> bool:
+    """Whether both sides of a divide are whole numbers."""
+    return all(
+        isinstance(kind_of(operand=side, requirement=requirement), WholeType)
+        for side in step.operands
+    )
 
 
 def column_of(*, operand: Operand, requirement: Requirement) -> str | None:
     """The column an operand is, on its own or turned into another type."""
     if isinstance(operand, Step):
-        if operand.operation not in (AS_DECIMAL, AS_FLOAT):
+        if operand.operation not in (AS_DECIMAL, CAST_DECIMAL, AS_FLOAT):
             return None
         return column_of(operand=operand.operands[0], requirement=requirement)
     return operand if operand in requirement.columns else None
@@ -87,7 +135,10 @@ def names_of_wrong_answers(requirement: Requirement) -> set[str]:
     """The differences that must be named where the warehouse's own answer can be a wrong number."""
     found: set[str] = set()
     for step in steps_of(requirement.asks):
-        if step.settings.get(PAST) == WRAPS or step.settings.get(STEPS) == SIGNED_128:
+        if step.operation == ROUND:
+            if step.settings[PAST] in (WRAPS, WRAPS_BEFORE_CUT):
+                found.add(WRAPPED_ROUNDING)
+        elif step.settings.get(PAST) == WRAPS or step.settings.get(STEPS) == SIGNED_128:
             found.add(WRAPPED)
         if step.settings.get(PAST) == MULTIPLE_BELOW:
             found.add(ROUNDED_DOWN)
@@ -119,3 +170,11 @@ def negated(*, number: Fraction, kind: DecimalType) -> Fraction:
 
 def _wrapped(number: int) -> int:
     return (number + SIGNED_128_LIMIT) % (2 * SIGNED_128_LIMIT) - SIGNED_128_LIMIT
+
+
+def decimal_kept(step: Step) -> DecimalType | None:
+    """The decimal type of a step's answer. A sign step keeps its operand's."""
+    (first, *_) = step.operands
+    if step.operation in (NEGATE, ABSOLUTE) and isinstance(first, Step):
+        return decimal_kept(first)
+    return step.result if isinstance(step.result, DecimalType) else None

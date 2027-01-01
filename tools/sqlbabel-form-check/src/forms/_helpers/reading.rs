@@ -37,7 +37,9 @@ pub(crate) fn read(asked: &Asked) -> Result<Node, String> {
                 Kind::Whole(bits, signed) => ColumnType::Whole(WholeType { bits, signed }),
                 Kind::Float(32) => ColumnType::Float(FloatWidth::Single),
                 Kind::Float(64) => ColumnType::Float(FloatWidth::Double),
-                Kind::Float(_) => ColumnType::Other,
+                Kind::Floats(32) => ColumnType::FloatList(FloatWidth::Single),
+                Kind::Floats(64) => ColumnType::FloatList(FloatWidth::Double),
+                Kind::Float(_) | Kind::Floats(_) => ColumnType::Other,
             },
         })
         .collect();

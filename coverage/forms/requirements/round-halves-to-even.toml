@@ -199,8 +199,10 @@ operation = "round"
 operands = [{ operation = "add", operands = ["a", "b"] }]
 digits = -1
 rounding = "half to even"
+past = "wraps before digits are cut"
 types = [
   { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 0] },
+  { a = [38, 2], b = [38, 2], inner = [38, 2], result = [38, 0] },
 ]
 
 [[requirement]]
@@ -638,8 +640,10 @@ operation = "round"
 operands = [{ operation = "add", operands = ["a", "b"] }]
 digits = -1
 rounding = "half to even"
+past = "wraps"
 types = [
   { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 0] },
+  { a = [38, 2], b = [38, 2], inner = [38, 2], result = [38, 2] },
 ]
 
 [[requirement]]
@@ -1266,6 +1270,19 @@ operands = [{ operation = "round a floating-point number", operands = ["a"], rou
 past = "infinity or zero"
 types = [
   { a = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = []
+sql = "SAFE.ROUND(a, -1, 'ROUND_HALF_EVEN')"
+operation = "round"
+operands = ["a"]
+digits = -1
+rounding = "half to even"
+past = "NULL"
+types = [
+  { a = [38, 9], result = [38, 9] },
 ]
 
 [[requirement]]

@@ -8,8 +8,18 @@ form = "Divide, whole number"
 "ch.functions.arithmetic.intdivorzero" = "what it gives for an answer too large for its type was not measured"
 
 [not_covered.columns]
+"a calculation inside SAFE.DIV on BigQuery" = "a failure of the calculation must not become NULL, and that was not tested"
 "a ClickHouse dividend and divisor of which one is unsigned" = "gives a wrong number for large ones, unless the dividend is signed and has more bits"
 "DuckDB decimals" = "it divides them in floating point and cuts nothing"
+
+[[left_out]]
+claim = "a calculation inside SAFE.DIV on BigQuery"
+warehouse = "bigquery"
+refused = [
+  { sql = "SAFE.DIV(a + 1, b)", a = "int64", b = "int64" },
+  { sql = "SAFE.DIV(a, b - 1)", a = "int64", b = "int64" },
+]
+read = { sql = "SAFE.DIV(a, b)", a = "int64", b = "int64" }
 
 [[left_out]]
 claim = "ch.functions.arithmetic.intdivornull"
@@ -104,6 +114,19 @@ types = [
 ]
 
 [[requirement]]
+warehouse = "databricks"
+features = ["db.functions.div"]
+sql = "(a - 1) DIV nullif(b, 0)"
+operation = "whole-number divide"
+operands = [{ operation = "subtract whole numbers", operands = ["a", "1"] }, "b"]
+on_zero = "NULL"
+hides = "beside NULL"
+constant_type = "int32"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
 warehouse = "bigquery"
 features = ["bq.functions.mathematical.div"]
 sql = "DIV(a, b)"
@@ -142,6 +165,33 @@ on_zero = "NULL"
 types = [
   { a = "int64", b = "int64", result = "int64" },
   { a = [10, 2], b = [5, 2], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "DIV(a - 1, NULLIF(b, 0))"
+operation = "whole-number divide"
+operands = [{ operation = "subtract whole numbers", operands = ["a", "1"] }, "b"]
+on_zero = "NULL"
+constant_type = "int64"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "SAFE.DIV(a, b)"
+operation = "whole-number divide"
+operands = ["a", "b"]
+on_zero = "NULL, also when too large"
+types = [
+  { a = "int64", b = "int64", result = "int64" },
+  { a = [10, 2], b = [5, 2], result = [38, 9] },
+  { a = [38, 9], b = [5, 2], result = [38, 9] },
+  { a = [38, 0], b = [5, 2], result = [76, 38] },
+  { a = "int64", b = [10, 2], result = [38, 9] },
 ]
 
 [[requirement]]
@@ -292,4 +342,51 @@ on_zero = "NULL"
 types = [
   { a = "int32", b = "int32", result = "int32" },
   { a = "int64", b = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-slash-slash"]
+sql = "(a - 1) // nullif(b, 0)"
+operation = "whole-number divide"
+operands = [{ operation = "subtract whole numbers", operands = ["a", "1"] }, "b"]
+on_zero = "NULL"
+constant_type = "int64"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.div"]
+sql = "(a + a) DIV nullif(b, 0)"
+operation = "whole-number divide"
+operands = [{ operation = "add", operands = ["a", "a"] }, "b"]
+on_zero = "NULL"
+hides = "beside NULL"
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "DIV(a + a, NULLIF(b, 0))"
+operation = "whole-number divide"
+operands = [{ operation = "add", operands = ["a", "a"] }, "b"]
+on_zero = "NULL"
+types = [
+  { a = [38, 9], b = [38, 9], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "DIV(a, NULLIF(b + b, 0))"
+operation = "whole-number divide"
+operands = ["a", { operation = "add", operands = ["b", "b"] }]
+on_zero = "NULL"
+hides = "beside NULL"
+types = [
+  { a = [38, 9], b = [38, 9], inner = [38, 9], result = [38, 9] },
 ]

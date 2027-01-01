@@ -1,0 +1,395 @@
+# What this means on each warehouse, and the types it must be tested on. README.md describes the fields. Result types
+# are the ones the real warehouse gave its own answer. A change here needs a reviewer's approval.
+form = "Random number from a fixed seed"
+
+[not_covered.columns]
+"no seed, or a seed that is not a written whole number of 64 bits" = "without a seed nothing ties two runs together, Snowflake fails on NULL and Databricks on a fraction or a column"
+"a random number inside a calculation" = "some SQL uses a number twice, and two calls were not measured to agree there"
+
+[[left_out]]
+claim = "no seed, or a seed that is not a written whole number of 64 bits"
+warehouse = "databricks"
+refused = [
+  { sql = "rand()" },
+  { sql = "rand(NULL)" },
+]
+read = { sql = "rand(1)" }
+
+[[left_out]]
+claim = "a random number inside a calculation"
+warehouse = "databricks"
+refused = [
+  { sql = "rand(1) + 1" },
+  { sql = "abs(rand(1))" },
+  { sql = "rand(1) / 3" },
+  { sql = "greatest(rand(1), rand(1))" },
+]
+read = { sql = "rand(1)" }
+
+[[left_out]]
+claim = "no seed, or a seed that is not a written whole number of 64 bits"
+warehouse = "databricks"
+refused = [
+  { sql = "random()" },
+  { sql = "random(NULL)" },
+]
+read = { sql = "random(1)" }
+
+[[left_out]]
+claim = "a random number inside a calculation"
+warehouse = "databricks"
+refused = [
+  { sql = "random(1) + 1" },
+  { sql = "abs(random(1))" },
+  { sql = "random(1) / 3" },
+  { sql = "greatest(random(1), random(1))" },
+]
+read = { sql = "random(1)" }
+
+[[left_out]]
+claim = "no seed, or a seed that is not a written whole number of 64 bits"
+warehouse = "databricks"
+refused = [
+  { sql = "randn()" },
+  { sql = "randn(NULL)" },
+]
+read = { sql = "randn(1)" }
+
+[[left_out]]
+claim = "a random number inside a calculation"
+warehouse = "databricks"
+refused = [
+  { sql = "randn(1) + 1" },
+  { sql = "abs(randn(1))" },
+  { sql = "randn(1) / 3" },
+  { sql = "greatest(randn(1), randn(1))" },
+]
+read = { sql = "randn(1)" }
+
+[[left_out]]
+claim = "no seed, or a seed that is not a written whole number of 64 bits"
+warehouse = "snowflake"
+refused = [
+  { sql = "RANDOM()" },
+  { sql = "RANDOM(1.5)" },
+]
+read = { sql = "RANDOM(1)" }
+
+[[left_out]]
+claim = "a random number inside a calculation"
+warehouse = "snowflake"
+refused = [
+  { sql = "RANDOM(1) + 1" },
+  { sql = "abs(RANDOM(1))" },
+  { sql = "RANDOM(1) / 3" },
+  { sql = "greatest(RANDOM(1), RANDOM(1))" },
+]
+read = { sql = "RANDOM(1)" }
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.rand"]
+sql = "rand(0)"
+operation = "random number from a seed"
+operands = ["0"]
+function = "databricks rand"
+types = [
+  { result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.rand"]
+sql = "rand(1)"
+operation = "random number from a seed"
+operands = ["1"]
+function = "databricks rand"
+types = [
+  { result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.rand"]
+sql = "rand(-1)"
+operation = "random number from a seed"
+operands = ["-1"]
+function = "databricks rand"
+types = [
+  { result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.rand"]
+sql = "rand(9007199254740992)"
+operation = "random number from a seed"
+operands = ["9007199254740992"]
+function = "databricks rand"
+types = [
+  { result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.rand"]
+sql = "rand(9007199254740993)"
+operation = "random number from a seed"
+operands = ["9007199254740993"]
+function = "databricks rand"
+types = [
+  { result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.rand"]
+sql = "rand(9223372036854775807)"
+operation = "random number from a seed"
+operands = ["9223372036854775807"]
+function = "databricks rand"
+types = [
+  { result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.rand"]
+sql = "rand(-9223372036854775808)"
+operation = "random number from a seed"
+operands = ["-9223372036854775808"]
+function = "databricks rand"
+types = [
+  { result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.random"]
+sql = "random(0)"
+operation = "random number from a seed"
+operands = ["0"]
+function = "databricks random"
+types = [
+  { result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.random"]
+sql = "random(1)"
+operation = "random number from a seed"
+operands = ["1"]
+function = "databricks random"
+types = [
+  { result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.random"]
+sql = "random(-1)"
+operation = "random number from a seed"
+operands = ["-1"]
+function = "databricks random"
+types = [
+  { result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.random"]
+sql = "random(9007199254740992)"
+operation = "random number from a seed"
+operands = ["9007199254740992"]
+function = "databricks random"
+types = [
+  { result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.random"]
+sql = "random(9007199254740993)"
+operation = "random number from a seed"
+operands = ["9007199254740993"]
+function = "databricks random"
+types = [
+  { result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.random"]
+sql = "random(9223372036854775807)"
+operation = "random number from a seed"
+operands = ["9223372036854775807"]
+function = "databricks random"
+types = [
+  { result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.random"]
+sql = "random(-9223372036854775808)"
+operation = "random number from a seed"
+operands = ["-9223372036854775808"]
+function = "databricks random"
+types = [
+  { result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.randn"]
+sql = "randn(0)"
+operation = "random number from a seed"
+operands = ["0"]
+function = "databricks randn"
+types = [
+  { result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.randn"]
+sql = "randn(1)"
+operation = "random number from a seed"
+operands = ["1"]
+function = "databricks randn"
+types = [
+  { result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.randn"]
+sql = "randn(-1)"
+operation = "random number from a seed"
+operands = ["-1"]
+function = "databricks randn"
+types = [
+  { result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.randn"]
+sql = "randn(9007199254740992)"
+operation = "random number from a seed"
+operands = ["9007199254740992"]
+function = "databricks randn"
+types = [
+  { result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.randn"]
+sql = "randn(9007199254740993)"
+operation = "random number from a seed"
+operands = ["9007199254740993"]
+function = "databricks randn"
+types = [
+  { result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.randn"]
+sql = "randn(9223372036854775807)"
+operation = "random number from a seed"
+operands = ["9223372036854775807"]
+function = "databricks randn"
+types = [
+  { result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.randn"]
+sql = "randn(-9223372036854775808)"
+operation = "random number from a seed"
+operands = ["-9223372036854775808"]
+function = "databricks randn"
+types = [
+  { result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.random"]
+sql = "RANDOM(0)"
+operation = "random number from a seed"
+operands = ["0"]
+function = "snowflake random"
+types = [
+  { result = [19, 0] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.random"]
+sql = "RANDOM(1)"
+operation = "random number from a seed"
+operands = ["1"]
+function = "snowflake random"
+types = [
+  { result = [19, 0] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.random"]
+sql = "RANDOM(-1)"
+operation = "random number from a seed"
+operands = ["-1"]
+function = "snowflake random"
+types = [
+  { result = [19, 0] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.random"]
+sql = "RANDOM(9007199254740992)"
+operation = "random number from a seed"
+operands = ["9007199254740992"]
+function = "snowflake random"
+types = [
+  { result = [19, 0] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.random"]
+sql = "RANDOM(9007199254740993)"
+operation = "random number from a seed"
+operands = ["9007199254740993"]
+function = "snowflake random"
+types = [
+  { result = [19, 0] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.random"]
+sql = "RANDOM(9223372036854775807)"
+operation = "random number from a seed"
+operands = ["9223372036854775807"]
+function = "snowflake random"
+types = [
+  { result = [19, 0] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.random"]
+sql = "RANDOM(-9223372036854775808)"
+operation = "random number from a seed"
+operands = ["-9223372036854775808"]
+function = "snowflake random"
+types = [
+  { result = [19, 0] },
+]

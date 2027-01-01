@@ -12,23 +12,39 @@ from scripts.form_progress.constants import (
     ABSOLUTE_WHOLE,
     AS_DECIMAL,
     AS_FLOAT,
+    BOUNDS,
+    BUCKET,
+    BUCKET_FLOAT,
     BY_VALUE,
+    CASTS,
+    COUNT_BITS,
     DIVIDES,
     DOUBLE,
+    FLOAT_CHECKS,
+    FLOAT_EXTREMES,
     FLOAT_OPERATIONS,
     HIDES,
     INTEGER,
+    LIST_ANSWERS,
+    MATHS_LIMITS,
     MAY_HIDE,
     NEGATE,
     NEGATE_FLOAT,
     NEGATE_WHOLE,
     OPERANDS,
+    POWER,
+    REPLACE_FLOAT,
+    REPLACE_WHOLE,
     ROUND,
     ROUND_FLOAT,
     ROUND_WHOLE,
+    SEEDED,
     SIGN,
     SIGN_FLOAT,
+    SQUARE_ROOT,
+    TRUTH_AS_NUMBER,
     UNSCALED,
+    WHOLE_DIGITS,
 )
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Operand
@@ -85,12 +101,25 @@ def _types(*, step: Step, requirement: Requirement) -> dict[str, Any]:
         shape_of(kind) if (kind := kind_of(operand=operand, requirement=requirement)) else None
         for operand in step.operands
     ]
+    if step.operation == SEEDED:
+        return {}
     result: list[int] | str = shape_of(step.result) if step.result else BY_VALUE
-    if step.operation in (*FLOAT_OPERATIONS, ROUND_FLOAT):
+    if step.operation in (
+        *FLOAT_OPERATIONS,
+        *FLOAT_EXTREMES,
+        ROUND_FLOAT,
+        SQUARE_ROOT,
+        POWER,
+        *LIST_ANSWERS,
+        *MATHS_LIMITS,
+        REPLACE_FLOAT,
+        TRUTH_AS_NUMBER,
+    ):
         return {"result": result}
-    if step.operation in (NEGATE, NEGATE_FLOAT, ABSOLUTE_FLOAT):
+    if step.operation in (NEGATE, NEGATE_FLOAT, ABSOLUTE_FLOAT, WHOLE_DIGITS, *FLOAT_CHECKS):
         return {"value": kinds[0]}
     if step.operation in (
+        *CASTS,
         NEGATE_WHOLE,
         AS_DECIMAL,
         AS_FLOAT,
@@ -98,11 +127,24 @@ def _types(*, step: Step, requirement: Requirement) -> dict[str, Any]:
         ROUND_WHOLE,
         ABSOLUTE,
         ABSOLUTE_WHOLE,
+        BUCKET_FLOAT,
+        COUNT_BITS,
+        REPLACE_WHOLE,
         SIGN,
         SIGN_FLOAT,
     ):
         return {"value": kinds[0], "result": result}
+    if step.operation == BUCKET:
+        return {"value": kinds[0], BOUNDS: _every_bound(step.operands[1:]), "result": result}
     names: tuple[str, str] = (
         ("dividend", "divisor") if step.operation in DIVIDES else ("left", "right")
     )
     return dict(zip(names, kinds, strict=True)) | {"result": result}
+
+
+def _every_bound(bounds: tuple[Operand, ...]) -> list[int]:
+    """The fewest digits, and decimals, that hold every bound."""
+    numbers: list[Decimal] = [Decimal(str(bound)) for bound in bounds]
+    decimals: int = max(-int(number.as_tuple().exponent) for number in numbers)
+    whole: int = max(number.adjusted() + 1 if number else 1 for number in numbers)
+    return [max(whole, 0) + decimals, decimals]

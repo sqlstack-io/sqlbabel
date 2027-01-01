@@ -1,6 +1,6 @@
 {
 "engine":"4.2.0 0000000000000000000000000000000000000000",
-"recorded":"2026-12-30",
+"recorded":"2027-01-01",
 "statement":"SELECT i, CAST({sql} AS STRING) AS answer FROM (SELECT col1 AS i, CAST(col2 AS DECIMAL(10,2)) AS `a` FROM (VALUES (0,'1'))) AS t",
 "inputs":[
 [[null],["0"],["1"],["-1"],["9"],["-9"],["2"],["-2"],["3"],["-3"],["4"],["-4"],["5"],["-5"],["6"],["-6"],["7"],["-7"],["8"],["-8"]],
@@ -77,6 +77,7 @@
 {"sql":"ABS(`a`)","columns":[["a","float64"]],"inputs":9,"answers":[null,"0.0","0.0","1.0","3.0","0.1","1.5","Infinity","Infinity","NaN","1.7976931348623157E308","1.7976931348623157E308","4.9E-324","9.007199254740992E15"]},
 {"sql":"abs(a)","columns":[["a","float32"]],"answer_type":"float32","inputs":17,"answers":[null,"0.0","0.0","1.0","3.0","0.1","1.5","Infinity","Infinity","NaN","3.4028235E38","3.4028235E38","1.4E-45","1.6777216E7"]},
 {"sql":"ABS(`a`)","columns":[["a","float32"]],"inputs":17,"answers":[null,"0.0","0.0","1.0","3.0","0.1","1.5","Infinity","Infinity","NaN","3.4028235E38","3.4028235E38","1.4E-45","1.6777216E7"]},
+{"sql":"ABS((try_subtract(0, `a`)))","columns":[["a","int64"]],"inputs":15,"answers":[null,"0","1","1","9223372036854775807","9223372036854775806",null,"9223372036854775807"]},
 {"sql":"ABS(CAST(`a` AS SMALLINT))","columns":[["a","int8"]],"inputs":10,"answers":[null,"0","1","1","127","126","128","127"]},
 {"sql":"ABS(CAST(`a` AS INT))","columns":[["a","int16"]],"inputs":11,"answers":[null,"0","1","1","32767","32766","32768","32767"]},
 {"sql":"ABS(CAST(`a` AS BIGINT))","columns":[["a","int32"]],"inputs":13,"answers":[null,"0","1","1","2147483647","2147483646","2147483648","2147483647"]},

@@ -67,6 +67,9 @@ DIGITS_OF: dict[int, int] = {32: 24, 64: 53}
 LARGEST_POWER: dict[int, int] = {32: 127, 64: 1023}
 SMALLEST_POWER: dict[int, int] = {32: -149, 64: -1074}
 EXTENDED_DIGITS: int = 64
+FIRST_PRECISION: int = 100
+MOST_EXACT_BITS: int = 5_000
+FAR_PAST: int = 800
 NEAREST: str = "nearest"
 LONG_DIGITS_THEN_DIVIDE: str = "digits to 64 bits, then divide"
 HALFWAY_SPREAD: int = 17
@@ -87,9 +90,132 @@ ADD: str = "add"
 SUBTRACT: str = "subtract"
 MULTIPLY: str = "multiply"
 QUOTIENT: str = "divide"
+POWER: str = "power"
 HALF_AWAY_FROM_ZERO: str = "half away from zero"
 HALF_TO_EVEN: str = "half to even"
 TOWARD_ZERO: str = "toward zero"
 DOWN: str = "down"
 UP: str = "up"
 HALVES_TESTED: int = 8
+LONG_SIDE: str = "long side of a right triangle"
+LOG_OF_ONE_PLUS: str = "logarithm of 1 plus a number"
+SECANT: str = "secant"
+COSECANT: str = "cosecant"
+ERROR_FUNCTION: str = "error function"
+ERROR_REST: str = "1 less the error function"
+GAMMA: str = "gamma"
+LOG_GAMMA: str = "logarithm of gamma"
+FAR_FROM_ZERO: int = 30
+FAR_PAST_GAMMA: int = 200
+HALF: float = 0.5
+GAMMA_IS_ONE: tuple[float, ...] = (1.0, 2.0)
+LARGEST_ANGLE_DIGITS: int = 340
+NULL_ELEMENT: str = "NULL"
+LIST_WORD: str = " list"
+SUM_OF_SIZES: str = "sum of the sizes"
+ROOT_OF_SQUARES: str = "root of the sum of the squares"
+LARGEST_SIZE: str = "largest size"
+LISTS: tuple[tuple[str, ...], ...] = (
+    (),
+    ("NULL",),
+    ("3", "NULL", "4"),
+    ("NULL", "nan"),
+    ("inf", "NULL"),
+    ("0",),
+    ("-0.0",),
+    ("-0.0", "0"),
+    ("-5",),
+    ("0.1",),
+    ("3", "4"),
+    ("3", "-4"),
+    ("-3", "0", "-4"),
+    ("0.1", "0.2", "0.3"),
+    ("0.3", "0.2", "0.1"),
+    ("nan",),
+    ("nan", "-2"),
+    ("-2", "nan"),
+    ("nan", "nan"),
+    ("inf",),
+    ("-inf", "1"),
+    ("1", "-inf"),
+    ("inf", "-inf"),
+    ("nan", "-inf"),
+    ("-inf", "nan"),
+    ("1e200", "1e200"),
+    ("1e-200", "1e-200"),
+    ("1", "1e-200"),
+    ("inf", "1e-200"),
+    ("1e200", "inf"),
+    ("1.7e308", "-1.7e308"),
+    ("1.7e308", "-1.7e308", "nan"),
+    ("1.7e308", "1.7e308", "-inf"),
+    ("1.7976931348623157e308",),
+    ("-1.7976931348623157e308", "1"),
+    ("1.3e154", "1.3e154", "1.3e154"),
+    ("1.3e154", "1.3e154", "1.3e154", "inf"),
+    ("inf", "1.3e154", "1.3e154", "1.3e154"),
+    ("1.3e154", "1.3e154", "1.3e154", "nan"),
+    ("1.3e154", "1.3e154", "1.3e154", "1e200"),
+    ("1e200", "1.3e154", "1.3e154", "1.3e154"),
+    ("1.3407807929942596e154",),
+    ("1.3407807929942597e154",),
+    ("5e-324",),
+    ("5e-324", "-5e-324"),
+    ("1.5717277847026285e-162",),
+    ("1.5717277847026288e-162",),
+    ("1.6e-162", "1.6e-162"),
+    ("2.2250738585072014e-308", "1e-310"),
+    ("1e16", "1", "1"),
+    ("1", "1", "1e16"),
+    ("1e8", "1", "-1e-8"),
+)
+PRODUCT_LISTS: tuple[tuple[str, ...], ...] = (
+    ("1e200", "1e200", "1e-200"),
+    ("1e-200", "1e200", "1e200"),
+    ("1e200", "1e-200", "1e200"),
+    ("1e-200", "1e-200", "1e200"),
+    ("1e200", "1e-200", "1e-200"),
+    ("1e200", "1e200", "0"),
+    ("0", "1e200", "1e200"),
+    ("1e200", "1e200", "-inf"),
+    ("1e200", "-1e200", "nan"),
+    ("nan", "1e200", "1e200"),
+    ("inf", "1e200", "1e200"),
+    ("1e-200", "1e-200", "0"),
+    ("0", "1e-200", "1e-200"),
+    ("1e-200", "1e-200", "inf"),
+    ("1e-200", "1e-200", "nan"),
+    ("-1e-200", "1e-200"),
+    ("-1e-200", "1e-200", "-1"),
+    ("-0.0", "1"),
+    ("1", "-0.0"),
+    ("-0.0", "-0.0"),
+    ("0", "-5"),
+    ("-2", "0"),
+    ("inf", "0"),
+    ("0", "-inf"),
+    ("5e-324", "0.5"),
+    ("5e-324", "0.75"),
+    ("5e-324", "1.5"),
+    ("0.5", "5e-324", "2"),
+    ("1e-310", "1e-5", "1e10"),
+    ("1e10", "1e-5", "1e-310"),
+    ("1e-310", "0"),
+    ("1e-310", "inf"),
+    ("1.7976931348623157e308", "1.0000000000000002"),
+    ("1.7976931348623157e308", "0.5", "2"),
+    ("1.7976931348623157e308", "2", "0.5"),
+    ("NULL", "NULL"),
+    ("2", "NULL", "4"),
+    ("NULL", "-3"),
+    ("NULL", "-0.0"),
+    ("1e200", "NULL", "1e200"),
+    ("1e-200", "NULL", "1e-200", "NULL", "0"),
+    ("0.1", "0.7", "1.1", "1.3"),
+    ("1.3", "1.1", "0.7", "0.1"),
+)
+LONG_LISTS: tuple[tuple[str, str, int], ...] = (
+    ("0.1", "0.1", 200),
+    ("1", "1.1102230246251565e-16", 200),
+    ("1", "1.0536712127723509e-08", 200),
+)
