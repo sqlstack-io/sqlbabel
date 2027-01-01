@@ -10,9 +10,9 @@ use sqlbabel_tree::operations::main::exact::quotient_once::quotient_once;
 use sqlbabel_tree::operations::main::exact::rounds_past::rounds_past;
 use sqlbabel_tree::operations::models::{
     BelowZero, CastNull, CommonFails, CommonOf, DecimalType, DivideResult, ExtremeOf, FloatOnZero,
-    FloatSource, LengthOf, NanBeside, Nulls, NumberType, OnZero, Operation, Operator, PastFloat,
-    PastRounding, PastType, Pick, PowerRules, RemainderFails, RemainderSign, Rounding,
-    SeededFunction, Steps, WholeType,
+    FloatSource, FloatWidth, LengthOf, NanBeside, Nulls, NumberType, OnZero, Operation, Operator,
+    PastFloat, PastRounding, PastType, Pick, PowerRules, RemainderFails, RemainderSign, RootDigits,
+    Rounding, SeededFunction, Steps, ToFloatRule, WholeType,
 };
 use sqlbabel_tree::tree::main::can_overflow::can_overflow;
 use sqlbabel_tree::tree::main::is_nonzero_number::is_nonzero_number;
@@ -50,7 +50,7 @@ use crate::writers::constants::{
     MATHS_DIGITS, MAX_PRECISION, MISSED_LARGE, MISSED_ROOT, MISSED_ZERO, MOST_DECIMALS,
     MOST_DIGITS, NULL_OVER_ZERO, NULL_PAST_LIMITS, NULL_SKIPPED, NULL_WHEN_LARGE, OVER_NULL,
     POWER_DIGITS, POWER_INSIDE, QUOTIENT_DECIMALS, REGROUPED, REMAINDER_FAILS,
-    REMAINDER_FAILS_INSIDE, ROOT_PAST_LIMITS, ROUNDED_DOWN, ROUNDED_TWICE, TOO_LARGE,
+    REMAINDER_FAILS_INSIDE, ROOT_DIGITS, ROOT_PAST_LIMITS, ROUNDED_DOWN, ROUNDED_TWICE, TOO_LARGE,
     TOO_LARGE_ELSEWHERE, UNNOTICED_INSIDE, WRAPPED, WRAPPED_INSIDE, WRAPPED_PMOD, WRAPPED_ROUNDING,
 };
 use crate::writers::models::{Differences, KnownDifference, Target};
@@ -68,6 +68,10 @@ pub(crate) fn settle(node: &Node, target: Target) -> Result<(Node, Vec<KnownDiff
         } if (target.recipe)(*operation).is_none() => {
             round_exact_quotient(*operation, operands, target)
         }
+        Node::Operation {
+            operation: operation @ Operation::DecimalRoot { .. },
+            operands,
+        } if (target.recipe)(*operation).is_none() => root_elsewhere(*operation, operands, target),
         _ => settle_inside(node, target, None, false),
     }
 }
@@ -116,6 +120,49 @@ fn round_exact_quotient(
         node,
         with_difference(used, ROUNDED_TWICE, operation, target)?,
     ))
+}
+
+/// The square root of a decimal where `target` has other digits for it: 9 decimals rounded from the exact root where it writes those, and a 64-bit floating-point root elsewhere. Only where no other calculation uses the answer.
+fn root_elsewhere(
+    operation: Operation,
+    operands: &[Node],
+    target: Target,
+) -> Result<(Node, Vec<KnownDifference>), Refusal> {
+    let Operation::DecimalRoot {
+        value,
+        digits,
+        below_zero,
+    } = operation
+    else {
+        return Err(Refusal::NoRecipe {
+            operation: operation_name(operation),
+        });
+    };
+    let nine = Operation::DecimalRoot {
+        value,
+        digits: RootDigits::Nine,
+        below_zero,
+    };
+    let node = if digits == RootDigits::NineInBinary && (target.recipe)(nine).is_some() {
+        Node::Operation {
+            operation: nine,
+            operands: operands.to_vec(),
+        }
+    } else {
+        Node::Operation {
+            operation: Operation::SquareRoot(below_zero),
+            operands: vec![Node::Operation {
+                operation: Operation::ToFloat {
+                    value: FloatSource::Exact(NumberType::Decimal(value)),
+                    width: FloatWidth::Double,
+                    rule: ToFloatRule::Nearest,
+                },
+                operands: operands.to_vec(),
+            }],
+        }
+    };
+    let (node, used) = settle_inside(&node, target, None, false)?;
+    Ok((node, with_difference(used, ROOT_DIGITS, operation, target)?))
 }
 
 /// A random number from a seed, on the warehouse it came from only.
@@ -1117,6 +1164,7 @@ pub(crate) fn can_be_too_large(operation: Operation) -> bool {
         | Operation::Absolute { .. }
         | Operation::FloatAbsolute(_)
         | Operation::SquareRoot(_)
+        | Operation::DecimalRoot { .. }
         | Operation::Power(_)
         | Operation::Maths(_)
         | Operation::ListLength { .. }

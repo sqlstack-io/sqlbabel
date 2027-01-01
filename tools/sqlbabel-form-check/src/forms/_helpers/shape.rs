@@ -7,8 +7,8 @@ use sqlbabel_tree::operations::models::{
     FloatDivisor, FloatOnZero, FloatRemainderRule, FloatSource, FloatWidth, Hides, LengthOf,
     Letters, ListNulls, MathsFunction, MathsRules, MinusOneAndBelow, NanBeside, NanSign, Nulls,
     NumberType, OnZero, OnePower, Operation, PastFloat, PastRounding, PastType, PowerLimit,
-    PowerRules, RemainderFails, RemainderSign, Replaces, Rounding, SeededFunction, SignOf,
-    SignType, Steps, ToFloatRule, WholeType, WorkedOut, ZeroSign,
+    PowerRules, RemainderFails, RemainderSign, Replaces, RootDigits, Rounding, SeededFunction,
+    SignOf, SignType, Steps, ToFloatRule, WholeType, WorkedOut, ZeroSign,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
 use sqlbabel_tree::writing::main::operation_name::operation_name;
@@ -133,11 +133,20 @@ fn operation_shape(operation: Operation) -> Json {
         Operation::FloatAbsolute(width) => json!({"value": float(width)}),
         Operation::SquareRoot(below_zero) => json!({
             "result": float(FloatWidth::Double),
-            "below_zero": match below_zero {
-                BelowZero::Error => "error",
-                BelowZero::Nan => "NaN",
-                BelowZero::Null => "NULL",
+            "below_zero": below_zero_name(below_zero),
+        }),
+        Operation::DecimalRoot {
+            value,
+            digits,
+            below_zero,
+        } => json!({
+            "value": decimal(value),
+            "keeps": match digits {
+                RootDigits::Nine => "9",
+                RootDigits::NineInBinary => "9, in binary",
+                RootDigits::ByValue => "by value",
             },
+            "below_zero": below_zero_name(below_zero),
         }),
         Operation::Power(rules) => power_shape(rules),
         Operation::Maths(rules) => maths_shape(rules),
@@ -619,24 +628,27 @@ fn maths_shape(rules: MathsRules) -> Json {
     shown
 }
 
+const fn below_zero_name(rule: BelowZero) -> &'static str {
+    match rule {
+        BelowZero::Error => "error",
+        BelowZero::Nan => "NaN",
+        BelowZero::Null => "NULL",
+    }
+}
+
 fn power_shape(rules: PowerRules) -> Json {
     let limit = |limit, infinite| match limit {
         PowerLimit::Error => "error",
         PowerLimit::Float => infinite,
         PowerLimit::Null => "NULL",
     };
-    let below_zero = |rule| match rule {
-        BelowZero::Error => "error",
-        BelowZero::Nan => "NaN",
-        BelowZero::Null => "NULL",
-    };
     json!({
         "result": float(FloatWidth::Double),
         "zero_to_negative": limit(rules.zero_to_negative, "infinity"),
         "zero_to_minus_infinity": limit(rules.zero_to_minus_infinity, "infinity"),
-        "negative_to_fraction": below_zero(rules.negative_to_fraction),
+        "negative_to_fraction": below_zero_name(rules.negative_to_fraction),
         "minus_infinity_to_fraction": limit(rules.minus_infinity_to_fraction, "infinity or zero"),
-        "negative_to_nan": below_zero(rules.negative_to_nan),
+        "negative_to_nan": below_zero_name(rules.negative_to_nan),
         "one": match rules.one {
             OnePower::One => "1",
             OnePower::Nan => "NaN",

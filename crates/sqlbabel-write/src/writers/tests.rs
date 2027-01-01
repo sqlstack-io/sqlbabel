@@ -1,5 +1,7 @@
 #[path = "tests/helpers.rs"]
 mod helpers;
+#[path = "tests/test_decimal_root.rs"]
+mod test_decimal_root;
 #[path = "tests/test_float_remainder.rs"]
 mod test_float_remainder;
 #[path = "tests/test_float_to_bigint.rs"]

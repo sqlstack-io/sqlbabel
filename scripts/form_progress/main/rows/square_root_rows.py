@@ -7,7 +7,8 @@ from itertools import product
 
 from scripts.form_progress._helpers.operation_rows import are_held
 from scripts.form_progress._helpers.steps import column_of, steps_of
-from scripts.form_progress.constants import SQUARE_REMAINDERS, WHOLE_ROOTS
+from scripts.form_progress.constants import DECIMAL_ROOT, SQUARE_REMAINDERS, WHOLE_ROOTS
+from scripts.form_progress.main.rows.decimal_root_rows import decimal_root_rows
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Row
 from scripts.form_requirements._helpers.floats import smallest_float
@@ -17,6 +18,8 @@ from scripts.form_requirements.models import FloatType
 
 def square_root_rows(*, requirement: Requirement, step: Step) -> list[Row]:
     """Whole roots, numbers just below zero, and those whose roots are closest to a middle."""
+    if step.operation == DECIMAL_ROOT:
+        return decimal_root_rows(requirement=requirement, step=step)
     (operand,) = step.operands
     name: str | None = column_of(operand=operand, requirement=requirement)
     beside: str = "1" if name else "0"

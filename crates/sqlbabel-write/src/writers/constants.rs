@@ -37,6 +37,13 @@ pub const ROUNDED_TWICE: KnownDifference = KnownDifference {
     largest_gap: "1 in the last digit kept, plus half a step of PostgreSQL's own divide where that has fewer decimals than were asked for",
 };
 
+/// BigQuery and PostgreSQL answer the square root of a decimal with a decimal, each with digits of its own.
+pub const ROOT_DIGITS: KnownDifference = KnownDifference {
+    name: "digits of a decimal's square root",
+    reason: "BigQuery and PostgreSQL keep a fixed number of decimals of the square root of a decimal: 9 on BigQuery, where the last one can be 1 off for a number of more than 8 digits before the point, and about 16 digits or more on PostgreSQL. The SQL here gives a 64-bit floating-point number, which holds about 16 digits. Only from BigQuery to PostgreSQL is it a decimal too, whose 9th decimal is always the right one.",
+    largest_gap: "from BigQuery to PostgreSQL 0.000000001; elsewhere 0.0000000000000002 of the root, plus 0.0000000015 from BigQuery or half a step of the last decimal from PostgreSQL",
+};
+
 /// ClickHouse works out 38-digit adds, subtracts and multiplies in 128 bits without checking every step.
 pub const WRAPPED: KnownDifference = KnownDifference {
     name: "ClickHouse answer that wrapped round",

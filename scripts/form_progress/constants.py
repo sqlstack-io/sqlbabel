@@ -26,6 +26,7 @@ WAREHOUSES: tuple[str, ...] = (
 SNOWFLAKE: str = "snowflake"
 DATABRICKS: str = "databricks"
 BIGQUERY: str = "bigquery"
+POSTGRES: str = "postgres"
 CLICKHOUSE: str = "clickhouse"
 WHOLE_COLUMN_BITS: dict[str, tuple[int, ...]] = {
     DATABRICKS: (8, 16, 32, 64),
@@ -75,6 +76,26 @@ WORKED_OUT: str = "worked_out"
 ALWAYS: str = "always"
 SQUARE_ROOT: str = "square root"
 BELOW_ZERO: str = "below_zero"
+DECIMAL_ROOT: str = "square root of a decimal"
+KEEPS: str = "keeps"
+NINE_DECIMALS: str = "9"
+NINE_IN_BINARY: str = "9, in binary"
+MOST_SURE_WHOLE: int = 8
+ROOT_DECIMALS: int = 9
+BINARY_ROOT_DIGITS: int = 94
+MOST_ROOT_GROUPS: int = 9
+HARD_ROOTS: tuple[str, ...] = (
+    "609507855.732797730",
+    "609507855.732797729",
+    "722062082.213264297",
+    "8928496229728091748583.44",
+    "902054523573392031241428",
+    "90000000000000000000000300000.000000001",
+    "90000000000000000000000300000",
+    "0.000000001",
+    "2",
+    "3",
+)
 NULL_BELOW_ZERO: str = "NULL"
 WHOLE_ROOTS: tuple[float, ...] = (4.0, 2.0, 0.25)
 SQUARE_REMAINDERS: range = range(-31, 34, 8)
@@ -722,6 +743,7 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     SIGN: (NAN,),
     SIGN_FLOAT: (ZERO,),
     SQUARE_ROOT: (BELOW_ZERO,),
+    DECIMAL_ROOT: (KEEPS, BELOW_ZERO),
     **dict.fromkeys(FLOAT_CHECKS, (CHECKED_NULL,)),
     TRUTH_AS_NUMBER: (),
     REPLACE_FLOAT: (REPLACES, WORKED_OUT),
@@ -794,6 +816,7 @@ NULL_OVER_ZERO: str = "NULL divided by zero"
 NULL_WHEN_LARGE: str = "NULL for an answer too large"
 QUOTIENT_DECIMALS: str = "decimals of a PostgreSQL divide"
 ROUNDED_TWICE: str = "PostgreSQL divide rounded twice"
+ROOT_DIGITS: str = "digits of a decimal's square root"
 MISSED_ZERO: str = "divide by zero that went unnoticed"
 MISSED_ROOT: str = "square root of a negative number that went unnoticed"
 ROOT_PAST_LIMITS: str = "NULL for the square root of a divide too large below zero"

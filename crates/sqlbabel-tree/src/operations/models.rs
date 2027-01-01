@@ -266,6 +266,15 @@ pub enum Operation {
     },
     /// The square root of a 64-bit floating-point number, rounded to the nearest one. The root of -0 is -0.
     SquareRoot(BelowZero),
+    /// The square root of a decimal, as a decimal.
+    DecimalRoot {
+        /// Its type.
+        value: DecimalType,
+        /// Which digits the answer keeps.
+        digits: RootDigits,
+        /// What a number below zero gives.
+        below_zero: BelowZero,
+    },
     /// The first 64-bit floating-point number to the power of the second. No warehouse promises the last digits, so the answer is only near the exact one, as `measured_max_ulps` says. Where the rules say nothing, C's `pow` does: anything to the power of 0 is 1, and a zero or an infinity below zero keeps its sign only to an odd power.
     Power(PowerRules),
     /// A maths function of 64-bit floating-point numbers. As for a power, the answer is only near the exact one.
@@ -809,6 +818,17 @@ pub enum DecimalEnd {
     Digits,
     /// At signed 128 bits of its last decimals.
     Signed128,
+}
+
+/// Which digits the square root of a decimal keeps.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum RootDigits {
+    /// 9 after the point, halves away from zero.
+    Nine,
+    /// 9 after the point, as BigQuery works them out: in binary, with 94 digits after the point, so the last one can be 1 off. It is never off for a number of at most 8 digits before the point.
+    NineInBinary,
+    /// As many as PostgreSQL picks from the value: 15, 2 fewer for each further group of 4 digits before the point and 2 more for each group of 4 zeros after it, but never fewer than the value has. Halves go away from zero.
+    ByValue,
 }
 
 /// What the square root of a number below zero gives. NaN is not below zero.

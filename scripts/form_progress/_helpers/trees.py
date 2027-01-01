@@ -20,6 +20,7 @@ from scripts.form_progress.constants import (
     BY_VALUE,
     CASTS,
     COUNT_BITS,
+    DECIMAL_ROOT,
     DIVIDES,
     DIVISOR_EXPONENT,
     DOUBLE,
@@ -135,7 +136,14 @@ def _types(*, step: Step, requirement: Requirement) -> dict[str, Any]:
         TRUTH_AS_NUMBER,
     ):
         return {"result": result}
-    if step.operation in (NEGATE, NEGATE_FLOAT, ABSOLUTE_FLOAT, WHOLE_DIGITS, *FLOAT_CHECKS):
+    if step.operation in (
+        NEGATE,
+        NEGATE_FLOAT,
+        ABSOLUTE_FLOAT,
+        DECIMAL_ROOT,
+        WHOLE_DIGITS,
+        *FLOAT_CHECKS,
+    ):
         return {"value": kinds[0]}
     if step.operation in (
         *CASTS,

@@ -11,6 +11,7 @@ from scripts.form_progress.constants import (
     BESIDE_ZERO,
     CAST_OF_NULL,
     CASTS,
+    DECIMAL_ROOT,
     FAILS,
     FAILURE_NAMES,
     NULL_PAST,
@@ -32,6 +33,7 @@ from scripts.form_progress.main.judging.counts_too_large import counts_too_large
 from scripts.form_progress.main.judging.last_steps import last_steps
 from scripts.form_progress.main.judging.must_fail import must_fail
 from scripts.form_progress.main.judging.text_answer import text_answer
+from scripts.form_progress.main.roots.decimal_root import is_decimal_root
 from scripts.form_progress.main.seeded.is_seeded_number import is_seeded_number
 from scripts.form_progress.models import Allowance, Requirement, Step, Worked, WorkedFloat
 from scripts.form_progress.types import Answer, Row, Values
@@ -53,6 +55,14 @@ def is_true_to_tree(*, requirement: Requirement, row: Row, own: Answer) -> bool:
         requirement=requirement, values=values, on_source=True
     ):
         return False
+    if isinstance(requirement.asks, Step) and requirement.asks.operation == DECIMAL_ROOT:
+        return is_decimal_root(
+            requirement=requirement,
+            step=requirement.asks,
+            row=row,
+            answer=own,
+            warehouse=requirement.warehouse,
+        )
     if isinstance(requirement.asks, Step) and requirement.asks.operation == WHOLE_DIGITS:
         return own == text_answer(
             requirement=requirement, step=requirement.asks, row=row, wraps=True

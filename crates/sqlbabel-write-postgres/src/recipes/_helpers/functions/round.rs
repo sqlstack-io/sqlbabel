@@ -6,7 +6,9 @@ use sqlbabel_tree::operations::main::sql::step_sql::step_sql;
 use sqlbabel_tree::operations::models::{DecimalType, Operation, PastRounding, Rounding};
 use sqlbabel_tree::writing::models::Piece;
 
-/// A decimal, or PostgreSQL's own quotient. `None` for any other operation.
+use crate::recipes::_helpers::functions::decimal_root::decimal_root;
+
+/// A decimal, or PostgreSQL's own quotient or root. `None` for any other operation.
 pub(crate) fn round_decimal(operation: Operation) -> Option<Vec<Piece>> {
     match operation {
         Operation::Round {
@@ -19,6 +21,9 @@ pub(crate) fn round_decimal(operation: Operation) -> Option<Vec<Piece>> {
         Operation::RoundQuotient {
             digits, rounding, ..
         } => round_quotient(digits, rounding),
+        Operation::DecimalRoot {
+            digits, below_zero, ..
+        } => decimal_root(digits, below_zero),
         _ => None,
     }
 }

@@ -3,7 +3,8 @@
 use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::main::sql::safe_divide::safe_divide;
 use sqlbabel_tree::operations::models::{
-    FloatOnZero, OnZero, Operation, PastFloat, PastRounding, PastType, RemainderFails, Steps,
+    FloatOnZero, OnZero, Operation, PastFloat, PastRounding, PastType, RemainderFails, RootDigits,
+    Steps,
 };
 use sqlbabel_tree::writing::models::Piece;
 
@@ -101,6 +102,11 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::Maths(_)
         | Operation::ListLength { .. }
         | Operation::SquareRoot(_) => float_function(operation),
+        Operation::DecimalRoot {
+            digits: RootDigits::Nine | RootDigits::NineInBinary,
+            below_zero,
+            ..
+        } => float_function(Operation::SquareRoot(below_zero)),
         Operation::Extreme { .. } => extreme(operation),
         Operation::ToFloat { value, width, rule } => to_float(value, width, rule),
         Operation::WholeArithmetic {
@@ -155,6 +161,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::WholeRound { .. }
         | Operation::Common { .. }
         | Operation::RoundQuotient { .. }
+        | Operation::DecimalRoot { .. }
         | Operation::SeededRandom(_)
         | Operation::ListProduct { .. }
         | Operation::MayHideFailure(_) => None,

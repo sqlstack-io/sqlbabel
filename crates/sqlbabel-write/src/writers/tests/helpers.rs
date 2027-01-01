@@ -4,8 +4,8 @@ use sqlbabel_tree::operations::models::{
     DivideResult, ExtremeOf, FloatIs, FloatOnZero, FloatRemainderRule, FloatSource, FloatWidth,
     Hides, LengthOf, Letters, ListNulls, MathsFunction, MathsRules, Nulls, NumberType, OnZero,
     OnePower, Operation, Operator, PastFloat, PastRounding, PastType, Pick, PowerLimit, PowerRules,
-    RemainderFails, RemainderSign, Replaces, Rounding, SeededFunction, Steps, ToFloatRule,
-    WholeType, WorkedOut,
+    RemainderFails, RemainderSign, Replaces, RootDigits, Rounding, SeededFunction, Steps,
+    ToFloatRule, WholeType, WorkedOut,
 };
 use sqlbabel_tree::tree::models::{Column, DecimalConstant, Node, Value};
 
@@ -884,5 +884,20 @@ pub(crate) fn largest_size(nulls: ListNulls) -> Node {
             nulls,
         },
         operands: vec![plain_column("a")],
+    }
+}
+
+/// The square root of 2 as a decimal.
+pub(crate) fn decimal_root(digits: RootDigits) -> Node {
+    Node::Operation {
+        operation: Operation::DecimalRoot {
+            value: DecimalType {
+                precision: 10,
+                scale: 2,
+            },
+            digits,
+            below_zero: BelowZero::Error,
+        },
+        operands: vec![Node::Value(Value::Integer(2))],
     }
 }

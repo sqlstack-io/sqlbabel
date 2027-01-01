@@ -25,6 +25,7 @@ from scripts.form_progress.constants import (
     CAST_WHOLE,
     COMMON,
     COUNT_BITS,
+    DECIMAL_ROOT,
     DIVIDE,
     EXTREMES,
     FLOAT_EXTREMES,
@@ -99,7 +100,7 @@ def required_rows(requirement: Requirement) -> tuple[Row, ...]:
             rows += power_rows(requirement=requirement, step=step)
         if step.operation in HARD_NUMBERS:
             rows += maths_rows(requirement=requirement, step=step)
-        if step.operation == SQUARE_ROOT:
+        if step.operation in (SQUARE_ROOT, DECIMAL_ROOT):
             rows += square_root_rows(requirement=requirement, step=step)
         if step.operation in (*EXTREMES, *FLOAT_EXTREMES):
             rows += extreme_rows(requirement=requirement, step=step)

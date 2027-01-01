@@ -45,7 +45,9 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             result,
             steps: Steps::Exact | Steps::HeldIn128,
         } => arithmetic(operator, left, right, result),
-        Operation::Round { .. } | Operation::RoundQuotient { .. } => round_decimal(operation),
+        Operation::Round { .. }
+        | Operation::RoundQuotient { .. }
+        | Operation::DecimalRoot { .. } => round_decimal(operation),
         Operation::Negate {
             past: PastType::Error,
             ..

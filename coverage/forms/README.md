@@ -83,6 +83,20 @@ as:
   answer. Each side then has to be exactly its own number, even where both are equal. Where the dividend needs at most 16
   digits, once its point is moved by the divisor's decimals and `digits`, both ways give the same. That is an
   `exact divide` rounded as asked, or for `floor` and `ceil` one that keeps enough decimals inside a `round`.
+- `keeps` of a `square root of a decimal`: `9`, `9, in binary` or `by value`. Only BigQuery and PostgreSQL answer with a decimal. Other
+  warehouses give a 64-bit floating-point root, which is the known difference "digits of a decimal's square root", and only where no
+  other operation uses the answer. Each side then has to be exactly its own number, even where both are equal.
+  - PostgreSQL's `by value` keeps 15 decimals, 2 fewer for each further group of 4 digits before the point and 2 more for each
+    group of 4 zeros after it, but never fewer than the value has.
+  - BigQuery keeps 9, but works them out with 94 binary digits after the point (`NumericValue::Sqrt` in googlesql), so the last
+    one can be 1 off. The smallest number it rounds wrongly is 609507855.732797730. With at most 8 digits before the point it is
+    always the exact root rounded, which is `9`, and PostgreSQL gives the same with `ROUND(SQRT(CAST(a AS numeric(69,40))), 9)`.
+  - Why 8 is safe: let u be 2^-94, s the number scaled to between 0.5 and 2, a the root so far and d the rest BigQuery keeps
+    beside it. E = |a^2 - s(1 - 2d)| is at most 2u at the start, and each step makes it at most (1 + d)^2 E + 6u. d is exactly 0 by
+    the 8th step, and the products of (1 + d)^2 stay below 4, so E ends below 200u. Scaled back, the square of the root is off
+    by less than 0.69 in units of 1e-18. The square of a half step is k(k + 1) + 0.25 in those units, and the number itself is a
+    multiple of 10^9 in them. So only a k whose k(k + 1) is such a multiple can be near enough, as all others are 0.75 or more
+    away. Those k end in 000000000, 212890624, 787109375 or 999999999. `test_decimal_root.py` tries all 40,000 below 10^13.
 - `steps = "signed 128-bit"`: on ClickHouse, a number on the way or the answer can wrap round to a wrong
   one without an error. `steps = "exact, NULL when too large"` is what `try_add` and `SAFE_ADD` do between decimals.
   Most other warehouses fail there, or give the right number where a larger type holds it, which is the known difference "NULL for an

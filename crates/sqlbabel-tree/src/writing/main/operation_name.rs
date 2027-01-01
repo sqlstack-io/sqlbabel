@@ -54,6 +54,7 @@ pub fn operation_name(operation: Operation) -> &'static str {
         Operation::FloatRemainder { .. } => "remainder of floating-point numbers",
         Operation::FloatNegate(_) => "negate a floating-point number",
         Operation::SquareRoot(_) => "square root",
+        Operation::DecimalRoot { .. } => "square root of a decimal",
         Operation::Power(_) => "power",
         Operation::Maths(rules) => match rules.function {
             MathsFunction::LongSide => "long side of a right triangle",

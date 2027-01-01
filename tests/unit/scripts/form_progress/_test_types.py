@@ -113,6 +113,23 @@ class OwnFloatTestCase:
 
 
 @dataclass(frozen=True)
+class RootEndingTestCase:
+    description: str
+    ending: int
+    expected_misses: int
+
+
+@dataclass(frozen=True)
+class RootPairTestCase:
+    description: str
+    own: Answer
+    theirs: Answer
+    differences: list[str]
+    target: str
+    expected_match: bool
+
+
+@dataclass(frozen=True)
 class MissedFailureTestCase:
     description: str
     requirement: Requirement

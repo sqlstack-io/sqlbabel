@@ -37,6 +37,7 @@ pub(crate) fn changes_zero(operation: Operation) -> bool {
         | Operation::WholeAbsolute { .. }
         | Operation::FloatAbsolute(_)
         | Operation::SquareRoot(_)
+        | Operation::DecimalRoot { .. }
         | Operation::Sign { .. }
         | Operation::FloatSign { .. }
         | Operation::WholeNegate { .. }

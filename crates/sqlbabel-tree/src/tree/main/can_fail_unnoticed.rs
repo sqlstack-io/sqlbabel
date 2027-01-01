@@ -36,7 +36,9 @@ pub fn can_fail_unnoticed(node: &Node) -> bool {
         }
     );
     let fails_inside = match operation {
-        Operation::SquareRoot(below_zero) => *below_zero == BelowZero::Error,
+        Operation::SquareRoot(below_zero) | Operation::DecimalRoot { below_zero, .. } => {
+            *below_zero == BelowZero::Error
+        }
         Operation::Power(rules) => {
             rules.zero_to_negative == PowerLimit::Error
                 || rules.negative_to_fraction == BelowZero::Error
