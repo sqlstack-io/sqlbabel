@@ -50,6 +50,7 @@ pub fn operation_name(operation: Operation) -> &'static str {
             Operator::Multiply => "multiply floating-point numbers",
         },
         Operation::FloatDivide { .. } => "divide floating-point numbers",
+        Operation::FloatRemainder { .. } => "remainder of floating-point numbers",
         Operation::FloatNegate(_) => "negate a floating-point number",
         Operation::SquareRoot(_) => "square root",
         Operation::Power(_) => "power",

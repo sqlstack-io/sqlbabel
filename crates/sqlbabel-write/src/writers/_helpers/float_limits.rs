@@ -3,9 +3,9 @@
 use std::num::FpCategory;
 
 use sqlbabel_tree::operations::models::{
-    BucketNan, BucketOf, DecimalsRule, FloatOnZero, FloatSource, FloatWidth, LengthOf,
-    MathsFunction, MathsRules, NumberType, Operation, PastFloat, PastType, PowerRules, ToFloatRule,
-    ZeroSign,
+    BucketNan, BucketOf, DecimalsRule, FloatOnZero, FloatRemainderRule, FloatSource, FloatWidth,
+    LengthOf, MathsFunction, MathsRules, NumberType, Operation, PastFloat, PastType, PowerRules,
+    ToFloatRule, ZeroSign,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
 use sqlbabel_tree::writing::models::Piece;
@@ -66,11 +66,7 @@ pub(crate) fn equal_operations(operation: Operation, operands: &[Node]) -> Vec<O
 
 fn with_zero_rules(operation: Operation, operands: &[Node]) -> Vec<Operation> {
     let (
-        Operation::FloatDivide {
-            width,
-            on_zero,
-            past,
-        },
+        Operation::FloatDivide { on_zero, .. } | Operation::FloatRemainder { on_zero, .. },
         [dividend, divisor],
     ) = (operation, operands)
     else {
@@ -92,10 +88,14 @@ fn with_zero_rules(operation: Operation, operands: &[Node]) -> Vec<Operation> {
     };
     rules
         .into_iter()
-        .map(|on_zero| Operation::FloatDivide {
-            width,
-            on_zero,
-            past,
+        .map(|rule| {
+            let mut other = operation;
+            if let Operation::FloatDivide { on_zero, .. }
+            | Operation::FloatRemainder { on_zero, .. } = &mut other
+            {
+                *on_zero = rule;
+            }
+            other
         })
         .collect()
 }
@@ -234,6 +234,13 @@ fn with_all_limits(operation: Operation) -> Vec<Operation> {
             width,
             on_zero,
             past,
+        }),
+        Operation::FloatRemainder {
+            rule: FloatRemainderRule::Divided(_),
+            on_zero,
+        } => Some(Operation::FloatRemainder {
+            rule: FloatRemainderRule::Divided(past),
+            on_zero,
         }),
         Operation::Power(rules) => Some(Operation::Power(PowerRules { past, ..rules })),
         Operation::Maths(rules) => Some(Operation::Maths(MathsRules { past, ..rules })),

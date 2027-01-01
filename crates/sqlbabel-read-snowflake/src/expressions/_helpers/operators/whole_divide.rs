@@ -7,6 +7,7 @@ use sqlbabel_tree::operations::models::{
 use sqlbabel_tree::tree::models::{ColumnType, Node, Unread};
 
 use crate::expressions::_helpers::functions::round::is_plain;
+use crate::expressions::_helpers::numbers::float::{float_remainder, is_float};
 use crate::expressions::_helpers::operators::hidden::between;
 
 /// The most digits a Snowflake number holds.
@@ -26,12 +27,15 @@ pub(crate) fn asked(expression: &Expression) -> Option<(&Expression, &Expression
     }
 }
 
-/// The answer's type holds both sides, and at least two digits before the point. Past 38 digits Snowflake fails on lining them up even when the answer is small, so that is not read. Nor is a floating-point one.
+/// The answer's type holds both sides, and at least two digits before the point. Past 38 digits Snowflake fails on lining them up even when the answer is small, so that is not read.
 pub(crate) fn remainder(
     (left, left_kind): (Node, ColumnType),
     (right, right_kind): (Node, ColumnType),
     on_zero: OnZero,
 ) -> Result<(Node, ColumnType), Unread> {
+    if is_float(left_kind, right_kind) {
+        return float_remainder((left, left_kind), (right, right_kind), on_zero);
+    }
     let (ColumnType::Decimal(dividend), ColumnType::Decimal(divisor)) = (left_kind, right_kind)
     else {
         return Err(Unread::UnsupportedTypes);

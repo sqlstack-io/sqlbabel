@@ -13,6 +13,7 @@ pub(crate) fn operand_count(operation: Operation) -> usize {
         | Operation::Remainder { .. }
         | Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. }
+        | Operation::FloatRemainder { .. }
         | Operation::FloatReplace { .. }
         | Operation::Power(_)
         | Operation::Maths(MathsRules {

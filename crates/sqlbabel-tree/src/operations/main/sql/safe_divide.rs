@@ -11,7 +11,9 @@ pub fn safe_divide(
     recipe: fn(Operation) -> Option<Vec<Piece>>,
     zero: fn(DecimalType) -> Vec<Piece>,
 ) -> Option<Vec<Piece>> {
-    if let Operation::FloatDivide { on_zero, .. } = operation {
+    if let Operation::FloatDivide { on_zero, .. } | Operation::FloatRemainder { on_zero, .. } =
+        operation
+    {
         let on_zero = match on_zero {
             FloatOnZero::Null => OnZero::Null,
             FloatOnZero::Zero => OnZero::Zero,

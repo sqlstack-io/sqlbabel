@@ -47,7 +47,10 @@ pub fn both_sides(operation: Operation, recipe: Vec<Piece>) -> Option<Vec<Piece>
         | Operation::FloatDivide {
             width: FloatWidth::Double,
             ..
-        } => (vec![Piece::Sql("FLOAT")], vec![Piece::Sql("FLOAT")]),
+        }
+        | Operation::FloatRemainder { .. } => {
+            (vec![Piece::Sql("FLOAT")], vec![Piece::Sql("FLOAT")])
+        }
         _ => return None,
     };
     Some(

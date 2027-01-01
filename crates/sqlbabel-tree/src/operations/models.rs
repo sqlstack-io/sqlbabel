@@ -228,6 +228,13 @@ pub enum Operation {
         /// What an answer the width cannot hold does.
         past: PastFloat,
     },
+    /// What is left of the first 64-bit floating-point number once the second is taken away from it a whole number of times. NULL on either side gives NULL.
+    FloatRemainder {
+        /// How it is worked out.
+        rule: FloatRemainderRule,
+        /// What dividing by zero does. `InfinityOrNan` always gives NaN here.
+        on_zero: FloatOnZero,
+    },
     /// A floating-point number of this width with the other sign. Zero and NaN have one too, but NaN's is not kept.
     FloatNegate(FloatWidth),
     /// A floating-point number of this width without its sign: -0 becomes 0. NaN stays NaN.
@@ -566,6 +573,24 @@ pub enum FloatOnZero {
     Zero,
     /// Zero, whatever is divided but NULL. A NULL divisor gives zero too.
     ZeroEvenIfDivisorNull,
+}
+
+/// How `FloatRemainder` is worked out. The two agree only on some numbers: 1e17 and 11 leave 10 or 16.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum FloatRemainderRule {
+    /// Exactly, as C's `fmod` does. The answer has the dividend's sign, zero included, and an infinite divisor leaves a finite dividend as it is.
+    Exact(FloatDivisor),
+    /// As `a - b * trunc(a / b)`, with every step rounded to 64 bits. An infinite divisor gives NaN, and a zero has the sign those steps give it. A step too large or too small does what this says.
+    Divided(PastFloat),
+}
+
+/// What is known about the divisor of an exact `FloatRemainder`. A recipe never sees the divisor itself, so this is how it learns that a shorter one is exact.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum FloatDivisor {
+    /// Nothing.
+    Any,
+    /// It is written in the query, and without its sign it is 2 to this power, from -1074 to 1023. SQL is refused when the divisor is another number.
+    PowerOfTwo(i16),
 }
 
 /// The number `Sign` is asked about.

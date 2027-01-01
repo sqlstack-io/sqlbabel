@@ -31,7 +31,7 @@ pub enum Refusal {
         /// The characters it adds.
         added: usize,
     },
-    /// The operation has the wrong number of operands.
+    /// The operation has the wrong number of operands, or one that is not what the operation says it is.
     WrongOperands {
         /// The operation.
         operation: &'static str,

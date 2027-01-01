@@ -5,6 +5,7 @@ use sqlbabel_tree::operations::models::{
     FloatOnZero, FloatSource, FloatWidth, NumberType, OnZero, Operation, Operator, PastFloat,
     Rounding, ToFloatRule, ZeroSign,
 };
+use sqlbabel_tree::tree::main::float_remainder as remainder_node;
 use sqlbabel_tree::tree::models::{ColumnType as Kind, DoubleConstant, Node, Unread, Value};
 
 use crate::expressions::_helpers::operators::hidden::between;
@@ -55,6 +56,27 @@ pub(crate) fn float_divide(
         to_float(left, left_kind, width)?,
         to_float(right, right_kind, width)?,
     );
+    Ok((node, Kind::Float(width)))
+}
+
+/// `%` between two 64-bit numbers, which divides first. A number written in the query may be of any type. No other type was measured, so none is read.
+pub(crate) fn float_remainder(
+    (left, left_kind): (Node, Kind),
+    (right, right_kind): (Node, Kind),
+    on_zero: OnZero,
+) -> Result<(Node, Kind), Unread> {
+    let width = FloatWidth::Double;
+    let is_known =
+        |node: &Node, kind: Kind| kind == Kind::Float(width) || matches!(node, Node::Value(_));
+    if !is_known(&left, left_kind) || !is_known(&right, right_kind) {
+        return Err(Unread::UnsupportedTypes);
+    }
+    let node = remainder_node::float_remainder(
+        false,
+        float_on_zero(on_zero, FloatOnZero::Error),
+        to_float(left, left_kind, width)?,
+        to_float(right, right_kind, width)?,
+    )?;
     Ok((node, Kind::Float(width)))
 }
 

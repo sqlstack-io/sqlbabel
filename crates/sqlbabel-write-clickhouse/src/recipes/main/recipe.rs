@@ -17,6 +17,7 @@ use crate::recipes::_helpers::numbers::float::{float_arithmetic, float_divide, t
 use crate::recipes::_helpers::numbers::whole::whole;
 use crate::recipes::_helpers::operators::arithmetic::{arithmetic, wrapping_arithmetic};
 use crate::recipes::_helpers::operators::exact_divide::{exact_divide, own_divide, zero};
+use crate::recipes::_helpers::operators::float_remainder::float_remainder;
 use crate::recipes::_helpers::operators::whole_divide::cut;
 
 /// ClickHouse's SQL for `operation`, or `None` when it is not written yet.
@@ -105,6 +106,11 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             on_zero,
             past,
         } => float_divide(width, on_zero, past),
+        Operation::FloatRemainder {
+            on_zero: FloatOnZero::Null,
+            ..
+        } => safe_divide(operation, recipe, zero),
+        Operation::FloatRemainder { rule, on_zero } => float_remainder(rule, on_zero),
         Operation::FloatCheck { .. }
         | Operation::TruthAsNumber(_)
         | Operation::FloatReplace { .. }

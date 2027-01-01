@@ -19,6 +19,7 @@ use crate::recipes::_helpers::numbers::whole::{
 };
 use crate::recipes::_helpers::operators::arithmetic::arithmetic;
 use crate::recipes::_helpers::operators::exact_divide::{exact_divide, zero};
+use crate::recipes::_helpers::operators::float_remainder::float_remainder;
 use crate::recipes::_helpers::operators::whole_divide::{remainder, whole_divide};
 
 /// Snowflake's SQL for `operation`, or `None` when it is not written yet.
@@ -85,6 +86,11 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             on_zero,
             past,
         } => float_divide(width, on_zero, past),
+        Operation::FloatRemainder {
+            on_zero: FloatOnZero::Null,
+            ..
+        } => safe_divide(operation, recipe, zero),
+        Operation::FloatRemainder { rule, on_zero } => float_remainder(rule, on_zero),
         Operation::FloatCheck { .. }
         | Operation::TruthAsNumber(_)
         | Operation::FloatReplace { .. }

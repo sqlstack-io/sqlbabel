@@ -200,7 +200,7 @@ fn settle_inside(
         } else {
             operands
         }
-    } else if let Operation::FloatReplace { .. } = source {
+    } else if let Operation::FloatReplace { .. } | Operation::FloatRemainder { .. } = source {
         with_short_numbers(operands, target.warehouse)
     } else {
         operands
@@ -1052,6 +1052,7 @@ pub(crate) fn can_be_too_large(operation: Operation) -> bool {
         | Operation::FloatSign { .. }
         | Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. }
+        | Operation::FloatRemainder { .. }
         | Operation::FloatNegate(_)
         | Operation::FloatCheck { .. }
         | Operation::TruthAsNumber(_)

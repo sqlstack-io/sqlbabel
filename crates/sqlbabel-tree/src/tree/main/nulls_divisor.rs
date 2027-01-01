@@ -18,6 +18,9 @@ pub fn nulls_divisor(operation: Operation) -> bool {
         } | Operation::FloatDivide {
             on_zero: FloatOnZero::Null,
             ..
+        } | Operation::FloatRemainder {
+            on_zero: FloatOnZero::Null,
+            ..
         }
     )
 }

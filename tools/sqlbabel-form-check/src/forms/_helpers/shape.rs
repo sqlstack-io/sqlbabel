@@ -3,11 +3,12 @@
 use serde_json::{Value as Json, json};
 use sqlbabel_tree::operations::models::{
     AtPole, AtZero, BelowZero, BucketNan, BucketOf, CastNull, CheckedNull, CommonFails,
-    DecimalType, DecimalsRule, DigitsBelowZero, DivideResult, EmptyProduct, ExtremeOf, FloatOnZero,
-    FloatSource, FloatWidth, Hides, LengthOf, Letters, ListNulls, MathsFunction, MathsRules,
-    MinusOneAndBelow, NanBeside, NanSign, Nulls, NumberType, OnZero, OnePower, Operation,
-    PastFloat, PastRounding, PastType, PowerLimit, PowerRules, RemainderSign, Replaces, Rounding,
-    SeededFunction, SignOf, SignType, Steps, ToFloatRule, WholeType, WorkedOut, ZeroSign,
+    DecimalType, DecimalsRule, DigitsBelowZero, DivideResult, EmptyProduct, ExtremeOf,
+    FloatDivisor, FloatOnZero, FloatRemainderRule, FloatSource, FloatWidth, Hides, LengthOf,
+    Letters, ListNulls, MathsFunction, MathsRules, MinusOneAndBelow, NanBeside, NanSign, Nulls,
+    NumberType, OnZero, OnePower, Operation, PastFloat, PastRounding, PastType, PowerLimit,
+    PowerRules, RemainderSign, Replaces, Rounding, SeededFunction, SignOf, SignType, Steps,
+    ToFloatRule, WholeType, WorkedOut, ZeroSign,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
 use sqlbabel_tree::writing::main::operation_name::operation_name;
@@ -235,16 +236,28 @@ fn operation_shape(operation: Operation) -> Json {
             past,
         } => json!({
             "result": float(width),
-            "on_zero": match on_zero {
-                FloatOnZero::InfinityOrNan => "infinity or NaN",
-                FloatOnZero::Error => "error",
-                FloatOnZero::ErrorUnlessNan => "error unless NaN",
-                FloatOnZero::Null => "NULL",
-                FloatOnZero::Zero => "zero",
-                FloatOnZero::ZeroEvenIfDivisorNull => "zero even for NULL",
-            },
+            "on_zero": float_on_zero_name(on_zero),
             "past": past_float(past),
         }),
+        Operation::FloatRemainder { rule, on_zero } => {
+            let (rule, divisor, past) = match rule {
+                FloatRemainderRule::Exact(FloatDivisor::Any) => ("exact", None, None),
+                FloatRemainderRule::Exact(FloatDivisor::PowerOfTwo(exponent)) => {
+                    ("exact", Some(exponent), None)
+                }
+                FloatRemainderRule::Divided(past) => ("divided", None, Some(past_float(past))),
+            };
+            json!({
+                "result": float(FloatWidth::Double),
+                "rule": rule,
+                "divisor_exponent": divisor,
+                "on_zero": match on_zero {
+                    FloatOnZero::InfinityOrNan => "NaN",
+                    other => float_on_zero_name(other),
+                },
+                "past": past,
+            })
+        }
         Operation::FloatNegate(width) => json!({"value": float(width)}),
         Operation::FloatCheck { width, is: _, null } => json!({
             "value": float(width),
@@ -503,6 +516,17 @@ fn list_nulls(nulls: ListNulls) -> &'static str {
     match nulls {
         ListNulls::Possible => "possible",
         ListNulls::Never => "never",
+    }
+}
+
+fn float_on_zero_name(on_zero: FloatOnZero) -> &'static str {
+    match on_zero {
+        FloatOnZero::InfinityOrNan => "infinity or NaN",
+        FloatOnZero::Error => "error",
+        FloatOnZero::ErrorUnlessNan => "error unless NaN",
+        FloatOnZero::Null => "NULL",
+        FloatOnZero::Zero => "zero",
+        FloatOnZero::ZeroEvenIfDivisorNull => "zero even for NULL",
     }
 }
 

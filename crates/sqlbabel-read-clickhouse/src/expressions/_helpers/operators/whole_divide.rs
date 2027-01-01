@@ -7,6 +7,7 @@ use sqlbabel_tree::operations::models::{
 use sqlbabel_tree::tree::main::can_fail_unnoticed::can_fail_unnoticed;
 use sqlbabel_tree::tree::models::{Node, Unread, Value};
 
+use crate::expressions::_helpers::numbers::float::float_remainder;
 use crate::expressions::_helpers::numbers::whole::{grown, whole_sides};
 use crate::expressions::_helpers::operators::divide::stored_digits;
 use crate::expressions::_helpers::reading::typed::is_plain;
@@ -72,6 +73,12 @@ pub(crate) fn whole_divide(
     (right, right_kind): (Node, Kind),
     on_zero: OnZero,
 ) -> Result<(Node, Kind), Unread> {
+    let has_float = [left_kind, right_kind]
+        .iter()
+        .any(|kind| matches!(kind, Kind::Float(_)));
+    if has_float && asked == Asked::Remainder(RemainderSign::Dividend) {
+        return float_remainder((left, left_kind), (right, right_kind), on_zero);
+    }
     if let Some((left_type, right_type)) = whole_sides(left_kind, right_kind) {
         let is_minus_one = matches!(right, Node::Value(Value::Integer(-1)));
         let is_written = matches!(right, Node::Value(_));

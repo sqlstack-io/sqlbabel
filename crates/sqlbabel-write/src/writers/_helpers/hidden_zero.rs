@@ -18,6 +18,7 @@ pub(crate) fn changes_zero(operation: Operation) -> bool {
         Operation::SeededRandom(_)
         | Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. }
+        | Operation::FloatRemainder { .. }
         | Operation::Power(_)
         | Operation::Maths(_)
         | Operation::ListLength { .. }
@@ -102,6 +103,9 @@ pub(crate) fn can_divide_by_zero(node: &Node) -> bool {
             on_zero: OnZero::Error | OnZero::ErrorEvenIfDividendNull,
             ..
         } | Operation::FloatDivide {
+            on_zero: FloatOnZero::Error | FloatOnZero::ErrorUnlessNan,
+            ..
+        } | Operation::FloatRemainder {
             on_zero: FloatOnZero::Error | FloatOnZero::ErrorUnlessNan,
             ..
         } | Operation::Power(_)

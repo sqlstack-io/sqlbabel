@@ -29,6 +29,9 @@ pub fn can_fail_unnoticed(node: &Node) -> bool {
         } | Operation::FloatDivide {
             on_zero: FloatOnZero::Error | FloatOnZero::ErrorUnlessNan,
             ..
+        } | Operation::FloatRemainder {
+            on_zero: FloatOnZero::Error | FloatOnZero::ErrorUnlessNan,
+            ..
         }
     );
     let fails_inside = match operation {
