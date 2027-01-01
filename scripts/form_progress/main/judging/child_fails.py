@@ -5,7 +5,7 @@ from __future__ import annotations
 from fractions import Fraction
 
 from scripts.form_progress._helpers.meaning import is_unheld, worked_out
-from scripts.form_progress._helpers.steps import is_float_answer, nulls_divisor
+from scripts.form_progress._helpers.steps import is_float_answer, nulls_divisor, steps_of
 from scripts.form_progress.constants import (
     ADD,
     BESIDE_NULL,
@@ -13,6 +13,8 @@ from scripts.form_progress.constants import (
     EXACT_STEPS,
     EXTREMES,
     NULL_OR_TOO_LARGE,
+    NULL_PAST,
+    NULL_STEPS,
     ON_ZERO,
     OWN_WIDTH,
     PAST,
@@ -51,8 +53,19 @@ def child_fails(
     ]
     if is_checked and any(fails for _, fails in sides):
         return True
-    if any(number is None and not fails for number, fails in sides):
-        return False
+    nulls: list[Operand] = [
+        one
+        for one, (number, fails) in zip(operand.operands, sides, strict=True)
+        if number is None and not fails
+    ]
+    if nulls:
+        return (
+            target is not None
+            and any(fails for _, fails in sides)
+            and all(
+                _is_caught(operand=one, values=values, requirement=requirement) for one in nulls
+            )
+        )
     if target is None and goes_unnoticed(step=operand, sides=sides, requirement=requirement):
         return False
     if any(fails for _, fails in sides):
@@ -71,6 +84,23 @@ def child_fails(
     return any(
         number is not None and not _is_held(step=operand, number=number, target=target)
         for number in numbers
+    )
+
+
+def _is_caught(*, operand: Operand, values: Values, requirement: Requirement) -> bool:
+    """Whether a safe step in it made the NULL, which hides no failure of the side beside it."""
+    return any(
+        (
+            step.settings.get(PAST) == NULL_PAST
+            or step.settings.get(STEPS) == NULL_STEPS
+            or step.settings.get(ON_ZERO) == NULL_OR_TOO_LARGE
+        )
+        and worked_out(operand=step, values=values, requirement=requirement).number is None
+        and all(
+            worked_out(operand=one, values=values, requirement=requirement).number is not None
+            for one in step.operands
+        )
+        for step in steps_of(operand)
     )
 
 

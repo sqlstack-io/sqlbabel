@@ -8,12 +8,13 @@ from scripts.form_progress._helpers.read import parse_requirements
 from scripts.form_progress.main.judging.null_when_large import is_null_when_large
 from scripts.form_progress.models import Requirement
 from scripts.form_progress.types import Answer
-from tests.unit.scripts.form_progress._test_types import TooLargeTestCase
+from tests.unit.scripts.form_progress._test_types import FloatRowTestCase, TooLargeTestCase
+from tests.unit.scripts.form_progress.helpers import direction_of
 
 _ENTRY: str = '\n[[requirement]]\nwarehouse = "duckdb"\nfeatures = ["f"]\n'
 _ROUNDED: str = 'digits = -1\nrounding = "half away from zero"\npast = "NULL"\n'
 _PAIR: str = 'types = [{ a = "int64", b = "int64", past = "NULL", result = "int64" }]\n'
-_ROUND, _ROUND_SUM, _DIVISOR, _MULTIPLE = parse_requirements(
+_ROUND, _ROUND_SUM, _DIVISOR, _MULTIPLE, _BEFORE_SAFE, _BESIDE_COLUMN = parse_requirements(
     'form = "Floor"\n'
     + _ENTRY
     + 'sql = "TRY(round(a, -1))"\noperation = "round a whole number"\noperands = ["a"]\n'
@@ -30,11 +31,21 @@ _ROUND, _ROUND_SUM, _DIVISOR, _MULTIPLE = parse_requirements(
     + _ENTRY
     + 'sql = "TRY(lcm(a, b))"\noperation = "lowest common multiple"\noperands = ["a", "b"]\n'
     + _PAIR
+    + _ENTRY
+    + 'sql = "(a + 1) + TRY(a + 1)"\noperation = "add whole numbers"\nconstant_type = "int64"\n'
+    'operands = [{ operation = "add whole numbers", operands = ["a", "1"] }, '
+    '{ operation = "add whole numbers", operands = ["a", "1"], past = "NULL" }]\n'
+    'types = [{ a = "int64", inner = "int64", result = "int64" }]\n'
+    + _ENTRY
+    + 'sql = "(a + 1) + b"\noperation = "add whole numbers"\nconstant_type = "int64"\n'
+    'operands = [{ operation = "add whole numbers", operands = ["a", "1"] }, "b"]\n'
+    'types = [{ a = "int64", b = "int64", inner = "int64", result = "int64" }]\n'
 )
 _LARGEST: str = "9223372036854775807"
 _LOWEST: str = "-9223372036854775808"
 _PAST: str = "9223372036854775808"
 _TOO_LARGE: Answer = {"error": "out of range"}
+_TYPE: str = "answer too large for its type"
 
 
 def _is_excused(*, requirement: Requirement, test_case: TooLargeTestCase) -> bool:
@@ -112,3 +123,76 @@ def test_given_a_null_common_multiple_when_compared_then_only_one_too_large_excu
 ) -> None:
     found: bool = _is_excused(requirement=_MULTIPLE, test_case=test_case)
     assert found is test_case.expected_match
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        FloatRowTestCase(
+            "BigQuery must fail",
+            _BEFORE_SAFE,
+            (_LARGEST,),
+            _TOO_LARGE,
+            None,
+            [_TYPE],
+            "wrong",
+            "bigquery",
+        ),
+        FloatRowTestCase(
+            "PostgreSQL must fail",
+            _BEFORE_SAFE,
+            (_LARGEST,),
+            _TOO_LARGE,
+            None,
+            [_TYPE],
+            "wrong",
+            "postgres",
+        ),
+        FloatRowTestCase(
+            "ClickHouse must fail",
+            _BEFORE_SAFE,
+            (_LARGEST,),
+            _TOO_LARGE,
+            None,
+            [_TYPE],
+            "wrong",
+            "clickhouse",
+        ),
+        FloatRowTestCase(
+            "BigQuery fails",
+            _BEFORE_SAFE,
+            (_LARGEST,),
+            _TOO_LARGE,
+            _TOO_LARGE,
+            [_TYPE],
+            "exact",
+            "bigquery",
+        ),
+        FloatRowTestCase(
+            "Snowflake holds the sum",
+            _BEFORE_SAFE,
+            (_LARGEST,),
+            _TOO_LARGE,
+            None,
+            [_TYPE],
+            "overflow_differs",
+            "snowflake",
+        ),
+        FloatRowTestCase(
+            "a NULL column may still hide it",
+            _BESIDE_COLUMN,
+            (_LARGEST, None),
+            _TOO_LARGE,
+            None,
+            [_TYPE],
+            "overflow_differs",
+            "bigquery",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_failure_beside_a_safe_step_when_a_target_gives_null_then_it_must_hold_that_number(
+    test_case: FloatRowTestCase,
+) -> None:
+    found: str = direction_of(test_case=test_case, column={"whole": [64, True]})
+    assert found == test_case.expected_outcome
