@@ -187,6 +187,78 @@ types = [
 [[requirement]]
 warehouse = "duckdb"
 features = ["dd.expressions.try.try"]
+sql = "bit_count(TRY(a // -1))"
+operation = "count of the 1 bits"
+operands = [{ operation = "whole-number divide", operands = ["a", "-1"], on_zero = "NULL, also when too large" }]
+constant_type = "int8"
+counted = 8
+types = [
+  { a = "int8", inner = "int8", result = "int8" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "bit_count(TRY(a // -1))"
+operation = "count of the 1 bits"
+operands = [{ operation = "whole-number divide", operands = ["a", "-1"], on_zero = "NULL, also when too large" }]
+constant_type = "int16"
+counted = 16
+types = [
+  { a = "int16", inner = "int16", result = "int8" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "bit_count(TRY(a // -1))"
+operation = "count of the 1 bits"
+operands = [{ operation = "whole-number divide", operands = ["a", "-1"], on_zero = "NULL, also when too large" }]
+constant_type = "int32"
+counted = 32
+types = [
+  { a = "int32", inner = "int32", result = "int8" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "TRY(bit_count(a // -1))"
+operation = "count of the 1 bits"
+operands = [{ operation = "whole-number divide", operands = ["a", "-1"], on_zero = "NULL, also when too large" }]
+constant_type = "int8"
+counted = 8
+types = [
+  { a = "int8", inner = "int8", result = "int8" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "TRY(bit_count(a // -1))"
+operation = "count of the 1 bits"
+operands = [{ operation = "whole-number divide", operands = ["a", "-1"], on_zero = "NULL, also when too large" }]
+constant_type = "int16"
+counted = 16
+types = [
+  { a = "int16", inner = "int16", result = "int8" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "TRY(bit_count(a // -1))"
+operation = "count of the 1 bits"
+operands = [{ operation = "whole-number divide", operands = ["a", "-1"], on_zero = "NULL, also when too large" }]
+constant_type = "int32"
+counted = 32
+types = [
+  { a = "int32", inner = "int32", result = "int8" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
 sql = "TRY(a % b)"
 operation = "remainder"
 operands = ["a", "b"]
