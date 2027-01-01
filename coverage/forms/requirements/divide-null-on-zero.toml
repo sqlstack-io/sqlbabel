@@ -283,3 +283,63 @@ types = [
   { a = [5, 0], b = [9, 4], result = [15, 6] },
   { a = [10, 2], b = [38, 0], result = [14, 6] },
 ]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.nullif"]
+sql = "(a + a) / NULLIF(b, 0)"
+operands = [{ operation = "add", operands = ["a", "a"], steps = "exact, held in 128 bits" }, "b"]
+rounding = "half away from zero"
+on_zero = "NULL"
+hides = "beside zero or NULL"
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 6] },
+  { a = [38, 2], b = [5, 0], inner = [38, 2], result = [38, 8] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.nullif"]
+sql = "(a + b) / NULLIF(b, 0)"
+operands = [{ operation = "add", operands = ["a", "b"], steps = "exact, held in 128 bits" }, "b"]
+rounding = "half away from zero"
+on_zero = "NULL"
+hides = "beside zero or NULL"
+types = [
+  { a = [38, 0], b = [38, 2], inner = [38, 2], result = [38, 8] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.nullif"]
+sql = "a / NULLIF(b + b, 0)"
+operands = ["a", { operation = "add", operands = ["b", "b"], steps = "exact, held in 128 bits" }]
+rounding = "half away from zero"
+on_zero = "NULL"
+hides = "beside zero or NULL"
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 6] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.nullif"]
+sql = "(a + a) / nullif(b, 0)"
+operands = [{ operation = "add", operands = ["a", "a"] }, "b"]
+rounding = "half away from zero"
+on_zero = "NULL"
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 6] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.nullif"]
+sql = "a / nullif(b + b, 0)"
+operands = ["a", { operation = "add", operands = ["b", "b"] }]
+rounding = "half away from zero"
+on_zero = "NULL"
+hides = "beside NULL"
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 6] },
+]

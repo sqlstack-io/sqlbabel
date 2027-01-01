@@ -3,10 +3,9 @@
 use sqlbabel_tree::operations::main::exact::digits_of_whole::digits_of_whole;
 use sqlbabel_tree::operations::main::exact::exact_decimal::exact_decimal;
 use sqlbabel_tree::operations::main::exact::exact_quotient::exact_quotient;
-use sqlbabel_tree::operations::main::exact::exact_result::exact_result;
-use sqlbabel_tree::operations::main::exact::exact_rounded::exact_rounded;
 use sqlbabel_tree::operations::main::exact::exact_whole::exact_whole;
 use sqlbabel_tree::operations::main::exact::holds_whole::holds_whole;
+use sqlbabel_tree::operations::main::exact::passes_digits::passes_digits;
 use sqlbabel_tree::operations::main::exact::rounds_past::rounds_past;
 use sqlbabel_tree::operations::models::{
     BelowZero, CastNull, CommonFails, CommonOf, DecimalType, DivideResult, ExtremeOf, LengthOf,
@@ -17,6 +16,7 @@ use sqlbabel_tree::tree::main::can_overflow::can_overflow;
 use sqlbabel_tree::tree::main::is_nonzero_number::is_nonzero_number;
 use sqlbabel_tree::tree::main::is_written_number::is_written_number;
 use sqlbabel_tree::tree::main::nulls_divisor::nulls_divisor;
+use sqlbabel_tree::tree::main::overflows_after_null::overflows_after_null;
 use sqlbabel_tree::tree::main::overflows_beside_zero::overflows_beside_zero;
 use sqlbabel_tree::tree::main::regroups::regroups;
 use sqlbabel_tree::tree::models::Node;
@@ -41,7 +41,7 @@ use crate::writers::_helpers::narrowed::{
 use crate::writers::_helpers::own_conversion::{converts_itself, extreme_of_decimals};
 use crate::writers::_helpers::power::is_inexact;
 use crate::writers::_helpers::replacement::fails_unneeded;
-use crate::writers::_helpers::within_type::{can_pass_decimal, within_type};
+use crate::writers::_helpers::within_type::within_type;
 use crate::writers::constants::{
     CAST_NULL, COMMON_FAILS, FEWEST_DECIMALS, FLOAT_LIMITS, LARGEST_WHOLE, LENGTH_DIGITS,
     MATHS_DIGITS, MAX_PRECISION, MISSED_LARGE, MISSED_ROOT, MISSED_ZERO, MOST_DECIMALS,
@@ -342,7 +342,7 @@ fn never_around(operation: Operation, operands: &[Node]) -> Option<&'static str>
         && let [left, right] = operands
         && is_written_number(right)
         && !is_nonzero_number(right)
-        && (can_overflow(left) || can_pass_decimal(left))
+        && can_overflow(left)
     {
         Some(OVER_NULL)
     } else {
@@ -374,7 +374,7 @@ fn misses_large(mark: &Node) -> bool {
     };
     operands.iter().any(|marked| {
         matches!(marked, Node::Operation { operation, operands }
-            if matches!(operands.as_slice(), [left, right] if overflows_beside_zero(*operation, left, right)))
+            if matches!(operands.as_slice(), [left, right] if overflows_beside_zero(*operation, left, right) || overflows_after_null(*operation, left, right)))
     })
 }
 
@@ -930,30 +930,7 @@ pub(crate) fn can_be_too_large(operation: Operation) -> bool {
             ..
         } => whole_digits(dividend, divisor, result.scale, rounding)
             .is_none_or(|whole| whole > result.precision.saturating_sub(result.scale)),
-        Operation::Arithmetic {
-            operator,
-            left,
-            right,
-            result,
-            ..
-        } => exact_result(operator, left, right).is_none_or(|exact| {
-            let carried = u8::from(result.scale < exact.scale);
-            exact
-                .precision
-                .saturating_sub(exact.scale)
-                .saturating_add(carried)
-                > result.precision.saturating_sub(result.scale)
-        }),
-        Operation::Round {
-            value,
-            digits,
-            rounding,
-            result,
-            ..
-        } => exact_rounded(value, digits, rounding).is_none_or(|exact| {
-            exact.precision.saturating_sub(exact.scale)
-                > result.precision.saturating_sub(result.scale)
-        }),
+        Operation::Arithmetic { .. } | Operation::Round { .. } => passes_digits(operation),
         Operation::WholeArithmetic {
             operator,
             left,
@@ -1028,7 +1005,7 @@ pub(crate) fn can_be_too_large(operation: Operation) -> bool {
         | Operation::ToWhole { .. }
         | Operation::ToDecimal { .. }
         | Operation::WholeWithin(_)
-        | Operation::DecimalWithin(_)
+        | Operation::DecimalWithin { .. }
         | Operation::Remainder { .. }
         | Operation::Negate { .. }
         | Operation::Absolute { .. }

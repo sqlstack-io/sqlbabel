@@ -36,7 +36,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             left,
             right,
             result,
-            steps: Steps::Exact,
+            steps: Steps::Exact | Steps::HeldIn128,
         } => arithmetic(operator, left, right, result),
         Operation::Arithmetic {
             operator,
@@ -154,6 +154,6 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::Round { .. }
         | Operation::SeededRandom(_)
         | Operation::MayHideFailure(_)
-        | Operation::DecimalWithin(_) => None,
+        | Operation::DecimalWithin { .. } => None,
     }
 }

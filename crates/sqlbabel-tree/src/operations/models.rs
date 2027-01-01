@@ -127,7 +127,12 @@ pub enum Operation {
     /// A whole number that must fit this type. The query fails where it does not. NULL stays NULL. Only writers use it, on a warehouse that calculates in a wider type than the source.
     WholeWithin(WholeType),
     /// The same for a decimal.
-    DecimalWithin(DecimalType),
+    DecimalWithin {
+        /// Its type.
+        kind: DecimalType,
+        /// Where that type ends.
+        end: DecimalEnd,
+    },
     /// A whole number, or another one in its place where it is the one named. NULL stays NULL.
     WholeReplace {
         /// Its type and the answer's.
@@ -702,7 +707,18 @@ pub enum Steps {
     Exact,
     /// The same, and an answer with more digits before the point than the result holds is NULL. A failure on the way to an operand still fails.
     ExactOrNull,
+    /// Every step is exact, and the answer is held in signed 128 bits of last decimals, as 38 digits are on Snowflake. So some numbers with one more digit are kept, and one past the bits fails. A side that is given more decimals first fails past 38 digits.
+    HeldIn128,
     /// In signed 128-bit whole numbers of last decimals, as ClickHouse does. Writing a side of an add or subtract with the result's decimals wraps round without an error, then adding or subtracting them fails when it does not fit. A product wraps round without an error.
+    Signed128,
+}
+
+/// Where a decimal type ends.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum DecimalEnd {
+    /// At its digits.
+    Digits,
+    /// At signed 128 bits of its last decimals.
     Signed128,
 }
 

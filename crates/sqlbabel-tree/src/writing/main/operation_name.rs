@@ -30,7 +30,7 @@ pub fn operation_name(operation: Operation) -> &'static str {
         Operation::WholeReplace { .. } => "replace a whole number",
         Operation::ToWhole { .. } => "cast to a whole number",
         Operation::WholeWithin(_) => "whole number that must fit its type",
-        Operation::DecimalWithin(_) => "decimal that must fit its type",
+        Operation::DecimalWithin { .. } => "decimal that must fit its type",
         Operation::Common {
             of: CommonOf::Divisor,
             ..

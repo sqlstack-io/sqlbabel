@@ -3,7 +3,9 @@
 use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::main::sql::replaced_whole::replaced_whole;
 use sqlbabel_tree::operations::main::sql::whole_within::whole_within;
-use sqlbabel_tree::operations::models::{CastNull, CommonFails, Operation, PastType};
+use sqlbabel_tree::operations::models::{
+    CastNull, CommonFails, DecimalEnd, NumberType, Operation, PastType,
+};
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::functions::bucket::bucket;
@@ -61,6 +63,10 @@ pub(crate) fn whole_function(operation: Operation) -> Option<Vec<Piece>> {
             past,
             null: CastNull::Null,
         } => to_whole(value, result, past),
+        Operation::DecimalWithin {
+            kind,
+            end: DecimalEnd::Digits,
+        } => cast(vec![Piece::Operand(0)], NumberType::Decimal(kind)),
         Operation::ToDecimal {
             value,
             result,

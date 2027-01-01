@@ -49,6 +49,7 @@ from scripts.form_progress.main.rows.common_rows import common_rows
 from scripts.form_progress.main.rows.cut_rows import cut_rows
 from scripts.form_progress.main.rows.digit_rows import digit_rows
 from scripts.form_progress.main.rows.extreme_rows import extreme_rows
+from scripts.form_progress.main.rows.held_rows import held_rows
 from scripts.form_progress.main.rows.maths_rows import maths_rows
 from scripts.form_progress.main.rows.power_rows import power_rows
 from scripts.form_progress.main.rows.round_rows import round_rows
@@ -73,6 +74,8 @@ def required_rows(requirement: Requirement) -> tuple[Row, ...]:
         rows += float_rows(requirement=requirement, step=step)
         if step.operation in (NEGATE, ABSOLUTE):
             rows += rows_behind_a_sign(requirement=requirement, step=step)
+        if step.operation in (ADD, SUBTRACT):
+            rows += held_rows(requirement=requirement, step=step)
         if step.operation in (ROUND, ROUND_WHOLE):
             rows += round_rows(requirement=requirement, step=step)
         if step.operation in (WHOLE_DIVIDE, REMAINDER):

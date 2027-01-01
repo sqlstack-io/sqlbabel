@@ -56,6 +56,7 @@ from scripts.form_progress.main.judging.common_answered import is_common_answere
 from scripts.form_progress.main.judging.common_failure import common_failure
 from scripts.form_progress.main.judging.counts_too_large import counts_too_large
 from scripts.form_progress.main.judging.float_row import float_row
+from scripts.form_progress.main.judging.held_in_128 import is_only_held
 from scripts.form_progress.main.judging.missed_failure import missed_failure
 from scripts.form_progress.main.judging.null_when_large import is_null_when_large
 from scripts.form_progress.main.judging.text_answer import text_answer
@@ -302,6 +303,12 @@ def _is_overflow(
     ):
         return False
     values: Values = values_of(requirement=requirement, row=row)
+    if (
+        pair[0] is None
+        and target in HOLDS_PAST_ITS_DIGITS
+        and is_only_held(requirement=requirement, values=values)
+    ):
+        return False
     if others != [None] and counts_too_large(requirement=requirement, values=values):
         return False
     if others == [right.number]:

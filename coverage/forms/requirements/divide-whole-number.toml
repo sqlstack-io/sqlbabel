@@ -355,3 +355,37 @@ constant_type = "int64"
 types = [
   { a = "int64", b = "int64", inner = "int64", result = "int64" },
 ]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.div"]
+sql = "(a + a) DIV nullif(b, 0)"
+operation = "whole-number divide"
+operands = [{ operation = "add", operands = ["a", "a"] }, "b"]
+on_zero = "NULL"
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "DIV(a + a, NULLIF(b, 0))"
+operation = "whole-number divide"
+operands = [{ operation = "add", operands = ["a", "a"] }, "b"]
+on_zero = "NULL"
+types = [
+  { a = [38, 9], b = [38, 9], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "DIV(a, NULLIF(b + b, 0))"
+operation = "whole-number divide"
+operands = ["a", { operation = "add", operands = ["b", "b"] }]
+on_zero = "NULL"
+hides = "beside NULL"
+types = [
+  { a = [38, 9], b = [38, 9], inner = [38, 9], result = [38, 9] },
+]

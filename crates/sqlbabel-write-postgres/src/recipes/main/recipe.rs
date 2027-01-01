@@ -42,7 +42,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             left,
             right,
             result,
-            steps: Steps::Exact,
+            steps: Steps::Exact | Steps::HeldIn128,
         } => arithmetic(operator, left, right, result),
         Operation::Round {
             value,
@@ -67,6 +67,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::WholeDigits { .. }
         | Operation::WholeReplace { .. }
         | Operation::ToWhole { .. }
+        | Operation::DecimalWithin { .. }
         | Operation::ToDecimal { .. }
         | Operation::WholeWithin(_)
         | Operation::Common { .. }
@@ -152,7 +153,6 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::WholeRound { .. }
         | Operation::Round { .. }
         | Operation::SeededRandom(_)
-        | Operation::MayHideFailure(_)
-        | Operation::DecimalWithin(_) => None,
+        | Operation::MayHideFailure(_) => None,
     }
 }

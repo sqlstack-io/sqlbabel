@@ -549,3 +549,80 @@ constant_type = "int64"
 types = [
   { a = "int64", b = "int64", inner = "int64", result = "int64" },
 ]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.mod"]
+sql = "MOD(a + a, NULLIF(b, 0))"
+operation = "remainder"
+operands = [{ operation = "add", operands = ["a", "a"], steps = "exact, held in 128 bits" }, "b"]
+sign = "the dividend's"
+on_zero = "NULL"
+hides = "beside zero or NULL"
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 0] },
+  { a = [38, 2], b = [5, 0], inner = [38, 2], result = [38, 2] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.mod"]
+sql = "MOD(a, NULLIF(b + b, 0))"
+operation = "remainder"
+operands = ["a", { operation = "add", operands = ["b", "b"], steps = "exact, held in 128 bits" }]
+sign = "the dividend's"
+on_zero = "NULL"
+hides = "beside zero or NULL"
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 0] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.percentsign"]
+sql = "(a + a) % nullif(b, 0)"
+operation = "remainder"
+operands = [{ operation = "add", operands = ["a", "a"] }, "b"]
+sign = "the dividend's"
+on_zero = "NULL"
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 0] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.mod"]
+sql = "MOD(a + a, NULLIF(b, 0))"
+operation = "remainder"
+operands = [{ operation = "add", operands = ["a", "a"] }, "b"]
+sign = "the dividend's"
+on_zero = "NULL"
+hides = "beside NULL"
+types = [
+  { a = [38, 9], b = [38, 9], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.mod"]
+sql = "MOD(a, NULLIF(b + b, 0))"
+operation = "remainder"
+operands = ["a", { operation = "add", operands = ["b", "b"] }]
+sign = "the dividend's"
+on_zero = "NULL"
+hides = "beside NULL"
+types = [
+  { a = [38, 9], b = [38, 9], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-percent"]
+sql = "(a + a) % nullif(b, 0)"
+operation = "remainder"
+operands = [{ operation = "add", operands = ["a", "a"] }, "b"]
+sign = "the dividend's"
+on_zero = "NULL"
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 0] },
+]
