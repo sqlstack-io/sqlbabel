@@ -9,6 +9,8 @@ from scripts.form_progress._helpers.meaning import divides_by_zero, values_of, w
 from scripts.form_progress._helpers.steps import is_float_answer, steps_of
 from scripts.form_progress.constants import (
     BESIDE_ZERO,
+    CAST_OF_NULL,
+    CAST_WHOLE,
     FAILS,
     NULL_PAST,
     NULL_STEPS,
@@ -18,6 +20,8 @@ from scripts.form_progress.constants import (
     WHOLE_DIGITS,
     ZERO_AND_LIMITS,
 )
+from scripts.form_progress.main.judging.cast_of_null import is_cast_of_null
+from scripts.form_progress.main.judging.cast_past import is_cast_past
 from scripts.form_progress.main.judging.child_fails import child_fails
 from scripts.form_progress.main.judging.common_failure import common_failure
 from scripts.form_progress.main.judging.counts_too_large import counts_too_large
@@ -30,18 +34,26 @@ from scripts.form_progress.types import Answer, Row, Values
 
 def is_true_to_tree(*, requirement: Requirement, row: Row, own: Answer) -> bool:
     """Whether the warehouse's own answer is the required one, to the last bit but for a power."""
+    values: Values = values_of(requirement=requirement, row=row)
+    is_null_cast: bool = is_cast_of_null(requirement=requirement, values=values)
+    if own == {"error": CAST_OF_NULL}:
+        return is_null_cast
+    if is_null_cast and not isinstance(own, dict):
+        return False
+    if isinstance(own, str) and is_cast_past(
+        requirement=requirement, values=values, on_source=True
+    ):
+        return False
     if isinstance(requirement.asks, Step) and requirement.asks.operation == WHOLE_DIGITS:
-        return own == text_answer(requirement=requirement, step=requirement.asks, row=row)
+        return own == text_answer(
+            requirement=requirement, step=requirement.asks, row=row, wraps=True
+        )
     if not is_float_answer(operand=requirement.asks, requirement=requirement):
         return _is_exact_answer(requirement=requirement, row=row, own=own)
     worked: WorkedFloat = float_answer(requirement=requirement, row=row)
     if isinstance(own, dict):
         return own["error"] in worked.errors
-    if own is None and must_fail(
-        operand=requirement.asks,
-        values=values_of(requirement=requirement, row=row),
-        requirement=requirement,
-    ):
+    if own is None and must_fail(operand=requirement.asks, values=values, requirement=requirement):
         return False
     allowed: Allowance = last_steps(worked=worked, warehouse=requirement.warehouse)
     return (own is None or not worked.errors) and is_answer(
@@ -87,13 +99,21 @@ def _is_explained(*, requirement: Requirement, row: Row, error: str) -> bool:
         step.settings.get(PAST) == NULL_PAST or step.settings.get(STEPS) == NULL_STEPS
         for step in steps
     )
-    if not is_safe and not any(step.settings.get(FAILS) == ZERO_AND_LIMITS for step in steps):
+    is_cast: bool = any(step.operation == CAST_WHOLE for step in steps)
+    if (
+        not is_safe
+        and not is_cast
+        and not any(step.settings.get(FAILS) == ZERO_AND_LIMITS for step in steps)
+    ):
         return True
     values: Values = values_of(requirement=requirement, row=row)
     if divides_by_zero(operand=requirement.asks, values=values, requirement=requirement):
         return True
-    return (
-        is_safe
-        and error == OUT_OF_RANGE
-        and worked_out(operand=requirement.asks, values=values, requirement=requirement).too_large
-    )
+    if not (is_safe or is_cast) or error != OUT_OF_RANGE:
+        return False
+    try:
+        return worked_out(
+            operand=requirement.asks, values=values, requirement=requirement, wraps=is_cast
+        ).too_large
+    except OverflowError:
+        return True

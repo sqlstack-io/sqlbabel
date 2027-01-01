@@ -21,6 +21,7 @@ from scripts.form_progress.constants import (
     BIGNUMERIC_DIGITS,
     BIGNUMERIC_LIMIT,
     BUCKET,
+    CAST_WHOLE,
     CHECKED_NULL,
     COMMON,
     COMMON_DIVISOR,
@@ -364,6 +365,8 @@ def _whole(*, step: Step, numbers: list[Fraction]) -> Fraction:
         return abs(numbers[0])
     if step.operation == NEGATE_WHOLE:
         return -numbers[0]
+    if step.operation == CAST_WHOLE:
+        return numbers[0]
     if step.operation == REPLACE_WHOLE:
         is_replaced: bool = numbers[0] == int(step.settings[REPLACED])
         return Fraction(step.settings[WITH]) if is_replaced else numbers[0]

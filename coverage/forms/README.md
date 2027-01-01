@@ -196,6 +196,12 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   letter. `below_zero` is `"minus sign"`, `"error"`, or `{ bits = 64 }`, where a number below zero is written as 2 to that power more
   than it is. `letters` is `capital` unless it says `small`, and always `capital` up to base 10, which has no letters. Zeros go in
   front until the number of digits is a multiple of `whole_groups_of`, which is 1 unless it says otherwise.
+- `past` and `null` of a `cast to a whole number`, which only checks the range. A decimal is cut or rounded by a `round` inside it first.
+  `past` is `wraps`, `error` or `NULL`. Past the type, other warehouses fail where ClickHouse's answer wraps, or give the same number as
+  ClickHouse where it does not matter, as in `toUInt8(-1) * 0`. That is the known difference "ClickHouse answer that wrapped round", and
+  the number that does not fit is never right. `null` is `error` for a ClickHouse cast to a type that is not `Nullable`, with its default
+  `cast_keep_nullable = 0`. It fails with "cast of NULL", where other warehouses give NULL. That is the known difference "ClickHouse cast that fails on NULL",
+  which is allowed only there, and refused inside anything that skips NULL.
 - `replaced` and `with` of a `replace a whole number`: the number that is replaced, and the one that takes its place.
 - `fails` of a `greatest common divisor` or a `lowest common multiple`: `"on zero and the type's limits"` is ClickHouse's. It fails with
   "division by zero" when a side is 0, and with "out of range" on a type's smallest number beside -1, and on the smallest and largest
@@ -231,7 +237,8 @@ around the largest one the answer's type holds. An add, a subtract and a multipl
 around the largest number 128 bits hold, and on sides past the answer's type that cancel out. Behind a minus
 sign or in an absolute value they are also tested on the smallest number each storage of ClickHouse holds, and on the one beside it. Whole numbers
 are tested at both ends of their type, on answers at both ends of the answer's type and just past them, and
-around the most digits of each decimal they are turned into. A divide
+around the most digits of each decimal they are turned into. One that is cast to another type is tested up to 2 either side of zero, of each end of
+that type and of where it has gone round once, and a decimal also on a last digit and a half either side. A divide
 inside another is tested on the inner one's rows, and on pairs whose answer changes if the inner one is
 not rounded first. For one column they are its extremes, the values nearest zero, and those that matter
 beside a constant. A rounding is tested on both sides of the points where its answer changes, after an even and

@@ -32,7 +32,8 @@ use crate::writers::_helpers::float_sides::{
     extreme_without_conversions, with_short_numbers, without_conversions,
 };
 use crate::writers::_helpers::hidden_zero::{
-    can_divide_by_zero, can_fail_below_zero, can_hide, can_hide_as_zero, changes_zero, skips_null,
+    can_divide_by_zero, can_fail_below_zero, can_hide, can_hide_a_cast, can_hide_as_zero,
+    changes_zero, skips_null,
 };
 use crate::writers::_helpers::narrowed::{
     in_own_type, narrowed, on_written_types, tightened, wastes_digits, written_type,
@@ -240,8 +241,8 @@ fn settle_inside(
         Operation::WholeRound { .. } => operation,
         _ => on_constant_types(source, &operands, Warehouse::ClickHouse),
     };
-    if fails_past_type(source, failing, smallest) && !wraps(operation) && !used.contains(&TOO_LARGE)
-    {
+    let is_past = fails_past_type(source, failing, smallest) && !wraps(operation);
+    if (is_past || can_hide_a_cast(&operands)) && !used.contains(&TOO_LARGE) {
         used.push(TOO_LARGE);
     }
     let settled = Node::Operation {

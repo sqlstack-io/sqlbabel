@@ -1,6 +1,6 @@
 use sqlbabel_tree::operations::main::exact::exact_result::exact_result;
 use sqlbabel_tree::operations::models::{
-    AtZero, BelowZero, CheckedNull, CommonFails, CommonOf, DecimalType, DigitsBelowZero,
+    AtZero, BelowZero, CastNull, CheckedNull, CommonFails, CommonOf, DecimalType, DigitsBelowZero,
     DivideResult, ExtremeOf, FloatIs, FloatOnZero, FloatSource, FloatWidth, Hides, Letters,
     MathsFunction, MathsRules, Nulls, NumberType, OnZero, OnePower, Operation, Operator, PastFloat,
     PastRounding, PastType, Pick, PowerLimit, PowerRules, RemainderSign, Replaces, Rounding, Steps,
@@ -69,6 +69,44 @@ pub(crate) fn short_sum(node: Node) -> Node {
             past: PastType::Error,
         },
         operands: vec![node, plain_column("b")],
+    }
+}
+
+/// The column `a` of 64 bits cast to 8 bits without a sign.
+pub(crate) fn short_cast(past: PastType, null: CastNull) -> Node {
+    Node::Operation {
+        operation: Operation::ToWhole {
+            value: NumberType::Whole(WholeType {
+                bits: 64,
+                signed: true,
+            }),
+            result: WholeType {
+                bits: 8,
+                signed: false,
+            },
+            past,
+            null,
+        },
+        operands: vec![plain_column("a")],
+    }
+}
+
+/// `node`, an 8-bit number without a sign, over the column `b`, or over 7.
+pub(crate) fn short_divide(node: Node, by_column: bool) -> Node {
+    let kind = |bits: u16, signed: bool| NumberType::Whole(WholeType { bits, signed });
+    let divisor = if by_column {
+        plain_column("b")
+    } else {
+        Node::Value(Value::Integer(7))
+    };
+    Node::Operation {
+        operation: Operation::WholeDivide {
+            dividend: kind(8, false),
+            divisor: kind(64, true),
+            result: kind(64, true),
+            on_zero: OnZero::Error,
+        },
+        operands: vec![node, divisor],
     }
 }
 

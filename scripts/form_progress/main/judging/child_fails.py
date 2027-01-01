@@ -9,6 +9,7 @@ from scripts.form_progress._helpers.steps import is_float_answer, nulls_divisor,
 from scripts.form_progress.constants import (
     ADD,
     BESIDE_NULL,
+    CAST_WHOLE,
     ERROR,
     EXACT_STEPS,
     EXTREMES,
@@ -25,6 +26,7 @@ from scripts.form_progress.main.judging.goes_unnoticed import goes_unnoticed
 from scripts.form_progress.main.judging.has_room import has_room
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Operand, Values
+from scripts.form_requirements._helpers.wholes import holds
 from scripts.form_requirements.models import DecimalType, WholeType
 
 
@@ -106,6 +108,8 @@ def _is_caught(*, operand: Operand, values: Values, requirement: Requirement) ->
 
 def _is_held(*, step: Step, number: Fraction, target: str | None) -> bool:
     """Decimals keep the source's room: a longer one gives its number elsewhere, never NULL."""
+    if step.operation == CAST_WHOLE and isinstance(step.result, WholeType):
+        return holds(kind=step.result, number=int(number))
     if isinstance(step.result, WholeType):
         return has_room(target=target or "", kind=step.result, number=int(number))
     return not isinstance(step.result, DecimalType) or not is_unheld(

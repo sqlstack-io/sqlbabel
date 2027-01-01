@@ -1,15 +1,16 @@
 use sqlbabel_tree::operations::models::{
-    CheckedNull, CommonOf, DecimalType, DivideResult, Hides, Nulls, NumberType, OnZero, Operation,
-    Operator, PastRounding, PastType, Rounding, Steps, ToFloatRule, WorkedOut,
+    CastNull, CheckedNull, CommonOf, DecimalType, DivideResult, Hides, Nulls, NumberType, OnZero,
+    Operation, Operator, PastRounding, PastType, Rounding, Steps, ToFloatRule, WorkedOut,
 };
 use sqlbabel_tree::tree::models::{Column, Node, Value};
 use sqlbabel_tree::writing::errors::Refusal;
 use sqlbabel_tree::writing::models::Warehouse;
 
 use crate::writers::constants::{
-    COMMON_FAILS, FLOAT_LIMITS, LONG_DIGITS, MATHS_DIGITS, MISSED_LARGE, MISSED_ROOT, MISSED_ZERO,
-    NULL_OVER_ZERO, NULL_WHEN_LARGE, POWER_DIGITS, QUOTIENT_DECIMALS, ROOT_PAST_LIMITS,
-    ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE, WRAPPED, WRAPPED_PMOD, WRAPPED_ROUNDING,
+    CAST_NULL, COMMON_FAILS, FLOAT_LIMITS, LONG_DIGITS, MATHS_DIGITS, MISSED_LARGE, MISSED_ROOT,
+    MISSED_ZERO, NULL_OVER_ZERO, NULL_WHEN_LARGE, POWER_DIGITS, QUOTIENT_DECIMALS,
+    ROOT_PAST_LIMITS, ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE, WRAPPED, WRAPPED_PMOD,
+    WRAPPED_ROUNDING,
 };
 use crate::writers::main::write::write;
 use crate::writers::models::Differences;
@@ -20,8 +21,8 @@ use crate::writers::tests::helpers::{
     greatest_beside_digit, is_nan, long_side, missed_large, missed_root, nan_replaced,
     plain_column, plus_column, postgres_arithmetic, postgres_divide, safe_cosecant,
     safe_decimal_add, safe_divide, safe_float_multiply, safe_power, safe_root, safe_round,
-    safe_whole_divide, short_hex, short_sum, try_common, unsigned_round, whole_add, whole_sum,
-    wrapping_negate, wrapping_pmod, wrapping_round,
+    safe_whole_divide, short_cast, short_divide, short_hex, short_sum, try_common, unsigned_round,
+    whole_add, whole_sum, wrapping_negate, wrapping_pmod, wrapping_round,
 };
 use crate::writers::tests::test_types::{
     DifferenceTestCase, HiddenErrorTestCase, MissingRecipeTestCase,
@@ -403,7 +404,7 @@ fn given_a_known_difference_when_writing_then_it_is_used_only_where_needed_and_a
             warehouse: Warehouse::Snowflake,
             allowed: Differences::Allowed,
             expected_differences: Err(Refusal::NoRecipe {
-                operation: "a function that would skip the NULL of a divide by zero",
+                operation: "a function that would skip a NULL that stands for a failure",
             }),
         },
         DifferenceTestCase {
@@ -453,6 +454,80 @@ fn given_a_known_difference_when_writing_then_it_is_used_only_where_needed_and_a
                 operation: "round",
                 difference: NULL_WHEN_LARGE.name,
             }),
+        },
+        DifferenceTestCase {
+            description: "a cast that fails on NULL is itself on ClickHouse",
+            node: short_cast(PastType::Error, CastNull::Error),
+            warehouse: Warehouse::ClickHouse,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "elsewhere it gives NULL, which is named",
+            node: short_cast(PastType::Error, CastNull::Error),
+            warehouse: Warehouse::Postgres,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![CAST_NULL]),
+        },
+        DifferenceTestCase {
+            description: "strict refuses that NULL",
+            node: short_cast(PastType::Error, CastNull::Error),
+            warehouse: Warehouse::Postgres,
+            allowed: Differences::Refused,
+            expected_differences: Err(Refusal::OnlyWithDifference {
+                operation: "cast to a whole number",
+                difference: CAST_NULL.name,
+            }),
+        },
+        DifferenceTestCase {
+            description: "a greatest would skip it",
+            node: greatest_beside_digit(
+                Nulls::Skipped,
+                short_cast(PastType::Error, CastNull::Error),
+            ),
+            warehouse: Warehouse::Postgres,
+            allowed: Differences::Allowed,
+            expected_differences: Err(Refusal::NoRecipe {
+                operation: "a function that would skip a NULL that stands for a failure",
+            }),
+        },
+        DifferenceTestCase {
+            description: "strict refuses a cast that goes round",
+            node: short_cast(PastType::Wraps, CastNull::Null),
+            warehouse: Warehouse::Snowflake,
+            allowed: Differences::Refused,
+            expected_differences: Err(Refusal::OnlyWithDifference {
+                operation: "cast to a whole number",
+                difference: WRAPPED.name,
+            }),
+        },
+        DifferenceTestCase {
+            description: "a cast that fails is exact on its own",
+            node: short_cast(PastType::Error, CastNull::Null),
+            warehouse: Warehouse::Snowflake,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "beside a number that may be NULL its failure may not show",
+            node: short_divide(short_cast(PastType::Error, CastNull::Null), true),
+            warehouse: Warehouse::Snowflake,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![TOO_LARGE]),
+        },
+        DifferenceTestCase {
+            description: "beside a written number it does",
+            node: short_divide(short_cast(PastType::Error, CastNull::Null), false),
+            warehouse: Warehouse::Snowflake,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "one that is NULL past its type never fails",
+            node: short_divide(short_cast(PastType::Null, CastNull::Null), true),
+            warehouse: Warehouse::Snowflake,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
         },
         DifferenceTestCase {
             description: "a whole number that fails past its type is allowed in strict",
@@ -963,7 +1038,7 @@ fn given_a_divide_by_zero_that_may_go_unnoticed_when_writing_then_it_is_named_or
             warehouse: Warehouse::DuckDb,
             allowed: Differences::Allowed,
             expected_differences: Err(Refusal::NoRecipe {
-                operation: "a function that would skip the NULL of a divide by zero",
+                operation: "a function that would skip a NULL that stands for a failure",
             }),
         },
         DifferenceTestCase {
@@ -1098,7 +1173,7 @@ fn given_a_greatest_or_a_check_that_skips_null_when_a_side_has_one_for_an_error_
     };
     let refused = || {
         Err(Refusal::NoRecipe {
-            operation: "a function that would skip the NULL of a divide by zero",
+            operation: "a function that would skip a NULL that stands for a failure",
         })
     };
     let test_cases = [

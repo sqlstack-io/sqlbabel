@@ -302,23 +302,19 @@ def direction_of(*, test_case: FloatRowTestCase, column: dict[str, Any]) -> str:
     stored: tuple[tuple[str, NumberType], ...] = stored_columns(
         requirement=requirement, written=written
     )
+    files: dict[str, AnswerFile] = {
+        warehouse: AnswerFile(saved={}) for warehouse in (requirement.warehouse, target)
+    }
+    files[requirement.warehouse].saved[requirement.sql, tuple(requirement.columns.items())] = (
+        SavedAnswers({test_case.row: test_case.own}, None)
+    )
+    files[target].saved["written", stored] = SavedAnswers({test_case.row: test_case.theirs}, None)
     return direction_outcome(
         requirement=requirement,
         rows=(test_case.row,),
         shown=Shown(tree={}, unread=None, written={target: written}),
         target=target,
-        answers={
-            requirement.warehouse: AnswerFile(
-                {
-                    (requirement.sql, tuple(requirement.columns.items())): SavedAnswers(
-                        {test_case.row: test_case.own}, None
-                    )
-                }
-            ),
-            target: AnswerFile(
-                {("written", stored): SavedAnswers({test_case.row: test_case.theirs}, None)}
-            ),
-        },
+        answers=files,
     )
 
 

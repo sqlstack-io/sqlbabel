@@ -12,7 +12,7 @@ pub const NULL_OVER_ZERO: KnownDifference = KnownDifference {
 /// ClickHouse's cast to a type that is not `Nullable` fails on NULL.
 pub const CAST_NULL: KnownDifference = KnownDifference {
     name: "ClickHouse cast that fails on NULL",
-    reason: "A ClickHouse cast to a type that is not `Nullable`, such as `CAST(x AS UInt64)`, fails when the value is NULL. The SQL here returns NULL.",
+    reason: "With ClickHouse's default settings, a cast to a type that is not `Nullable`, such as `CAST(x AS UInt64)`, fails when the value is NULL. The SQL here returns NULL, as ClickHouse does in a session that sets `cast_keep_nullable = 1`.",
     largest_gap: "none: no number changes, but an error can become NULL",
 };
 
@@ -61,7 +61,7 @@ pub const ROUNDED_DOWN: KnownDifference = KnownDifference {
 /// Warehouses fail at different sizes when an answer does not fit its type. Named even where only exact SQL is allowed: no number changes.
 pub const TOO_LARGE: KnownDifference = KnownDifference {
     name: "answer too large for its type",
-    reason: "The types allow an answer with more digits than its own type holds. For such an answer one warehouse may fail where another returns the right number.",
+    reason: "The types allow an answer with more digits than its own type holds. For such an answer one warehouse may fail where another returns the right number, or the NULL of another value in the same calculation.",
     largest_gap: "none: no number changes",
 };
 
@@ -135,8 +135,8 @@ pub(crate) const WRAPPED_INSIDE: &str = "calculating with a rounding that may wr
 /// What is refused where a calculation would turn that 0 into another number, which `MISSED_ZERO` does not cover.
 pub(crate) const UNNOTICED_INSIDE: &str =
     "calculating with a multiply that may miss a divide by zero";
-/// What is refused where the NULL of a divide by zero, or of an answer too large, missed or allowed by a difference, would be skipped and an ordinary number take its place.
-pub(crate) const NULL_SKIPPED: &str = "a function that would skip the NULL of a divide by zero";
+/// What is refused where the NULL that a difference allows in place of a failure would be skipped and an ordinary number take its place.
+pub(crate) const NULL_SKIPPED: &str = "a function that would skip a NULL that stands for a failure";
 /// What is refused where a number too large for floating point is an error on one warehouse, and minus infinity on another, whose square root would then be NULL.
 pub(crate) const NULL_PAST_LIMITS: &str =
     "a square root that is NULL below zero, of a calculation that can be too large";

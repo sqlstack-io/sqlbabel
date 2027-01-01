@@ -20,6 +20,7 @@ from scripts.form_progress._helpers.steps import (
 )
 from scripts.form_progress.constants import (
     BOTH_DIFFER,
+    CAST_NULL,
     COMMON_FAILS,
     DIVIDE_BY_ZERO,
     DIVIDES,
@@ -43,9 +44,11 @@ from scripts.form_progress.constants import (
     TOO_LARGE_ELSEWHERE,
     UNITS_IN_38_DIGITS,
     WHOLE_DIGITS,
+    WRAPPED,
     WRAPPED_ROUNDING,
     WRONG,
 )
+from scripts.form_progress.main.judging.cast_row import is_cast_row_right
 from scripts.form_progress.main.judging.child_fails import child_fails
 from scripts.form_progress.main.judging.common_answered import is_common_answered
 from scripts.form_progress.main.judging.common_failure import common_failure
@@ -95,9 +98,21 @@ def direction_outcome(
             step=requirement.asks,
             pairs={row: (own.answers[row], theirs.answers[row]) for row in rows},
             differences=differences,
+            target=target,
         )
     is_float: bool = is_float_answer(operand=requirement.asks, requirement=requirement)
     for row in rows:
+        if requirement.warehouse != target:
+            is_right: bool | None = is_cast_row_right(
+                requirement=requirement,
+                row=row,
+                pair=(own.answers[row], theirs.answers[row]),
+                differences=differences,
+            )
+            if is_right is False:
+                return WRONG
+            if is_right:
+                continue
         if is_float:
             outcome: str = float_row(
                 requirement=requirement,
@@ -158,15 +173,27 @@ def _text_outcome(
     step: Step,
     pairs: dict[Row, tuple[Answer, Answer]],
     differences: list[str],
+    target: str,
 ) -> str:
-    """Both sides must be the text the tree gives, whatever difference is named."""
-    if any(name not in OVERFLOWS for name in differences):
+    """Both sides must be the text the tree gives, unless a cast failed or went round first."""
+    others: set[str] = set(differences) - OVERFLOWS
+    if others - {CAST_NULL, WRAPPED}:
         return WRONG
-    is_right: bool = all(
-        own == theirs == text_answer(requirement=requirement, step=step, row=row)
-        for row, (own, theirs) in pairs.items()
-    )
-    return EXACT if is_right else WRONG
+    for row, (own, theirs) in pairs.items():
+        if requirement.warehouse == target:
+            if own != theirs:
+                return WRONG
+            continue
+        is_right: bool | None = is_cast_row_right(
+            requirement=requirement, row=row, pair=(own, theirs), differences=differences
+        )
+        if is_right:
+            continue
+        if is_right is False or not (
+            own == theirs == text_answer(requirement=requirement, step=step, row=row)
+        ):
+            return WRONG
+    return KNOWN_DIFFERENCE if others else EXACT
 
 
 def _is_wrong_number(*, requirement: Requirement, row: Row, theirs: Answer) -> bool:
