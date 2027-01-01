@@ -1,9 +1,11 @@
 //! Clauses, join kinds and set-operation forms, from exhaustively destructured query nodes.
 
 use sqlbabel_syntax::Expression;
+use sqlbabel_syntax::expressions::functions::models::ArgumentModifier;
 use sqlbabel_syntax::expressions::queries::models::Except;
 use sqlbabel_syntax::expressions::queries::models::Intersect;
 use sqlbabel_syntax::expressions::queries::models::Join;
+use sqlbabel_syntax::expressions::queries::models::ResultClause;
 use sqlbabel_syntax::expressions::queries::models::Select;
 use sqlbabel_syntax::expressions::queries::models::Union;
 
@@ -12,7 +14,14 @@ use crate::classification::models::{Construct, ConstructFamily};
 
 pub(crate) fn clause_constructs(node: &Expression) -> Vec<Construct> {
     let names = match node {
+        Expression::ModifiedCall(call) => match call.modifier {
+            ArgumentModifier::All => vec!["argument_all".to_owned()],
+            ArgumentModifier::Distinct => vec!["argument_distinct".to_owned()],
+        },
         Expression::Select(select) => select_clauses(select),
+        Expression::Insert(write) => present(&[(write.top.is_some(), "top")]),
+        Expression::Update(write) => present(&[(write.top.is_some(), "top")]),
+        Expression::Delete(write) => present(&[(write.top.is_some(), "top")]),
         Expression::Union(union) => union_clauses(union),
         Expression::Intersect(intersect) => intersect_clauses(intersect),
         Expression::Except(except) => except_clauses(except),
@@ -164,6 +173,7 @@ macro_rules! set_operation_clauses {
     ($function:ident, $type:ident, $prefix:literal) => {
         fn $function(operation: &$type) -> Vec<String> {
             let $type {
+                result_clause,
                 left: _,
                 right: _,
                 all,
@@ -190,6 +200,14 @@ macro_rules! set_operation_clauses {
                 row_limit_span: _,
             } = operation;
             present(&[
+                (
+                    matches!(result_clause.as_deref(), Some(ResultClause::Xml(_))),
+                    "for_xml",
+                ),
+                (
+                    matches!(result_clause.as_deref(), Some(ResultClause::Json(_))),
+                    "for_json",
+                ),
                 (*all, concat!($prefix, "_all")),
                 (*distinct, concat!($prefix, "_distinct")),
                 (*by_name, concat!($prefix, "_by_name")),

@@ -1,5 +1,83 @@
 # Changelog
 
+## [0.177.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.176.0...v0.177.0) (2027-01-01)
+
+
+### Features
+
+* **tree:** translate ABS and SIGN between all six warehouses ([#1162](https://github.com/sqlstack-io/sqlbabel/issues/1162)) ([d8f52a2](https://github.com/sqlstack-io/sqlbabel/commit/d8f52a296b0ad37883a23d58ed1788168764f181))
+
+## [0.176.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.175.1...v0.176.0) (2027-01-01)
+
+
+### Features
+
+* **tree:** translate divides that answer NULL or 0 on zero ([#1156](https://github.com/sqlstack-io/sqlbabel/issues/1156)) ([73a9d38](https://github.com/sqlstack-io/sqlbabel/commit/73a9d38245ebc24ecc73b7c51c9cfd3d9aac97fc))
+
+## [0.175.1](https://github.com/sqlstack-io/sqlbabel/compare/v0.175.0...v0.175.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **tree:** fail where ClickHouse would give back a number with the wrong sign ([#1159](https://github.com/sqlstack-io/sqlbabel/issues/1159)) ([f66e05b](https://github.com/sqlstack-io/sqlbabel/commit/f66e05b53ee08a4fca5fa7983e23484ce1b05f75))
+
+## [0.175.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.174.0...v0.175.0) (2026-12-31)
+
+
+### Features
+
+* **tree:** keep calculations inside decimal calculations exact and short ([#1154](https://github.com/sqlstack-io/sqlbabel/issues/1154)) ([afe268a](https://github.com/sqlstack-io/sqlbabel/commit/afe268acef0300e4a42f0b65170a6a7b3508277a))
+
+
+### Bug Fixes
+
+* **sqlserver:** preserve typed XML spelling and identify invalid zero precision ([#1174](https://github.com/sqlstack-io/sqlbabel/issues/1174)) ([7a4fde5](https://github.com/sqlstack-io/sqlbabel/commit/7a4fde5bd3215a1639f74636ec9c26c18fb22496))
+* **tree:** notice every divide by zero on BigQuery, Databricks and PostgreSQL ([#1155](https://github.com/sqlstack-io/sqlbabel/issues/1155)) ([67a6e9c](https://github.com/sqlstack-io/sqlbabel/commit/67a6e9c32f1d380e73e48dda1c1e608e182b854e))
+
+## [0.174.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.173.0...v0.174.0) (2026-12-31)
+
+
+### Features
+
+* **tree:** round floating-point numbers to whole ones on six warehouses ([#1149](https://github.com/sqlstack-io/sqlbabel/issues/1149)) ([b72f814](https://github.com/sqlstack-io/sqlbabel/commit/b72f814aac6310f951fae9c6022cb68abfa73fbc))
+
+
+### Bug Fixes
+
+* **sqlserver:** preserve typed XML collection names in casts and columns ([#1160](https://github.com/sqlstack-io/sqlbabel/issues/1160)) ([2170828](https://github.com/sqlstack-io/sqlbabel/commit/21708287409a959d609dfd3dfbfbcf0f91f5042b))
+
+## [0.173.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.172.0...v0.173.0) (2026-12-31)
+
+
+### Features
+
+* **cli:** check SQL Server syntax without converting it ([#1153](https://github.com/sqlstack-io/sqlbabel/issues/1153)) ([b0c9eb4](https://github.com/sqlstack-io/sqlbabel/commit/b0c9eb4bd27ff3cef02e226e815a748afc1b6dff))
+* **tree:** apply two approved known differences ([#1146](https://github.com/sqlstack-io/sqlbabel/issues/1146)) ([8183990](https://github.com/sqlstack-io/sqlbabel/commit/8183990c13a23136ce4d290e1ce203feef19ed9b))
+* **tree:** prove floating-point arithmetic on six warehouses ([#1143](https://github.com/sqlstack-io/sqlbabel/issues/1143)) ([56ab8f0](https://github.com/sqlstack-io/sqlbabel/commit/56ab8f02a353100b46c86f30714af9c1a1eec302))
+* **tree:** round whole numbers on six warehouses ([#1148](https://github.com/sqlstack-io/sqlbabel/issues/1148)) ([3556e06](https://github.com/sqlstack-io/sqlbabel/commit/3556e06dbc0f849451a7dbeead7b2180a5a6cd67))
+* **tree:** translate decimal rounding between six warehouses ([#1145](https://github.com/sqlstack-io/sqlbabel/issues/1145)) ([f1b4f34](https://github.com/sqlstack-io/sqlbabel/commit/f1b4f3445113743a22af2ef702801be02fb03dec))
+
+
+### Bug Fixes
+
+* **semantics:** infer nested DuckDB types and recursive UNNEST outputs ([#1147](https://github.com/sqlstack-io/sqlbabel/issues/1147)) ([ad0a8f2](https://github.com/sqlstack-io/sqlbabel/commit/ad0a8f2f6404478eed0f77f482108e1376d5ae06))
+* **sqlserver:** keep schema and XML collection identifiers case-sensitive when formatting ([#1161](https://github.com/sqlstack-io/sqlbabel/issues/1161)) ([a2ea81c](https://github.com/sqlstack-io/sqlbabel/commit/a2ea81c465b7a512bf8637a8d1cd0d67b54092cf))
+* **sqlserver:** name the type when zero length or precision is invalid ([#1157](https://github.com/sqlstack-io/sqlbabel/issues/1157)) ([73c450d](https://github.com/sqlstack-io/sqlbabel/commit/73c450d9c30fbf5a8c910a4340bd31f76719e7a4))
+
+## [0.172.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.171.1...v0.172.0) (2026-12-30)
+
+
+### Features
+
+* add, subtract and multiply through the shared tree ([#1142](https://github.com/sqlstack-io/sqlbabel/issues/1142)) ([8980c53](https://github.com/sqlstack-io/sqlbabel/commit/8980c536bc6e5b9542cbdad114824399b63268cd))
+* **sqlserver:** parse queries, writes and administration and retain type arguments ([#1133](https://github.com/sqlstack-io/sqlbabel/issues/1133)) ([4637664](https://github.com/sqlstack-io/sqlbabel/commit/46376644f7daf00b6dda253a35958284396dbd17))
+* **sqlserver:** track recorded syntax and close 13 parser gaps ([#1124](https://github.com/sqlstack-io/sqlbabel/issues/1124)) ([cd6641a](https://github.com/sqlstack-io/sqlbabel/commit/cd6641a7bb2735b8509672c6abe83eb371fcc84a))
+
+
+### Bug Fixes
+
+* **semantics:** expand DuckDB struct UNNEST and COLUMNS(*) outputs ([#1141](https://github.com/sqlstack-io/sqlbabel/issues/1141)) ([b5c857b](https://github.com/sqlstack-io/sqlbabel/commit/b5c857bc2dd7fb32edc3c1f33b3d3327bebb2579))
+
 ## [0.171.1](https://github.com/sqlstack-io/sqlbabel/compare/v0.171.0...v0.171.1) (2026-12-29)
 
 

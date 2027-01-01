@@ -155,6 +155,7 @@ impl Parser {
         };
 
         Ok(Expression::Delete(Box::new(Delete {
+            top: None,
             in_partition: None,
             keyword_span,
             using_items,
@@ -879,6 +880,7 @@ impl Parser {
             };
 
             let insert_expr = Expression::Insert(Box::new(Insert {
+                top: None,
                 no_into: false,
                 keyword_span: Default::default(),
                 column_targets: Vec::new(),

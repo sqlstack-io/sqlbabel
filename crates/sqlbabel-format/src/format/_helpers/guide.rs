@@ -1578,7 +1578,50 @@ impl<'a> Guide<'a> {
         }
     }
 
-    fn render(&self) -> GuideLayout {
+    /// Keep SQL Server's exact XML collection type text in columns and CONVERT, where parentheses do not mean a call.
+    fn protect_xml_types(&mut self) {
+        for index in 2..self.len() {
+            if self.kind(index + 1) != Some(TokenType::LParen)
+                || !self.lexemes[index]
+                    .raw
+                    .trim_matches(['[', ']', '"'])
+                    .eq_ignore_ascii_case("XML")
+                || self.kind(index + 2) == Some(TokenType::Number)
+            {
+                continue;
+            }
+            let Some(end) = self.partners[index + 1] else {
+                continue;
+            };
+            let start = if self.kind(index - 1) == Some(TokenType::Dot) {
+                index - 2
+            } else {
+                index
+            };
+            let Some(before) = start.checked_sub(2) else {
+                continue;
+            };
+            let previous = start - 1;
+            let column = self.kind(previous) != Some(TokenType::Parameter)
+                && matches!(
+                    self.kind(before),
+                    Some(TokenType::LParen | TokenType::Comma)
+                )
+                && (self.identifiers[previous]
+                    || self.unspanned[previous]
+                    || self.kind(previous) == Some(TokenType::QuotedIdentifier));
+            let convert =
+                self.kind(previous) == Some(TokenType::LParen) && self.is(before, "CONVERT");
+            if column || convert {
+                self.verbatim.push((start, end));
+            }
+        }
+    }
+
+    fn render(&mut self) -> GuideLayout {
+        if !self.statement_ranges.is_empty() {
+            self.protect_xml_types();
+        }
         let mut text = String::new();
         let mut tokens: Vec<Lexeme> = Vec::with_capacity(self.len());
         let mut pending: Option<&str> = None;
