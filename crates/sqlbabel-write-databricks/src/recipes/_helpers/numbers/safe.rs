@@ -37,10 +37,14 @@ pub(crate) fn safe_arithmetic(
     null_past(answer.clone(), answer, result)
 }
 
-/// The same for a minus sign.
+/// The same for a minus sign. A plain 0 is an INT, which would hold the other sign of a smaller number.
 pub(crate) fn safe_negate(value: WholeType, result: WholeType) -> Option<Vec<Piece>> {
     if value == result && column_type(value)? == NumberType::Whole(value) {
-        return Some(filled("try_subtract(0, #)"));
+        return Some(filled(match value.bits {
+            8 => "try_subtract(0Y, #)",
+            16 => "try_subtract(0S, #)",
+            _ => "try_subtract(0, #)",
+        }));
     }
     null_past(filled("-#"), whole_negate(value, result)?, result)
 }

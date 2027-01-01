@@ -31,7 +31,7 @@ pub(crate) fn cut(operation: Operation) -> Option<Vec<Piece>> {
     }
 }
 
-/// `DIV` cuts exactly, and fails past the wider side's type, so the dividend is widened where the answer needs more. `SAFE.` makes that NULL, and is written only where the answer has its own type.
+/// `DIV` cuts exactly, and fails past the wider side's type, so the dividend is widened where the answer needs more. `SAFE.` makes that NULL, and is written only where the answer has its own type: a smaller whole number would be held in an INT64.
 fn whole_divide(
     dividend: NumberType,
     divisor: NumberType,
@@ -53,7 +53,7 @@ fn whole_divide(
         } else {
             NumberType::Decimal(BIGNUMERIC)
         };
-        return (own == wanted).then(|| filled_sides("SAFE.DIV("));
+        return (own == result).then(|| filled_sides("SAFE.DIV("));
     }
     let widened = if both_whole {
         matches!(wanted, NumberType::Decimal(_)).then_some(wanted)
