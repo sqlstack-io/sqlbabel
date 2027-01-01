@@ -130,7 +130,7 @@ pub const DATABRICKS_DIFFERENCES: &[KnownDifference] = &[
              converted SQL normally works out both operands first, so the error is raised. \
              Databricks does not allow that where an operand holds a subquery.",
         ),
-        fine_when: "No divisor in such an expression is 0.",
+        fine_when: "No whole-number divide or remainder has a divisor of 0.",
         wrong_when: "A divisor is 0 in a row where another operand is NULL: Databricks can return \
                      NULL, with no error.",
         failure: DivergenceFailure::Value,
@@ -290,7 +290,7 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
              BigQuery does not allow that around an aggregate or a window function, in an \
              expression of a query that uses GROUP BY or DISTINCT, or in a join condition.",
         ),
-        fine_when: "No divisor in such an expression is 0.",
+        fine_when: "No whole-number divide or remainder has a divisor of 0.",
         wrong_when: "A divisor is 0 in a row where another operand is NULL: BigQuery can return \
                      NULL, with no error.",
         failure: DivergenceFailure::Value,
