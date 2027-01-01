@@ -96,6 +96,14 @@ class FloatRowTestCase:
 
 
 @dataclass(frozen=True)
+class KeptUnderNullTestCase:
+    description: str
+    sql: str
+    under_null: str | None
+    expected_problem: bool
+
+
+@dataclass(frozen=True)
 class OwnFloatTestCase:
     description: str
     requirement: Requirement

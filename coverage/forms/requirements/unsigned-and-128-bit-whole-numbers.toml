@@ -55,7 +55,7 @@ features = ["ch.functions.type-conversion.touint8"]
 sql = "toUInt8(a)"
 operation = "cast to a whole number"
 operands = [{ operation = "round", operands = ["a"], digits = 0, rounding = "toward zero", past = "error" }]
-null = "NULL"
+null = "NULL or error"
 types = [
   { a = [12, 2], inner = [10, 0], past = "error", result = "uint8" },
   { a = [5, 2], inner = [3, 0], past = "error", result = "uint8" },
@@ -79,7 +79,7 @@ features = ["ch.functions.type-conversion.touint16"]
 sql = "toUInt16(a)"
 operation = "cast to a whole number"
 operands = [{ operation = "round", operands = ["a"], digits = 0, rounding = "toward zero", past = "error" }]
-null = "NULL"
+null = "NULL or error"
 types = [
   { a = [12, 2], inner = [10, 0], past = "error", result = "uint16" },
 ]
@@ -102,7 +102,7 @@ features = ["ch.functions.type-conversion.touint32"]
 sql = "toUInt32(a)"
 operation = "cast to a whole number"
 operands = [{ operation = "round", operands = ["a"], digits = 0, rounding = "toward zero", past = "error" }]
-null = "NULL"
+null = "NULL or error"
 types = [
   { a = [12, 2], inner = [10, 0], past = "error", result = "uint32" },
 ]
@@ -117,6 +117,16 @@ null = "NULL"
 types = [
   { a = "int8", past = "wraps", result = "uint64" },
   { a = "int64", past = "wraps", result = "uint64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.type-conversion.touint64"]
+sql = "toUInt64(a)"
+operation = "cast to a whole number"
+operands = ["a"]
+null = "NULL or error"
+types = [
   { a = [38, 0], past = "error", result = "uint64" },
 ]
 
@@ -126,7 +136,7 @@ features = ["ch.functions.type-conversion.touint64"]
 sql = "toUInt64(a)"
 operation = "cast to a whole number"
 operands = [{ operation = "round", operands = ["a"], digits = 0, rounding = "toward zero", past = "error" }]
-null = "NULL"
+null = "NULL or error"
 types = [
   { a = [12, 2], inner = [10, 0], past = "error", result = "uint64" },
 ]
@@ -142,6 +152,16 @@ types = [
   { a = "int64", past = "wraps", result = "uint128" },
   { a = "uint64", past = "error", result = "uint128" },
   { a = "int128", past = "wraps", result = "uint128" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.type-conversion.touint128"]
+sql = "toUInt128(a)"
+operation = "cast to a whole number"
+operands = ["a"]
+null = "NULL or error"
+types = [
   { a = [38, 0], past = "error", result = "uint128" },
 ]
 
@@ -151,7 +171,7 @@ features = ["ch.functions.type-conversion.touint128"]
 sql = "toUInt128(a)"
 operation = "cast to a whole number"
 operands = [{ operation = "round", operands = ["a"], digits = 0, rounding = "toward zero", past = "error" }]
-null = "NULL"
+null = "NULL or error"
 types = [
   { a = [12, 2], inner = [10, 0], past = "error", result = "uint128" },
 ]
@@ -198,7 +218,7 @@ features = ["ch.functions.type-conversion.touint256"]
 sql = "toUInt256(a)"
 operation = "cast to a whole number"
 operands = [{ operation = "round", operands = ["a"], digits = 0, rounding = "toward zero", past = "error" }]
-null = "NULL"
+null = "NULL or error"
 types = [
   { a = [12, 2], inner = [10, 0], past = "error", result = "uint256" },
 ]
@@ -287,7 +307,7 @@ features = ["ch.expressions.type.int-uint"]
 sql = "CAST(a AS Nullable(UInt8))"
 operation = "cast to a whole number"
 operands = [{ operation = "round", operands = ["a"], digits = 0, rounding = "toward zero", past = "error" }]
-null = "NULL"
+null = "NULL or error"
 types = [
   { a = [12, 2], inner = [10, 0], past = "error", result = "uint8" },
 ]
@@ -365,7 +385,7 @@ features = ["ch.expressions.type.int-uint"]
 sql = "accurateCastOrNull(a, 'UInt8')"
 operation = "cast to a whole number"
 operands = [{ operation = "round", operands = ["a"], digits = 0, rounding = "toward zero", past = "error" }]
-null = "NULL"
+null = "NULL or error"
 types = [
   { a = [12, 2], inner = [10, 0], past = "error", result = "uint8" },
 ]
@@ -631,6 +651,126 @@ below_zero = { bits = 8 }
 whole_groups_of = 2
 types = [
   { a = "int64", inner = "uint8", result = "text" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.type-conversion.touint8"]
+sql = "toUInt8(a - b)"
+operation = "cast to a whole number"
+operands = [{ operation = "subtract", operands = ["a", "b"] }]
+past = "error"
+null = "NULL or error"
+types = [
+  { a = [10, 0], b = [10, 0], inner = [18, 0], result = "uint8" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.type.int-uint"]
+sql = "CAST(a - b AS Nullable(UInt32))"
+operation = "cast to a whole number"
+operands = [{ operation = "subtract", operands = ["a", "b"] }]
+past = "error"
+null = "NULL or error"
+types = [
+  { a = [10, 0], b = [10, 0], inner = [18, 0], result = "uint32" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.type.int-uint"]
+sql = "(a + b)::Nullable(UInt16)"
+operation = "cast to a whole number"
+operands = [{ operation = "add", operands = ["a", "b"] }]
+past = "error"
+null = "NULL or error"
+types = [
+  { a = [10, 0], b = [10, 0], inner = [18, 0], result = "uint16" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.type.int-uint"]
+sql = "accurateCastOrNull(a - b, 'UInt64')"
+operation = "cast to a whole number"
+operands = [{ operation = "subtract", operands = ["a", "b"] }]
+past = "error"
+null = "NULL or error"
+types = [
+  { a = [10, 0], b = [10, 0], inner = [18, 0], result = "uint64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.type.int-uint"]
+sql = "accurateCast(a - b, 'Nullable(UInt8)')"
+operation = "cast to a whole number"
+operands = [{ operation = "subtract", operands = ["a", "b"] }]
+past = "error"
+null = "NULL"
+types = [
+  { a = [10, 0], b = [10, 0], inner = [18, 0], result = "uint8" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.type.int-uint"]
+sql = "CAST(a - b AS UInt8)"
+operation = "cast to a whole number"
+operands = [{ operation = "subtract", operands = ["a", "b"] }]
+past = "error"
+null = "error"
+types = [
+  { a = [10, 0], b = [10, 0], inner = [18, 0], result = "uint8" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.type-conversion.touint8"]
+sql = "toUInt8(a * b)"
+operation = "cast to a whole number"
+operands = [{ operation = "multiply", operands = ["a", "b"] }]
+past = "error"
+null = "NULL or error"
+types = [
+  { a = [5, 0], b = [4, 0], inner = [9, 0], result = "uint8" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.type-conversion.touint64"]
+sql = "toUInt64(b - a)"
+operation = "cast to a whole number"
+operands = [{ operation = "round", operands = [{ operation = "subtract", operands = ["b", "a"] }], digits = 0, rounding = "toward zero", past = "error" }]
+past = "error"
+null = "NULL or error"
+types = [
+  { a = [12, 2], b = [12, 2], innermost = [18, 2], inner = [16, 0], result = "uint64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.type-conversion.touint8"]
+sql = "toUInt8(a - b) + 1"
+operation = "add whole numbers"
+operands = [{ operation = "cast to a whole number", operands = [{ operation = "subtract", operands = ["a", "b"] }], past = "error", null = "NULL or error" }, "1"]
+past = "error"
+constant_type = "uint8"
+types = [
+  { a = [10, 0], b = [10, 0], innermost = [18, 0], inner = "uint8", result = "uint16" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.type-conversion.touint8"]
+sql = "greatest(toUInt8(a - b), 5)"
+operation = "greatest"
+operands = [{ operation = "cast to a whole number", operands = [{ operation = "subtract", operands = ["a", "b"] }], past = "error", null = "NULL or error" }, "5"]
+nulls = "skipped"
+constant_type = "uint8"
+types = [
+  { a = [10, 0], b = [10, 0], innermost = [18, 0], inner = "uint8", result = "uint8" },
 ]
 
 [[requirement]]

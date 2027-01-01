@@ -12,7 +12,7 @@ pub const NULL_OVER_ZERO: KnownDifference = KnownDifference {
 /// ClickHouse's cast to a type that is not `Nullable` fails on NULL.
 pub const CAST_NULL: KnownDifference = KnownDifference {
     name: "ClickHouse cast that fails on NULL",
-    reason: "With ClickHouse's default settings, a cast to a type that is not `Nullable`, such as `CAST(x AS UInt64)`, fails when the value is NULL. The SQL here returns NULL, as ClickHouse does in a session that sets `cast_keep_nullable = 1`.",
+    reason: "With ClickHouse's default settings, a cast to a type that is not `Nullable`, such as `CAST(x AS UInt64)`, fails when the value is NULL. A cast of a decimal, such as `toUInt8(x)`, can fail there too: ClickHouse keeps a number under each NULL, often 0, and that number may not fit the type. The SQL here returns NULL.",
     largest_gap: "none: no number changes, but an error can become NULL",
 };
 

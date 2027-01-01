@@ -22,6 +22,7 @@ from scripts.form_progress.constants import (
 )
 from scripts.form_progress.main.casts.cast_of_null import is_cast_of_null
 from scripts.form_progress.main.casts.cast_past import is_cast_past
+from scripts.form_progress.main.casts.is_hidden_past import is_hidden_past
 from scripts.form_progress.main.judging.child_fails import child_fails
 from scripts.form_progress.main.judging.common_failure import common_failure
 from scripts.form_progress.main.judging.counts_too_large import counts_too_large
@@ -38,6 +39,8 @@ def is_true_to_tree(*, requirement: Requirement, row: Row, own: Answer) -> bool:
     is_null_cast: bool = is_cast_of_null(requirement=requirement, values=values)
     if own == {"error": CAST_OF_NULL}:
         return is_null_cast
+    if own == {"error": OUT_OF_RANGE} and is_hidden_past(requirement=requirement, values=values):
+        return True
     if is_null_cast and not isinstance(own, dict):
         return False
     if isinstance(own, str) and is_cast_past(

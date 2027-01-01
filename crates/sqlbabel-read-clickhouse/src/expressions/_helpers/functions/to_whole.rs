@@ -40,6 +40,8 @@ pub(crate) struct Asked<'a> {
     /// What a whole number outside the type does.
     past: PastType,
     null: CastNull,
+    /// Whether it fails for a decimal when the number ClickHouse keeps under a NULL is past the type. Only `accurateCast` looks at the NULL first.
+    sees_hidden: bool,
     /// What is cast.
     pub(crate) value: &'a Expression,
 }
@@ -52,6 +54,7 @@ pub(crate) fn asked(expression: &Expression) -> Option<Asked<'_>> {
             result,
             past: PastType::Wraps,
             null,
+            sees_hidden: true,
             value: &cast.this,
         });
     }
@@ -69,6 +72,7 @@ pub(crate) fn asked(expression: &Expression) -> Option<Asked<'_>> {
             result: WholeType { bits, signed },
             past: PastType::Wraps,
             null: CastNull::Null,
+            sees_hidden: true,
             value,
         });
     }
@@ -79,10 +83,10 @@ pub(crate) fn asked(expression: &Expression) -> Option<Asked<'_>> {
         return None;
     };
     let (result, null) = named_type(kind)?;
-    let (past, null) = if is_plain(call, "accurateCast") {
-        (PastType::Error, null)
+    let (past, null, sees_hidden) = if is_plain(call, "accurateCast") {
+        (PastType::Error, null, false)
     } else if is_plain(call, "accurateCastOrNull") {
-        (PastType::Null, CastNull::Null)
+        (PastType::Null, CastNull::Null, true)
     } else {
         return None;
     };
@@ -90,6 +94,7 @@ pub(crate) fn asked(expression: &Expression) -> Option<Asked<'_>> {
         result,
         past,
         null,
+        sees_hidden,
         value,
     })
 }
@@ -99,6 +104,7 @@ pub(crate) fn to_whole(
     asked: Asked<'_>,
     (node, kind): (Node, Kind),
 ) -> Result<(Node, Kind), Unread> {
+    let may_be_null = !matches!(node, Node::Value(_));
     let (node, value) = match kind {
         Kind::Whole(whole) | Kind::WholeNumber(_, whole) => (node, NumberType::Whole(whole)),
         Kind::Decimal(decimal) if decimal.scale == 0 => (node, NumberType::Decimal(decimal)),
@@ -125,12 +131,19 @@ pub(crate) fn to_whole(
     } else {
         asked.past
     };
+    let hides_a_number =
+        asked.sees_hidden && may_be_null && !always_fits && matches!(value, NumberType::Decimal(_));
+    let null = if hides_a_number && asked.null == CastNull::Null {
+        CastNull::NullOrError
+    } else {
+        asked.null
+    };
     let node = Node::Operation {
         operation: Operation::ToWhole {
             value,
             result: asked.result,
             past,
-            null: asked.null,
+            null,
         },
         operands: vec![node],
     };

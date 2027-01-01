@@ -8,7 +8,14 @@ from itertools import product
 from scripts.form_progress._helpers.compare import direction_outcome
 from scripts.form_progress._helpers.steps import shape_of
 from scripts.form_progress._helpers.trees import is_expected
-from scripts.form_progress.constants import NOT_READ, NOT_TESTED, READ, WAREHOUSES, WRONG
+from scripts.form_progress.constants import (
+    NOT_READ,
+    NOT_TESTED,
+    READ,
+    WAREHOUSES,
+    WRONG,
+)
+from scripts.form_progress.main.casts.is_kept_unmeasured import is_kept_unmeasured
 from scripts.form_progress.main.judging.true_to_tree import is_true_to_tree
 from scripts.form_progress.models import AnswerFile, Progress, Requirement, SavedAnswers, Shown
 from scripts.form_progress.types import Row
@@ -35,6 +42,8 @@ def work_out(
         )
         if own and own.answer_type != requirement.answer_type:
             problems.append(f"{where}: the warehouse's own type is {own.answer_type}")
+        if own and is_kept_unmeasured(requirement=requirement, own=own):
+            problems.append(f"{where}: kept under NULL there is {own.under_null}")
         outcome: str = _reader_outcome(requirement=requirement, shown=one, own=own, rows=rows)
         readers[source][outcome] += 1
         if outcome == WRONG:

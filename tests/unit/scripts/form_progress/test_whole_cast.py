@@ -14,8 +14,9 @@ from tests.unit.scripts.form_progress._test_types import (
     AskedRowTestCase,
     FloatCheckTestCase,
     FloatRowTestCase,
+    KeptUnderNullTestCase,
 )
-from tests.unit.scripts.form_progress.helpers import direction_of
+from tests.unit.scripts.form_progress.helpers import direction_of, problems_of
 
 _FILE: str = """
 form = "Unsigned and 128-bit whole numbers"
@@ -121,6 +122,16 @@ operands = [
 ]
 null = "error"
 types = [{ a = "int64", b = "int64", inner = "int64", past = "wraps", result = "uint8" }]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["cast"]
+sql = "hidden"
+operation = "cast to a whole number"
+operands = [{ operation = "subtract", operands = ["a", "b"] }]
+past = "error"
+null = "NULL or error"
+types = [{ a = [10, 0], b = [10, 0], inner = [18, 0], result = "uint8" }]
 """
 _REQUIREMENTS: dict[str, Requirement] = {one.sql: one for one in parse_requirements(_FILE)}
 _PAST: dict[str, str] = {"error": "out of range"}
@@ -166,6 +177,14 @@ _COLUMN: dict[str, Any] = {"whole": [64, True]}
         FloatCheckTestCase("NULL from inside", "of a divide", (None, "1"), _OF_NULL, True),
         FloatCheckTestCase("a failure inside", "of a divide", (None, "0"), _OVER_ZERO, True),
         FloatCheckTestCase("and no NULL", "of a divide", (None, "0"), _OF_NULL, False),
+        FloatCheckTestCase("-1 under NULL", "hidden", (None, "1"), _PAST, True),
+        FloatCheckTestCase("256 under NULL", "hidden", ("256", None), _PAST, True),
+        FloatCheckTestCase("or NULL", "hidden", (None, "1"), None, True),
+        FloatCheckTestCase("255 under NULL", "hidden", ("255", None), _PAST, False),
+        FloatCheckTestCase("both NULL", "hidden", (None, None), _PAST, False),
+        FloatCheckTestCase("not a cast of NULL", "hidden", (None, "1"), _OF_NULL, False),
+        FloatCheckTestCase("not a number", "hidden", (None, "1"), "255", False),
+        FloatCheckTestCase("nothing hidden", "hidden", ("7", "1"), _PAST, False),
     ),
     ids=lambda case: case.description,
 )
@@ -516,6 +535,69 @@ def test_given_a_cast_when_its_own_warehouse_answers_then_only_the_stated_rule_i
             differences=[_NO_NULL, _WRAPPED],
             expected_outcome="wrong",
         ),
+        FloatRowTestCase(
+            description="NULL for a hidden failure",
+            requirement=_REQUIREMENTS["hidden"],
+            row=(None, "1"),
+            own=_PAST,
+            theirs=None,
+            differences=[_NO_NULL],
+            expected_outcome="known_difference",
+        ),
+        FloatRowTestCase(
+            description="NULL for a hidden failure, unnamed",
+            requirement=_REQUIREMENTS["hidden"],
+            row=(None, "1"),
+            own=_PAST,
+            theirs=None,
+            differences=[_LARGE],
+            expected_outcome="wrong",
+        ),
+        FloatRowTestCase(
+            description="a number for a hidden failure",
+            requirement=_REQUIREMENTS["hidden"],
+            row=(None, "1"),
+            own=_PAST,
+            theirs="255",
+            differences=[_NO_NULL, _LARGE],
+            expected_outcome="wrong",
+        ),
+        FloatRowTestCase(
+            description="a failure for NULL above nothing hidden",
+            requirement=_REQUIREMENTS["hidden"],
+            row=("255", None),
+            own=None,
+            theirs=_PAST,
+            differences=[_NO_NULL, _LARGE],
+            expected_outcome="wrong",
+        ),
+        FloatRowTestCase(
+            description="a hidden failure the other way round",
+            requirement=_REQUIREMENTS["hidden"],
+            row=(None, "1"),
+            own=None,
+            theirs=_PAST,
+            differences=[_NO_NULL, _LARGE],
+            expected_outcome="wrong",
+        ),
+        FloatRowTestCase(
+            description="NULL for a failure that is not hidden",
+            requirement=_REQUIREMENTS["hidden"],
+            row=("256", "0"),
+            own=_PAST,
+            theirs=None,
+            differences=[_NO_NULL],
+            expected_outcome="wrong",
+        ),
+        FloatRowTestCase(
+            description="NULL for a failure where the hidden number fits",
+            requirement=_REQUIREMENTS["hidden"],
+            row=("255", None),
+            own=_PAST,
+            theirs=None,
+            differences=[_NO_NULL],
+            expected_outcome="wrong",
+        ),
     ),
     ids=lambda case: case.description,
 )
@@ -545,3 +627,23 @@ def test_given_a_cast_when_rows_are_asked_then_both_sides_of_each_end_are(
     test_case: AskedRowTestCase,
 ) -> None:
     assert test_case.expected_row in required_rows(_REQUIREMENTS[test_case.sql])
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        KeptUnderNullTestCase("0 was measured", "hidden", "0", False),
+        KeptUnderNullTestCase("something else was", "hidden", "9999", True),
+        KeptUnderNullTestCase("nothing was", "hidden", None, True),
+        KeptUnderNullTestCase("nothing depends on it", "no NULL", None, False),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_cast_when_what_is_kept_under_null_matters_then_it_must_have_been_measured(
+    test_case: KeptUnderNullTestCase,
+) -> None:
+    found: str = f"kept under NULL there is {test_case.under_null}"
+    problems: tuple[str, ...] = problems_of(
+        requirement=_REQUIREMENTS[test_case.sql], under_null=test_case.under_null
+    )
+    assert any(found in one for one in problems) is test_case.expected_problem

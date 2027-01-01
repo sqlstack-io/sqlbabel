@@ -201,7 +201,10 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   ClickHouse where it does not matter, as in `toUInt8(-1) * 0`. That is the known difference "ClickHouse answer that wrapped round", and
   the number that does not fit is never right. `null` is `error` for a ClickHouse cast to a type that is not `Nullable`, with its default
   `cast_keep_nullable = 0`. It fails with "cast of NULL", where other warehouses give NULL. That is the known difference "ClickHouse cast that fails on NULL",
-  which is allowed only there, and refused inside anything that skips NULL.
+  which is allowed only there, and refused inside anything that skips NULL. `null` is `NULL or error` for a ClickHouse cast of a decimal
+  that may be past the type, except `accurateCast`. ClickHouse keeps a number under each NULL, and such a cast fails when that number is
+  past the type. Which number depends on how the value was stored: usually 0, but `nullIf(x, 9999)` keeps 9999, so `toUInt8` of it fails.
+  The failure is right only on a row where the kept number, worked out from `under_null`, is past the type. Elsewhere it is NULL, under the same known difference.
 - `replaced` and `with` of a `replace a whole number`: the number that is replaced, and the one that takes its place.
 - `fails` of a `greatest common divisor` or a `lowest common multiple`: `"on zero and the type's limits"` is ClickHouse's. It fails with
   "division by zero" when a side is 0, and with "out of range" on a type's smallest number beside -1, and on the smallest and largest
@@ -264,7 +267,8 @@ it. `columns` holds the types the columns had there, which the writers choose fo
 numbers. `inputs` is the position of its input rows in the file's `inputs`, and `answers` holds one answer for
 each: text, `null`, or the kind of error. `statement` shows how the rows are given. An answer is only
 used for the exact SQL and column types it was recorded with, so changing a recipe or a column type makes
-its directions untested. A value that does not fit a column's type is an error of the test, never an answer.
+its directions untested. `under_null` is what ClickHouse's `assumeNotNull` gave for every NULL in the
+expression's columns. It must be 0 where `null` is `NULL or error`. A value that does not fit a column's type is an error of the test, never an answer.
 
 The source warehouse's own number, or NULL, must be what the required operations give, worked out with exact
 fractions and with any wrapping they name. PostgreSQL's divide is left out, as the values decide its decimals.

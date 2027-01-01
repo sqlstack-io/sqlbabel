@@ -11,7 +11,7 @@ const LARGEST: WholeType = WholeType {
     signed: true,
 };
 
-/// `accurateCast` fails past the type, `accurateCastOrNull` gives NULL, and `CAST` wraps round. `accurateCastOrNull` fails all the same for a decimal, so that is made a whole number first. A cast to a type that is not `Nullable` fails on NULL.
+/// `accurateCast` fails past the type, `accurateCastOrNull` gives NULL, and `CAST` wraps round. `accurateCastOrNull` fails all the same for a decimal, so that is made a whole number first. A cast to a type that is not `Nullable` fails on NULL, and `CAST` of a decimal on a number hidden under one.
 pub(crate) fn to_whole(
     value: NumberType,
     result: WholeType,
@@ -23,16 +23,19 @@ pub(crate) fn to_whole(
     match (past, null) {
         (PastType::Error, CastNull::Null) => accurate_cast(operand, result),
         (PastType::Error, CastNull::Error) => called("accurateCast(", operand, plain_name(result)?),
+        (PastType::Error, CastNull::NullOrError) if is_decimal => {
+            called("CAST(", operand, name(result)?)
+        }
         (PastType::Null, CastNull::Null) if is_decimal => called(
             "accurateCastOrNull(",
             called("CAST(", operand, name(LARGEST)?)?,
             name(result)?,
         ),
         (PastType::Null, CastNull::Null) => called("accurateCastOrNull(", operand, name(result)?),
+        (_, CastNull::NullOrError) | (PastType::Null, CastNull::Error) => None,
         (PastType::Wraps, _) if is_decimal => None,
         (PastType::Wraps, CastNull::Null) => called("CAST(", operand, name(result)?),
         (PastType::Wraps, CastNull::Error) => called("CAST(", operand, plain_name(result)?),
-        (PastType::Null, CastNull::Error) => None,
     }
 }
 

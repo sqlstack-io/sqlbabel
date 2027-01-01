@@ -234,6 +234,7 @@ fn operation_shape(operation: Operation) -> Json {
             "null": match null {
                 CastNull::Null => "NULL",
                 CastNull::Error => "error",
+                CastNull::NullOrError => "NULL or error",
             },
         }),
         Operation::WholeWithin(kind) => json!({"value": whole(kind)}),

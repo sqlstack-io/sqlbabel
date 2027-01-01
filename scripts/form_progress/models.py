@@ -90,6 +90,7 @@ class SavedAnswers:
 
     answers: dict[Row, Answer]
     answer_type: AnswerType | None
+    under_null: str | None = None
 
 
 @dataclass(frozen=True)

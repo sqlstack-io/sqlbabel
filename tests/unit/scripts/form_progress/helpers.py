@@ -265,6 +265,20 @@ def progress(
     )
 
 
+def problems_of(*, requirement: Requirement, under_null: str | None) -> tuple[str, ...]:
+    """What is wrong when its own warehouse kept `under_null` under each NULL it was asked on."""
+    files: dict[str, AnswerFile] = {warehouse: AnswerFile(saved={}) for warehouse in WAREHOUSES}
+    files[requirement.warehouse].saved[requirement.sql, tuple(requirement.columns.items())] = (
+        SavedAnswers({}, requirement.answer_type, under_null)
+    )
+    return work_out(
+        requirements=(requirement,),
+        asked=((),),
+        shown=(Shown(tree=None, unread="unread", written={}),),
+        answers=files,
+    ).problems
+
+
 def rounded_sum(*, rounding: str, past: str, operation: str = "add", scale: int = 0) -> Requirement:
     """Two 38-digit columns added or multiplied, then rounded to tens as that warehouse does."""
     wide: DecimalType = DecimalType(38, scale)

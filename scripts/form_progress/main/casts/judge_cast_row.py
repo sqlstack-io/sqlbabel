@@ -13,6 +13,7 @@ from scripts.form_progress.constants import (
 )
 from scripts.form_progress.main.casts.cast_of_null import is_cast_of_null
 from scripts.form_progress.main.casts.cast_past import is_cast_past
+from scripts.form_progress.main.casts.is_hidden_past import is_hidden_past
 from scripts.form_progress.main.judging.true_to_tree import is_true_to_tree
 from scripts.form_progress.models import Requirement
 from scripts.form_progress.types import Answer, Row, Values
@@ -39,6 +40,11 @@ def judge_cast_row(
                 operand=requirement.asks, values=values, requirement=requirement
             )
         )
+    if {own is None, theirs is None} == {True, False} and is_hidden_past(
+        requirement=requirement, values=values
+    ):
+        is_hidden: bool = own == {"error": OUT_OF_RANGE} and CAST_NULL in differences
+        return is_hidden and not is_past
     if not is_past or isinstance(own, dict):
         return False if is_past and isinstance(theirs, str) else None
     if isinstance(theirs, str):

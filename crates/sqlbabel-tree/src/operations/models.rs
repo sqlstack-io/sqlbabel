@@ -301,6 +301,8 @@ pub enum CastNull {
     Null,
     /// The query fails, as ClickHouse's does in a cast to a type that is not `Nullable`.
     Error,
+    /// It stays NULL, or the query fails. ClickHouse keeps a number under each NULL, which depends on how the value was stored, and its cast of a decimal fails when that is past the type.
+    NullOrError,
 }
 
 /// What `Bucket` compares.

@@ -91,6 +91,25 @@ pub(crate) fn short_cast(past: PastType, null: CastNull) -> Node {
     }
 }
 
+/// The decimal column `a` cast to 8 bits without a sign, as ClickHouse does it: on the number it keeps under a NULL too.
+pub(crate) fn decimal_cast() -> Node {
+    Node::Operation {
+        operation: Operation::ToWhole {
+            value: NumberType::Decimal(DecimalType {
+                precision: 10,
+                scale: 0,
+            }),
+            result: WholeType {
+                bits: 8,
+                signed: false,
+            },
+            past: PastType::Error,
+            null: CastNull::NullOrError,
+        },
+        operands: vec![plain_column("a")],
+    }
+}
+
 /// `node`, an 8-bit number without a sign, over `divisor`.
 pub(crate) fn short_divide(node: Node, divisor: Node) -> Node {
     let kind = |bits: u16, signed: bool| NumberType::Whole(WholeType { bits, signed });

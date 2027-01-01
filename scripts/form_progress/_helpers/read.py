@@ -249,5 +249,6 @@ def _answers(*, path: Path) -> AnswerFile:
         saved[key] = SavedAnswers(
             answers=dict(zip(rows, entry["answers"], strict=True)),
             answer_type=answer_type(entry.get("answer_type")),
+            under_null=entry.get("under_null"),
         )
     return AnswerFile(saved=saved)

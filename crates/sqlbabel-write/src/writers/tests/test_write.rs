@@ -17,7 +17,7 @@ use crate::writers::models::Differences;
 use crate::writers::tests::helpers::{
     DIGIT, around_safe, around_safe_beside, as_float, bigquery_float_divide, bigquery_multiply,
     bigquery_square_plus, bits_of, clickhouse_common, clickhouse_divide, column_times_divide,
-    digit_divide, divide_to_one_decimal, float_divide, float_power, float_secant,
+    decimal_cast, digit_divide, divide_to_one_decimal, float_divide, float_power, float_secant,
     greatest_beside_digit, is_nan, long_side, missed_large, missed_root, nan_replaced,
     plain_column, plus_column, postgres_arithmetic, postgres_divide, safe_cosecant,
     safe_decimal_add, safe_divide, safe_float_multiply, safe_power, safe_root, safe_round,
@@ -485,6 +485,39 @@ fn given_a_known_difference_when_writing_then_it_is_used_only_where_needed_and_a
                 Nulls::Skipped,
                 short_cast(PastType::Error, CastNull::Error),
             ),
+            warehouse: Warehouse::Postgres,
+            allowed: Differences::Allowed,
+            expected_differences: Err(Refusal::NoRecipe {
+                operation: "a function that would skip a NULL that stands for a failure",
+            }),
+        },
+        DifferenceTestCase {
+            description: "one that may fail under a NULL is itself on ClickHouse",
+            node: decimal_cast(),
+            warehouse: Warehouse::ClickHouse,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "elsewhere that gives NULL, which is named",
+            node: decimal_cast(),
+            warehouse: Warehouse::Postgres,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![CAST_NULL]),
+        },
+        DifferenceTestCase {
+            description: "strict refuses that one too",
+            node: decimal_cast(),
+            warehouse: Warehouse::Postgres,
+            allowed: Differences::Refused,
+            expected_differences: Err(Refusal::OnlyWithDifference {
+                operation: "cast to a whole number",
+                difference: CAST_NULL.name,
+            }),
+        },
+        DifferenceTestCase {
+            description: "and a greatest would skip its NULL",
+            node: greatest_beside_digit(Nulls::Skipped, decimal_cast()),
             warehouse: Warehouse::Postgres,
             allowed: Differences::Allowed,
             expected_differences: Err(Refusal::NoRecipe {
