@@ -63,6 +63,11 @@ def float_row(
         differences=frozenset({LONG_DIGITS, WRAPPED}.intersection(differences)),
     ):
         return WRONG
+    if (
+        MISSED_LARGE not in differences
+        and missed_failure(requirement=requirement, row=row, pair=pair) == MISSED_LARGE
+    ):
+        return WRONG
     return _judged(
         requirement=requirement, row=row, pair=pair, differences=differences, warehouse=target
     )
@@ -88,11 +93,8 @@ def _judged(
     )
     if same and digits is None and elsewhere is None:
         return EXACT
-    missed: str | None = missed_failure(requirement=requirement, row=row, pair=pair)
-    if missed in differences:
+    if missed_failure(requirement=requirement, row=row, pair=pair) in differences:
         return KNOWN_DIFFERENCE
-    if missed == MISSED_LARGE:
-        return WRONG
     if is_null_float(requirement=requirement, row=row, pair=pair):
         return KNOWN_DIFFERENCE if NULL_WHEN_LARGE in differences else WRONG
     if root_past_limits(requirement=requirement, row=row, pair=pair):

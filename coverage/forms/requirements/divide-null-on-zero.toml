@@ -9,6 +9,7 @@ form = "Divide, NULL on zero"
 [not_covered.columns]
 "two 32-bit floating-point columns on PostgreSQL or DuckDB" = "answers in 32 bits; next, with 32-bit rows"
 "a Databricks divisor with 38 decimals" = "Databricks takes its smallest numbers for zero"
+"a calculation inside SAFE_DIVIDE or try_divide" = "next: each misses a side that is too large in its own way"
 
 [[requirement]]
 warehouse = "bigquery"
@@ -81,6 +82,24 @@ refused = [
   { sql = "a / nullif(b, 0)", a = [5, 0], b = [38, 38] },
 ]
 read = { sql = "a / nullif(b, 0)", a = [5, 0], b = [38, 37] }
+
+[[left_out]]
+claim = "a calculation inside SAFE_DIVIDE or try_divide"
+warehouse = "bigquery"
+refused = [
+  { sql = "SAFE_DIVIDE(a + b, b)", a = "float64", b = "float64" },
+  { sql = "SAFE_DIVIDE(a, a + b)", a = "int64", b = "int64" },
+]
+read = { sql = "SAFE_DIVIDE(a, b)", a = "float64", b = "float64" }
+
+[[left_out]]
+claim = "a calculation inside SAFE_DIVIDE or try_divide"
+warehouse = "databricks"
+refused = [
+  { sql = "try_divide(a + b, b)", a = "float64", b = "float64" },
+  { sql = "try_divide(a, a + b)", a = [5, 0], b = [5, 0] },
+]
+read = { sql = "try_divide(a, b)", a = "float64", b = "float64" }
 
 [[left_out]]
 claim = "two 32-bit floating-point columns on PostgreSQL or DuckDB"
