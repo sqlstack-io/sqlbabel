@@ -34,6 +34,7 @@ def work_out(
         f"{source} to {target}": Counter() for source, target in product(WAREHOUSES, repeat=2)
     }
     problems: list[str] = []
+    longest_sql: int = 0
     for requirement, rows, one in zip(requirements, asked, shown, strict=True):
         source: str = requirement.warehouse
         where: str = f"{source}: {requirement.sql} on {_types(requirement)}"
@@ -49,6 +50,9 @@ def work_out(
         if outcome == WRONG:
             problems.append(f"{where}: read as {one.tree}")
         for target in WAREHOUSES:
+            if target != source:
+                written: str = one.written.get(target, {}).get("sql") or ""
+                longest_sql = max(longest_sql, len(written))
             result: str = direction_outcome(
                 requirement=requirement,
                 rows=rows,
@@ -62,6 +66,7 @@ def work_out(
     return Progress(
         readers={name: dict(counts) for name, counts in readers.items()},
         directions={name: dict(counts) for name, counts in directions.items()},
+        longest_sql=longest_sql,
         problems=tuple(problems),
     )
 

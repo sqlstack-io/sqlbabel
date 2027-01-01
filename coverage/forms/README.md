@@ -21,7 +21,7 @@ a translation exists or is right.
   read as, and the types it is tested on. Written from what the real warehouses did, never from a
   reader.
 - `answers/<form>/<warehouse>.json`: what that warehouse really answered.
-- `progress.toml`: how far each form is, worked out from the files above and the code. Nobody writes it.
+- `progress.toml`: how far each form is, worked out from the files above and the code, and the length of its longest SQL. Nobody writes it.
 - `spellings.toml`: a first spelling of a form on each warehouse. **None is proof.**
 
 ## Form fields

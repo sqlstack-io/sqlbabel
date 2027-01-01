@@ -24,10 +24,10 @@ pub(crate) fn long_divide(
         .checked_sub(dividend.scale)?;
     if dividend.precision.checked_add(added)? <= MAX_QUOTIENT {
         let mut pieces = vec![Piece::Sql("TRANSFORM(ARRAY(STRUCT(")];
-        pieces.extend(whole(0, dividend, added));
+        pieces.extend(whole(0, dividend, added)?);
         pieces.push(Piece::Sql(" AS n, "));
-        pieces.extend(whole(1, divisor, 0));
-        pieces.push(Piece::Sql(" AS d)), v -> CAST(CONCAT(CAST((v.n - v.n % v.d) / v.d + IF(ABS(v.n % v.d) >= ABS(v.d) - ABS(v.n % v.d), "));
+        pieces.extend(whole(1, divisor, 0)?);
+        pieces.push(Piece::Sql(" AS d)), v -> CAST(CAST((v.n - v.n % v.d) / v.d + IF(ABS(v.n % v.d) >= ABS(v.d) - ABS(v.n % v.d), "));
         pieces.extend(rounded(result));
         return Some(pieces);
     }
@@ -46,15 +46,15 @@ pub(crate) fn long_divide(
         return None;
     }
     let mut pieces = vec![Piece::Sql("TRANSFORM(TRANSFORM(ARRAY(STRUCT(")];
-    pieces.extend(whole(0, dividend, dividend_zeros));
+    pieces.extend(whole(0, dividend, dividend_zeros)?);
     pieces.push(Piece::Sql(" AS n, "));
-    pieces.extend(whole(1, divisor, divisor_zeros));
+    pieces.extend(whole(1, divisor, divisor_zeros)?);
     pieces.extend([
-        Piece::Sql(" AS d)), v -> STRUCT(v.n, v.d, CAST(v.n % v.d * "),
-        power(scale),
-        Piece::Sql(" AS DECIMAL(38,0)) AS x)), v -> CAST(CONCAT(CAST(CAST((v.n - v.n % v.d) / v.d AS DECIMAL(38,0)) * "),
-        power(scale),
-        Piece::Sql(" + CAST((v.x - v.x % v.d) / v.d AS DECIMAL(38,0)) + IF(ABS(v.x % v.d) >= ABS(v.d) - ABS(v.x % v.d), "),
+        Piece::Sql(" AS d)), v -> STRUCT(v.n, v.d, CAST(v.n % v.d || 'E"),
+        Piece::Number(scale.into()),
+        Piece::Sql("' AS DECIMAL(38,0)) AS x)), v -> CAST(CAST(CAST((v.n - v.n % v.d) / v.d || 'E"),
+        Piece::Number(scale.into()),
+        Piece::Sql("' AS DECIMAL(38,0)) + CAST((v.x - v.x % v.d) / v.d AS DECIMAL(38,0)) + IF(ABS(v.x % v.d) >= ABS(v.d) - ABS(v.x % v.d), "),
     ]);
     pieces.extend(rounded(result));
     Some(pieces)
@@ -63,9 +63,9 @@ pub(crate) fn long_divide(
 /// The end of both forms: one more last decimal when the remainder asks for it, then the point put back.
 fn rounded(result: DecimalType) -> [Piece; 7] {
     [
-        Piece::Sql("IF((v.n < 0) = (v.d < 0), 1, -1), 0) AS DECIMAL(38,0)), 'E-"),
+        Piece::Sql("IF((v.n < 0) = (v.d < 0), 1, -1), 0) AS DECIMAL(38,0)) || 'E-"),
         Piece::Number(result.scale.into()),
-        Piece::Sql("') AS DECIMAL("),
+        Piece::Sql("' AS DECIMAL("),
         Piece::Number(result.precision.into()),
         Piece::Sql(","),
         Piece::Number(result.scale.into()),
@@ -73,37 +73,25 @@ fn rounded(result: DecimalType) -> [Piece; 7] {
     ]
 }
 
-/// An operand without its point, then with `zeros` more zeros.
-fn whole(operand: usize, kind: DecimalType, zeros: u8) -> Vec<Piece> {
-    let mut pieces: Vec<Piece> = Vec::new();
-    if zeros > 0 {
-        pieces.push(Piece::Sql("CAST("));
-    }
-    if kind.scale == 0 {
-        pieces.extend([Piece::Sql("CAST("), Piece::Operand(operand)]);
-    } else {
-        pieces.extend([
-            Piece::Sql("CAST(REPLACE(CAST(CAST("),
+/// An operand without its point, then with `zeros` more zeros. Moving the point by text is exact.
+fn whole(operand: usize, kind: DecimalType, zeros: u8) -> Option<Vec<Piece>> {
+    let places = kind.scale.checked_add(zeros)?;
+    if places == 0 {
+        return Some(vec![
+            Piece::Sql("CAST("),
             Piece::Operand(operand),
-            Piece::Sql(" AS DECIMAL("),
-            Piece::Number(kind.precision.into()),
-            Piece::Sql(","),
-            Piece::Number(kind.scale.into()),
-            Piece::Sql(")) AS STRING), '.', '')"),
-        ]);
-    }
-    pieces.push(Piece::Sql(" AS DECIMAL(38,0))"));
-    if zeros > 0 {
-        pieces.extend([
-            Piece::Sql(" * "),
-            power(zeros),
             Piece::Sql(" AS DECIMAL(38,0))"),
         ]);
     }
-    pieces
-}
-
-/// Ten to the power of `zeros`.
-fn power(zeros: u8) -> Piece {
-    Piece::Number(10_u128.saturating_pow(zeros.into()))
+    Some(vec![
+        Piece::Sql("CAST(CAST("),
+        Piece::Operand(operand),
+        Piece::Sql(" AS DECIMAL("),
+        Piece::Number(kind.precision.into()),
+        Piece::Sql(","),
+        Piece::Number(kind.scale.into()),
+        Piece::Sql(")) || 'E"),
+        Piece::Number(places.into()),
+        Piece::Sql("' AS DECIMAL(38,0))"),
+    ])
 }

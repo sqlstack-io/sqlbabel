@@ -4,6 +4,58 @@ forms = 886
 forms_with_requirements = 49
 forms_finished = 0
 
+# The most characters one required expression takes on another warehouse.
+[longest_sql]
+absolute-value = 174
+add-subtract-and-multiply-null-on-overflow = 335
+add = 456
+bucket-number-from-a-list-of-bounds = 480
+ceiling = 502
+count-the-1-bits-in-a-number = 399
+decimals-with-more-than-38-digits = 172
+divide-0-on-zero-or-null = 482
+divide-0-on-zero = 467
+divide-exact-decimal = 569
+divide-floating-point = 458
+divide-infinity-on-zero = 359
+divide-null-on-zero = 617
+divide-whole-number = 508
+error-function-erf = 49
+floor = 502
+gamma-and-log-gamma = 315
+greatest-common-divisor = 334
+greatest-null-if-any-is-null = 279
+greatest-skipping-nulls = 209
+is-it-infinite = 239
+is-it-not-a-number-nan = 250
+least-null-if-any-is-null = 276
+least-skipping-nulls = 206
+length-of-a-vector-norm = 460
+length-of-the-long-side-of-a-right-triangle-hypot = 429
+log-of-1-plus-a-small-number = 279
+lowest-common-multiple = 446
+multiply-all-values-of-a-column-or-array = 468
+multiply = 603
+negate = 200
+null-if-anything-in-the-expression-fails = 372
+plus-sign-in-front-of-a-value = 3
+power = 414
+random-number-from-a-fixed-seed = 0
+remainder-never-negative = 504
+remainder = 473
+replace-nan-or-infinity-with-a-value = 330
+replace-nan-with-a-value = 214
+round-halves-away-from-zero = 396
+round-halves-to-even = 401
+secant-and-cosecant = 229
+sign = 155
+square-root = 277
+subtract = 465
+the-number-e = 121
+truncate = 444
+unsigned-and-128-bit-whole-numbers = 388
+whole-number-to-binary-hex-or-another-base = 674
+
 [absolute-value.readers]
 snowflake = { read = 16 }
 databricks = { read = 21 }
@@ -464,26 +516,26 @@ duckdb = {}
 "a ClickHouse dividend that can outgrow its storage, such as (a + b) / b on 16 digits" = "fails, or in 38 digits gives a wrong number; the tree cannot say that yet"
 
 [divide-exact-decimal.readers]
-snowflake = { read = 48 }
-databricks = { read = 49 }
+snowflake = { read = 49 }
+databricks = { read = 50 }
 bigquery = { read = 41, not_read = 5 }
 postgres = { read = 38, not_read = 4 }
 clickhouse = { read = 37, not_read = 5 }
 duckdb = { read = 39 }
 
 [divide-exact-decimal.directions]
-"snowflake to snowflake" = { exact = 38, known_difference = 10 }
-"snowflake to databricks" = { exact = 33, known_difference = 10, overflow_differs = 1, refused = 4 }
-"snowflake to bigquery" = { exact = 34, known_difference = 10, overflow_differs = 3, refused = 1 }
-"snowflake to postgres" = { exact = 36, known_difference = 10, overflow_differs = 2 }
-"snowflake to clickhouse" = { exact = 37, known_difference = 10, overflow_differs = 1 }
-"snowflake to duckdb" = { exact = 33, known_difference = 10, refused = 5 }
-"databricks to snowflake" = { exact = 33, known_difference = 10, overflow_differs = 1, refused = 5 }
-"databricks to databricks" = { exact = 39, known_difference = 10 }
-"databricks to bigquery" = { exact = 35, known_difference = 10, overflow_differs = 3, refused = 1 }
-"databricks to postgres" = { exact = 39, known_difference = 10 }
-"databricks to clickhouse" = { exact = 36, known_difference = 10, overflow_differs = 3 }
-"databricks to duckdb" = { exact = 35, known_difference = 10, refused = 4 }
+"snowflake to snowflake" = { exact = 39, known_difference = 10 }
+"snowflake to databricks" = { exact = 34, known_difference = 10, overflow_differs = 1, refused = 4 }
+"snowflake to bigquery" = { exact = 35, known_difference = 10, overflow_differs = 3, refused = 1 }
+"snowflake to postgres" = { exact = 37, known_difference = 10, overflow_differs = 2 }
+"snowflake to clickhouse" = { exact = 38, known_difference = 10, overflow_differs = 1 }
+"snowflake to duckdb" = { exact = 34, known_difference = 10, refused = 5 }
+"databricks to snowflake" = { exact = 33, known_difference = 10, overflow_differs = 1, refused = 6 }
+"databricks to databricks" = { exact = 40, known_difference = 10 }
+"databricks to bigquery" = { exact = 36, known_difference = 10, overflow_differs = 3, refused = 1 }
+"databricks to postgres" = { exact = 40, known_difference = 10 }
+"databricks to clickhouse" = { exact = 37, known_difference = 10, overflow_differs = 3 }
+"databricks to duckdb" = { exact = 36, known_difference = 10, refused = 4 }
 "bigquery to snowflake" = { exact = 27, known_difference = 5, refused = 9, not_read = 5 }
 "bigquery to databricks" = { exact = 29, known_difference = 9, refused = 3, not_read = 5 }
 "bigquery to bigquery" = { exact = 31, known_difference = 10, not_read = 5 }

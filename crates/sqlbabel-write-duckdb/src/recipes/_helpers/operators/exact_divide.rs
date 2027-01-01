@@ -79,12 +79,12 @@ pub(crate) fn exact_divide(
     Some(cast(divide, result.precision, result.scale))
 }
 
-/// The dividend moved away from zero by one in its last decimal, reading it once.
+/// The dividend moved away from zero by one in its last decimal, reading it once. No zero before the point: with one, DuckDB takes 38 decimals for floating point.
 fn past_a_half(precision: u8, scale: u8) -> Option<Vec<Piece>> {
     let zeros = ZEROS.get(..usize::from(scale.checked_sub(1)?))?;
     let moved = cast(
         vec![
-            Piece::Sql("v + sign(v) * 0."),
+            Piece::Sql("v + sign(v) * ."),
             Piece::Sql(zeros),
             Piece::Number(1),
         ],

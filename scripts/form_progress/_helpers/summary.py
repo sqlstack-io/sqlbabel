@@ -16,6 +16,10 @@ def progress_text(
         f"forms = {forms}",
         f"forms_with_requirements = {len(progress)}",
         "forms_finished = 0",
+        "",
+        "# The most characters one required expression takes on another warehouse.",
+        "[longest_sql]",
+        *(f"{name} = {one.longest_sql}" for name, one in progress.items()),
     ]
     for name, one in progress.items():
         left_out: dict[str, str] = not_covered[name].features | not_covered[name].columns

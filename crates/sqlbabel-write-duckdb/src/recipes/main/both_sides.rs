@@ -12,6 +12,9 @@ pub fn both_sides(operation: Operation, recipe: Vec<Piece>) -> Option<Vec<Piece>
     {
         return Some(recipe);
     }
+    if holds_both(&recipe) {
+        return Some(recipe);
+    }
     let mut pieces = vec![
         Piece::Sql("list_transform([{l: "),
         Piece::Operand(0),
@@ -26,4 +29,9 @@ pub fn both_sides(operation: Operation, recipe: Vec<Piece>) -> Option<Vec<Piece>
     }));
     pieces.push(Piece::Sql(")[1]"));
     Some(pieces)
+}
+
+/// Whether the recipe opens with a list of its own that holds both operands, as the long divide does.
+fn holds_both(recipe: &[Piece]) -> bool {
+    matches!(recipe.first(), Some(Piece::Sql(text)) if text.trim_start_matches("list_transform(").starts_with("[{n: "))
 }

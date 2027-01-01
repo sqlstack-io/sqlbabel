@@ -8,9 +8,9 @@ use crate::writing::tests::helpers::{column, divide, nested};
 use crate::writing::tests::test_types::LimitTestCase;
 
 const DIVIDE: &str = "exact divide";
-// 500 characters, and 500 two-byte characters.
-const HALF: &str = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";
-const WIDE_HALF: &str = "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé";
+// 250 characters, and 250 two-byte characters.
+const HALF: &str = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";
+const WIDE_HALF: &str = "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé";
 
 #[test]
 fn given_recipes_when_writing_then_each_operation_adds_at_most_the_limit() {
@@ -31,14 +31,14 @@ fn given_recipes_when_writing_then_each_operation_adds_at_most_the_limit() {
     let pair = || divide(column("a"), column("b"));
     let test_cases = [
         LimitTestCase {
-            description: "exactly 1,000 characters pass",
+            description: "exactly 500 characters pass",
             recipe: |_| Some(vec![Operand(0), Sql(HALF), Sql(HALF), Operand(1)]),
             node: pair(),
             both_sides: None,
-            expected_length: Ok(1_006),
+            expected_length: Ok(506),
         },
         LimitTestCase {
-            description: "1,001 characters are refused",
+            description: "501 characters are refused",
             recipe: |_| {
                 Some(vec![
                     Operand(0),
@@ -52,7 +52,7 @@ fn given_recipes_when_writing_then_each_operation_adds_at_most_the_limit() {
             both_sides: None,
             expected_length: Err(Refusal::TooLong {
                 operation: DIVIDE,
-                added: 1_001,
+                added: 501,
             }),
         },
         LimitTestCase {
@@ -60,7 +60,7 @@ fn given_recipes_when_writing_then_each_operation_adds_at_most_the_limit() {
             recipe: |_| Some(vec![Operand(0), Sql(WIDE_HALF), Sql(WIDE_HALF), Operand(1)]),
             node: pair(),
             both_sides: None,
-            expected_length: Ok(1_006),
+            expected_length: Ok(506),
         },
         LimitTestCase {
             description: "a long operand written once is free",
@@ -96,7 +96,7 @@ fn given_recipes_when_writing_then_each_operation_adds_at_most_the_limit() {
             both_sides: None,
             expected_length: Err(Refusal::TooLong {
                 operation: DIVIDE,
-                added: 1_002,
+                added: 502,
             }),
         },
         LimitTestCase {
@@ -139,16 +139,16 @@ fn given_recipes_when_writing_then_each_operation_adds_at_most_the_limit() {
             recipe: repeated,
             node: nested(1),
             both_sides: None,
-            expected_length: Ok(511),
+            expected_length: Ok(261),
         },
         LimitTestCase {
-            description: "the second level pastes the first's 513 characters",
+            description: "the second level pastes the first's 263 characters",
             recipe: repeated,
             node: nested(2),
             both_sides: None,
             expected_length: Err(Refusal::TooLong {
                 operation: DIVIDE,
-                added: 1_017,
+                added: 517,
             }),
         },
         LimitTestCase {
@@ -158,7 +158,7 @@ fn given_recipes_when_writing_then_each_operation_adds_at_most_the_limit() {
             both_sides: None,
             expected_length: Err(Refusal::TooLong {
                 operation: DIVIDE,
-                added: 1_017,
+                added: 517,
             }),
         },
         LimitTestCase {
@@ -168,7 +168,7 @@ fn given_recipes_when_writing_then_each_operation_adds_at_most_the_limit() {
             both_sides: None,
             expected_length: Err(Refusal::TooLong {
                 operation: DIVIDE,
-                added: 1_017,
+                added: 517,
             }),
         },
         LimitTestCase {
@@ -182,7 +182,7 @@ fn given_recipes_when_writing_then_each_operation_adds_at_most_the_limit() {
             }),
             expected_length: Err(Refusal::TooLong {
                 operation: DIVIDE,
-                added: 1_003,
+                added: 503,
             }),
         },
     ];

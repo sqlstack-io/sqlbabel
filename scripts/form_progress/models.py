@@ -112,8 +112,9 @@ class Shown:
 
 @dataclass(frozen=True)
 class Progress:
-    """The counts for every reader and direction, and everything that is wrong."""
+    """Each reader's and direction's counts, the longest SQL for another warehouse, and faults."""
 
     readers: dict[str, dict[str, int]]
     directions: dict[str, dict[str, int]]
+    longest_sql: int
     problems: tuple[str, ...]
