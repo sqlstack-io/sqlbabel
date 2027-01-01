@@ -1,5 +1,6 @@
 //! `recipe`: ClickHouse's SQL for each operation.
 
+use sqlbabel_tree::operations::main::filled::filled;
 use sqlbabel_tree::operations::main::safe_divide::safe_divide;
 use sqlbabel_tree::operations::models::{
     DivideResult, OnZero, Operation, PastRounding, PastType, Rounding, Steps,
@@ -11,8 +12,9 @@ use crate::recipes::_helpers::exact_divide::{exact_divide, own_divide, zero};
 use crate::recipes::_helpers::float::{float_arithmetic, float_divide, to_float};
 use crate::recipes::_helpers::float_round::float_round;
 use crate::recipes::_helpers::round::{round, rounded};
+use crate::recipes::_helpers::sign::sign;
 use crate::recipes::_helpers::whole::{
-    own_operator, whole_arithmetic, whole_negate, whole_round, whole_to_decimal,
+    own_operator, whole_absolute, whole_arithmetic, whole_negate, whole_round, whole_to_decimal,
 };
 
 /// ClickHouse's SQL for `operation`, or `None` when it is not written yet.
@@ -61,6 +63,17 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             ..
         }
         | Operation::FloatNegate(_) => Some(vec![Piece::Sql("-"), Piece::Operand(0)]),
+        Operation::Absolute {
+            past: PastType::Error,
+            ..
+        } => Some(filled("abs(0 - #)")),
+        Operation::Absolute {
+            past: PastType::Wraps,
+            ..
+        }
+        | Operation::FloatAbsolute(_) => Some(filled("abs(#)")),
+        Operation::WholeAbsolute { value, result } => whole_absolute(value, result),
+        Operation::Sign { .. } | Operation::FloatSign { .. } => sign(operation),
         Operation::FloatArithmetic {
             operator,
             width,

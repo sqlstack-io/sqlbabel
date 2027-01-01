@@ -10,6 +10,7 @@ use sqlbabel_tree::tree::models::{
     DecimalConstant, DoubleConstant, Node, TypedColumn, Unread, Value,
 };
 
+use crate::expressions::_helpers::absolute::{absolute, sign};
 use crate::expressions::_helpers::arithmetic::{arithmetic, negate};
 use crate::expressions::_helpers::divide::divide;
 use crate::expressions::_helpers::float::float_operation;
@@ -37,6 +38,16 @@ pub(crate) fn typed(
         Expression::Add(sides) => between(Operator::Add, &sides.left, &sides.right, columns),
         Expression::Sub(sides) => between(Operator::Subtract, &sides.left, &sides.right, columns),
         Expression::Mul(sides) => between(Operator::Multiply, &sides.left, &sides.right, columns),
+        Expression::Function(call) if is_plain(call, "abs") || is_plain(call, "@") => {
+            match call.args.as_slice() {
+                [value] => absolute(typed(value, columns)?),
+                _ => Err(Unread::Unsupported),
+            }
+        }
+        Expression::Function(call) if is_plain(call, "sign") => match call.args.as_slice() {
+            [value] => sign(typed(value, columns)?),
+            _ => Err(Unread::Unsupported),
+        },
         Expression::Div(sides) => {
             let (left, right) = (typed(&sides.left, columns)?, typed(&sides.right, columns)?);
             float_operation(None, left, right)

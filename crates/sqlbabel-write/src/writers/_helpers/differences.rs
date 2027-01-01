@@ -21,7 +21,9 @@ use crate::writers::_helpers::float_limits::{
 };
 use crate::writers::_helpers::float_sides::without_conversions;
 use crate::writers::_helpers::hidden_zero::{can_hide_as_zero, changes_zero};
-use crate::writers::_helpers::narrowed::{narrowed, on_written_types, tightened, wastes_digits};
+use crate::writers::_helpers::narrowed::{
+    in_own_type, narrowed, on_written_types, tightened, wastes_digits,
+};
 use crate::writers::_helpers::own_conversion::converts_itself;
 use crate::writers::_helpers::whole_digits::whole_digits;
 use crate::writers::constants::{
@@ -152,6 +154,7 @@ fn settle_inside(
         }
         None => written,
     };
+    let operation = in_own_type(operation, target.warehouse);
     let smallest = match operation {
         Operation::WholeRound { .. } => operation,
         _ => on_constant_types(source, &operands, Warehouse::ClickHouse),
@@ -238,6 +241,15 @@ fn unwrapped(
             value,
             past: PastType::Error,
         },
+        Operation::Absolute {
+            value,
+            result,
+            past: PastType::Wraps,
+        } => Operation::Absolute {
+            value,
+            result,
+            past: PastType::Error,
+        },
         Operation::WholeNegate {
             value,
             result,
@@ -300,6 +312,8 @@ fn keeps_every_digit(node: &Node) -> bool {
             operation:
                 Operation::Arithmetic { .. }
                 | Operation::Negate { .. }
+                | Operation::Absolute { .. }
+                | Operation::Sign { .. }
                 | Operation::Round { .. }
                 | Operation::WholeToDecimal { .. },
             operands,
@@ -401,6 +415,9 @@ fn can_be_too_large(operation: Operation) -> bool {
             exact_whole(Operator::Subtract, value, value)
                 .is_none_or(|exact| !holds_whole(result, exact))
         }
+        Operation::WholeAbsolute { value, result } => {
+            value.signed && result.signed && result.bits <= value.bits
+        }
         Operation::WholeRound {
             value,
             digits,
@@ -415,6 +432,10 @@ fn can_be_too_large(operation: Operation) -> bool {
             .is_none_or(|digits| digits > result.precision.saturating_sub(result.scale)),
         Operation::ExactDivide { .. }
         | Operation::Negate { .. }
+        | Operation::Absolute { .. }
+        | Operation::FloatAbsolute(_)
+        | Operation::Sign { .. }
+        | Operation::FloatSign { .. }
         | Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. }
         | Operation::FloatNegate(_)

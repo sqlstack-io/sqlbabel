@@ -71,7 +71,7 @@ fn may_be_smallest(value: &Node, stored: u8) -> bool {
     } = value
     {
         match *operation {
-            Operation::Negate { .. } => {
+            Operation::Negate { .. } | Operation::Absolute { .. } => {
                 return operands.iter().any(|one| may_be_smallest(one, stored));
             }
             Operation::Arithmetic {
@@ -90,7 +90,17 @@ fn may_be_smallest(value: &Node, stored: u8) -> bool {
     may_pass_digits(value, stored)
 }
 
-/// A minus sign keeps the type. A calculation can give the smallest number the storage holds, which comes back unchanged.
+/// What changing the sign of `value` does past its type. A calculation can give the smallest number the storage holds, which comes back unchanged.
+pub(crate) fn past_of_sign(value: &Node, kind: DecimalType) -> PastType {
+    let stored = stored_digits(kind.precision).unwrap_or(MOST_STORED);
+    if may_be_smallest(value, stored) {
+        PastType::Wraps
+    } else {
+        PastType::Error
+    }
+}
+
+/// A minus sign keeps the type.
 pub(crate) fn negate((value, kind): (Node, Kind)) -> Result<(Node, Kind), Unread> {
     if let Kind::Float(width) = kind {
         return Ok(float_negate(value, width));
@@ -101,16 +111,10 @@ pub(crate) fn negate((value, kind): (Node, Kind)) -> Result<(Node, Kind), Unread
     let Kind::Decimal(decimal) = kind else {
         return Err(Unread::UnsupportedTypes);
     };
-    let stored = stored_digits(decimal.precision).unwrap_or(MOST_STORED);
-    let past = if may_be_smallest(&value, stored) {
-        PastType::Wraps
-    } else {
-        PastType::Error
-    };
     let node = Node::Operation {
         operation: Operation::Negate {
             value: decimal,
-            past,
+            past: past_of_sign(&value, decimal),
         },
         operands: vec![value],
     };

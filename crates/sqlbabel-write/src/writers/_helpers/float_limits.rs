@@ -11,14 +11,25 @@ use sqlbabel_tree::writing::models::Piece;
 use crate::writers::constants::{FLOAT_LIMITS, LONG_DIGITS};
 use crate::writers::models::KnownDifference;
 
-/// Every way to say `operation` that gives the same answer on these operands. Limits do not matter to operands far inside them, nor to a minus sign before a column or a number. A written divisor that is not zero never meets the zero rule, and an exact dividend is never NaN.
+/// Every way to say `operation` that gives the same answer on these operands. Limits do not matter to operands far inside them, nor to the sign of a column or a number. A written divisor that is not zero never meets the zero rule, and an exact dividend is never NaN.
 pub(crate) fn equal_operations(operation: Operation, operands: &[Node]) -> Vec<Operation> {
-    if let (Operation::Negate { value, .. }, [Node::Column(_) | Node::Value(_)]) =
-        (operation, operands)
-    {
-        return [PastType::Wraps, PastType::Error]
-            .map(|past| Operation::Negate { value, past })
-            .to_vec();
+    if let [Node::Column(_) | Node::Value(_)] = operands {
+        let pasts = [PastType::Wraps, PastType::Error];
+        match operation {
+            Operation::Negate { value, .. } => {
+                return pasts.map(|past| Operation::Negate { value, past }).to_vec();
+            }
+            Operation::Absolute { value, result, .. } => {
+                return pasts
+                    .map(|past| Operation::Absolute {
+                        value,
+                        result,
+                        past,
+                    })
+                    .to_vec();
+            }
+            _ => {}
+        }
     }
     let limits = if operands.iter().all(is_far_inside) {
         with_all_limits(operation)

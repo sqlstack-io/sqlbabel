@@ -1,0 +1,492 @@
+# What a number without its sign means on each warehouse, and the types it must be tested on. README.md describes the fields. Result types
+# are the ones the real warehouse gave its own answer; PostgreSQL has none for numeric, so its keep the column's. A change here needs a reviewer's approval.
+form = "Absolute value"
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.abs"]
+sql = "ABS(a)"
+operation = "absolute value"
+operands = ["a"]
+types = [
+  { a = [1, 0], result = [2, 0] },
+  { a = [1, 1], result = [3, 1] },
+  { a = [3, 2], result = [4, 2] },
+  { a = [10, 2], result = [10, 2] },
+  { a = [10, 9], result = [11, 9] },
+  { a = [18, 6], result = [18, 6] },
+  { a = [38, 0], result = [38, 0] },
+  { a = [38, 10], result = [38, 10] },
+  { a = [38, 37], result = [38, 37] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.abs"]
+sql = "ABS(a)"
+operation = "absolute value of a floating-point number"
+operands = ["a"]
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.abs"]
+sql = "abs(a)"
+operation = "absolute value"
+operands = ["a"]
+types = [
+  { a = [1, 0], result = [1, 0] },
+  { a = [1, 1], result = [1, 1] },
+  { a = [3, 2], result = [3, 2] },
+  { a = [10, 2], result = [10, 2] },
+  { a = [10, 9], result = [10, 9] },
+  { a = [18, 6], result = [18, 6] },
+  { a = [38, 0], result = [38, 0] },
+  { a = [38, 10], result = [38, 10] },
+  { a = [38, 37], result = [38, 37] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.abs"]
+sql = "abs(a)"
+operation = "absolute value of a whole number"
+operands = ["a"]
+types = [
+  { a = "int8", result = "int8" },
+  { a = "int16", result = "int16" },
+  { a = "int32", result = "int32" },
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.abs"]
+sql = "abs(a)"
+operation = "absolute value of a floating-point number"
+operands = ["a"]
+types = [
+  { a = "float64", result = "float64" },
+  { a = "float32", result = "float32" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.abs"]
+sql = "ABS(a)"
+operation = "absolute value"
+operands = ["a"]
+types = [
+  { a = [1, 0], result = [38, 9] },
+  { a = [1, 1], result = [38, 9] },
+  { a = [3, 2], result = [38, 9] },
+  { a = [10, 2], result = [38, 9] },
+  { a = [10, 9], result = [38, 9] },
+  { a = [18, 6], result = [38, 9] },
+  { a = [38, 0], result = [76, 38] },
+  { a = [38, 10], result = [76, 38] },
+  { a = [38, 37], result = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.abs"]
+sql = "ABS(a)"
+operation = "absolute value of a whole number"
+operands = ["a"]
+types = [
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.abs"]
+sql = "ABS(a)"
+operation = "absolute value of a floating-point number"
+operands = ["a"]
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.abs"]
+sql = "abs(a)"
+operation = "absolute value"
+operands = ["a"]
+types = [
+  { a = [1, 0], result = [1, 0], answer_type = "by value" },
+  { a = [1, 1], result = [1, 1], answer_type = "by value" },
+  { a = [3, 2], result = [3, 2], answer_type = "by value" },
+  { a = [10, 2], result = [10, 2], answer_type = "by value" },
+  { a = [10, 9], result = [10, 9], answer_type = "by value" },
+  { a = [18, 6], result = [18, 6], answer_type = "by value" },
+  { a = [38, 0], result = [38, 0], answer_type = "by value" },
+  { a = [38, 10], result = [38, 10], answer_type = "by value" },
+  { a = [38, 37], result = [38, 37], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.abs"]
+sql = "abs(a)"
+operation = "absolute value of a whole number"
+operands = ["a"]
+types = [
+  { a = "int16", result = "int16" },
+  { a = "int32", result = "int32" },
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.abs"]
+sql = "abs(a)"
+operation = "absolute value of a floating-point number"
+operands = ["a"]
+types = [
+  { a = "float64", result = "float64" },
+  { a = "float32", result = "float32" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-at"]
+sql = "@ a"
+operation = "absolute value"
+operands = ["a"]
+types = [
+  { a = [1, 0], result = [1, 0], answer_type = "by value" },
+  { a = [1, 1], result = [1, 1], answer_type = "by value" },
+  { a = [3, 2], result = [3, 2], answer_type = "by value" },
+  { a = [10, 2], result = [10, 2], answer_type = "by value" },
+  { a = [10, 9], result = [10, 9], answer_type = "by value" },
+  { a = [18, 6], result = [18, 6], answer_type = "by value" },
+  { a = [38, 0], result = [38, 0], answer_type = "by value" },
+  { a = [38, 10], result = [38, 10], answer_type = "by value" },
+  { a = [38, 37], result = [38, 37], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-at"]
+sql = "@ a"
+operation = "absolute value of a whole number"
+operands = ["a"]
+types = [
+  { a = "int16", result = "int16" },
+  { a = "int32", result = "int32" },
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-at"]
+sql = "@ a"
+operation = "absolute value of a floating-point number"
+operands = ["a"]
+types = [
+  { a = "float64", result = "float64" },
+  { a = "float32", result = "float32" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.abs"]
+sql = "abs(a)"
+operation = "absolute value"
+operands = ["a"]
+types = [
+  { a = [1, 0], result = [1, 0] },
+  { a = [1, 1], result = [1, 1] },
+  { a = [3, 2], result = [3, 2] },
+  { a = [10, 2], result = [10, 2] },
+  { a = [10, 9], result = [10, 9] },
+  { a = [18, 6], result = [18, 6] },
+  { a = [38, 0], result = [38, 0] },
+  { a = [38, 10], result = [38, 10] },
+  { a = [38, 37], result = [38, 37] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.abs"]
+sql = "abs(a)"
+operation = "absolute value of a whole number"
+operands = ["a"]
+types = [
+  { a = "int8", result = "uint8" },
+  { a = "uint8", result = "uint8" },
+  { a = "int16", result = "uint16" },
+  { a = "uint16", result = "uint16" },
+  { a = "int32", result = "uint32" },
+  { a = "uint32", result = "uint32" },
+  { a = "int64", result = "uint64" },
+  { a = "uint64", result = "uint64" },
+  { a = "int128", result = "uint128" },
+  { a = "uint128", result = "uint128" },
+  { a = "int256", result = "uint256" },
+  { a = "uint256", result = "uint256" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.abs"]
+sql = "abs(a)"
+operation = "absolute value of a floating-point number"
+operands = ["a"]
+types = [
+  { a = "float64", result = "float64" },
+  { a = "float32", result = "float32" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.abs"]
+sql = "abs(a)"
+operation = "absolute value"
+operands = ["a"]
+types = [
+  { a = [1, 0], result = [1, 0] },
+  { a = [1, 1], result = [1, 1] },
+  { a = [3, 2], result = [3, 2] },
+  { a = [10, 2], result = [10, 2] },
+  { a = [10, 9], result = [10, 9] },
+  { a = [18, 6], result = [18, 6] },
+  { a = [38, 0], result = [38, 0] },
+  { a = [38, 10], result = [38, 10] },
+  { a = [38, 37], result = [38, 37] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.abs"]
+sql = "abs(a)"
+operation = "absolute value of a whole number"
+operands = ["a"]
+types = [
+  { a = "int8", result = "int8" },
+  { a = "uint8", result = "uint8" },
+  { a = "int16", result = "int16" },
+  { a = "uint16", result = "uint16" },
+  { a = "int32", result = "int32" },
+  { a = "uint32", result = "uint32" },
+  { a = "int64", result = "int64" },
+  { a = "uint64", result = "uint64" },
+  { a = "int128", result = "int128" },
+  { a = "uint128", result = "uint128" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.abs"]
+sql = "abs(a)"
+operation = "absolute value of a floating-point number"
+operands = ["a"]
+types = [
+  { a = "float64", result = "float64" },
+  { a = "float32", result = "float32" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.abs"]
+sql = "@a"
+operation = "absolute value"
+operands = ["a"]
+types = [
+  { a = [1, 0], result = [1, 0] },
+  { a = [1, 1], result = [1, 1] },
+  { a = [3, 2], result = [3, 2] },
+  { a = [10, 2], result = [10, 2] },
+  { a = [10, 9], result = [10, 9] },
+  { a = [18, 6], result = [18, 6] },
+  { a = [38, 0], result = [38, 0] },
+  { a = [38, 10], result = [38, 10] },
+  { a = [38, 37], result = [38, 37] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.abs"]
+sql = "@a"
+operation = "absolute value of a whole number"
+operands = ["a"]
+types = [
+  { a = "int8", result = "int8" },
+  { a = "uint8", result = "uint8" },
+  { a = "int16", result = "int16" },
+  { a = "uint16", result = "uint16" },
+  { a = "int32", result = "int32" },
+  { a = "uint32", result = "uint32" },
+  { a = "int64", result = "int64" },
+  { a = "uint64", result = "uint64" },
+  { a = "int128", result = "int128" },
+  { a = "uint128", result = "uint128" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.abs"]
+sql = "@a"
+operation = "absolute value of a floating-point number"
+operands = ["a"]
+types = [
+  { a = "float64", result = "float64" },
+  { a = "float32", result = "float32" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.abs"]
+sql = "ABS(a - b)"
+operation = "absolute value"
+operands = [{ operation = "subtract", operands = ["a", "b"] }]
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 0] },
+  { a = [38, 10], b = [38, 10], inner = [38, 10], result = [38, 10] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.abs"]
+sql = "ABS(a * b)"
+operation = "absolute value"
+operands = [{ operation = "multiply", operands = ["a", "b"] }]
+types = [
+  { a = [9, 0], b = [9, 0], inner = [18, 0], result = [18, 0] },
+  { a = [18, 0], b = [18, 0], inner = [36, 0], result = [36, 0] },
+  { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 0] },
+  { a = [18, 6], b = [18, 6], inner = [36, 12], result = [36, 12] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.abs"]
+sql = "abs(a - b)"
+operation = "absolute value"
+operands = [{ operation = "subtract", operands = ["a", "b"] }]
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 0] },
+  { a = [38, 10], b = [38, 10], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.abs"]
+sql = "abs(a * b)"
+operation = "absolute value"
+operands = [{ operation = "multiply", operands = ["a", "b"] }]
+types = [
+  { a = [9, 0], b = [9, 0], inner = [19, 0], result = [19, 0] },
+  { a = [18, 0], b = [18, 0], inner = [37, 0], result = [37, 0] },
+  { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 0] },
+  { a = [18, 6], b = [18, 6], inner = [37, 12], result = [37, 12] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.abs"]
+sql = "ABS(a - b)"
+operation = "absolute value"
+operands = [{ operation = "subtract", operands = ["a", "b"] }]
+types = [
+  { a = [38, 0], b = [38, 0], inner = [76, 38], result = [76, 38] },
+  { a = [38, 10], b = [38, 10], inner = [76, 38], result = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.abs"]
+sql = "ABS(a * b)"
+operation = "absolute value"
+operands = [{ operation = "multiply", operands = ["a", "b"] }]
+types = [
+  { a = [9, 0], b = [9, 0], inner = [38, 9], result = [38, 9] },
+  { a = [18, 0], b = [18, 0], inner = [38, 9], result = [38, 9] },
+  { a = [38, 0], b = [38, 0], inner = [76, 38], result = [76, 38] },
+  { a = [18, 6], b = [18, 6], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.abs"]
+sql = "abs(a - b)"
+operation = "absolute value"
+operands = [{ operation = "subtract", operands = ["a", "b"] }]
+types = [
+  { a = [38, 0], b = [38, 0], inner = [39, 0], result = [39, 0], answer_type = "by value" },
+  { a = [38, 10], b = [38, 10], inner = [39, 10], result = [39, 10], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.abs"]
+sql = "abs(a * b)"
+operation = "absolute value"
+operands = [{ operation = "multiply", operands = ["a", "b"] }]
+types = [
+  { a = [9, 0], b = [9, 0], inner = [18, 0], result = [18, 0], answer_type = "by value" },
+  { a = [18, 0], b = [18, 0], inner = [36, 0], result = [36, 0], answer_type = "by value" },
+  { a = [38, 0], b = [38, 0], inner = [76, 0], result = [76, 0], answer_type = "by value" },
+  { a = [18, 6], b = [18, 6], inner = [36, 12], result = [36, 12], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.abs"]
+sql = "abs(a - b)"
+operation = "absolute value"
+operands = [{ operation = "subtract", operands = ["a", "b"] }]
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 0], past = "wraps" },
+  { a = [38, 10], b = [38, 10], inner = [38, 10], result = [38, 10], past = "wraps" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.abs"]
+sql = "abs(a * b)"
+operation = "absolute value"
+operands = [{ operation = "multiply", operands = ["a", "b"] }]
+types = [
+  { a = [9, 0], b = [9, 0], inner = [9, 0], result = [9, 0], past = "wraps" },
+  { a = [18, 0], b = [18, 0], inner = [18, 0], result = [18, 0], past = "wraps" },
+  { a = [18, 6], b = [18, 6], inner = [18, 12], result = [18, 12], past = "wraps" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.abs"]
+sql = "abs(a * b)"
+operation = "absolute value"
+operands = [{ operation = "multiply", operands = ["a", "b"], steps = "signed 128-bit" }]
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 0], past = "wraps" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.abs"]
+sql = "abs(a - b)"
+operation = "absolute value"
+operands = [{ operation = "subtract", operands = ["a", "b"] }]
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 0] },
+  { a = [38, 10], b = [38, 10], inner = [38, 10], result = [38, 10] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.abs"]
+sql = "abs(a * b)"
+operation = "absolute value"
+operands = [{ operation = "multiply", operands = ["a", "b"] }]
+types = [
+  { a = [9, 0], b = [9, 0], inner = [18, 0], result = [18, 0] },
+  { a = [18, 0], b = [18, 0], inner = [18, 0], result = [18, 0] },
+  { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 0] },
+  { a = [18, 6], b = [18, 6], inner = [18, 12], result = [18, 12] },
+]

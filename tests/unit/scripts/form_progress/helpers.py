@@ -183,9 +183,17 @@ sql = "-(a * b)"
 operation = "negate"
 operands = [{ operation = "multiply", operands = ["a", "b"] }]
 types = [{ a = [9, 1], b = [9, 1], inner = [9, 2], answer_type = [9, 2], past = "wraps" }]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["abs"]
+sql = "abs(a * b)"
+operation = "absolute value"
+operands = [{ operation = "multiply", operands = ["a", "b"] }]
+types = [{ a = [9, 1], b = [9, 1], inner = [9, 2], result = [9, 2], past = "wraps" }]
 """
-WHOLE_NUMBERS, BESIDE_A_DECIMAL, ROUNDED, ROUNDED_THEN_DOUBLED, NEGATED = parse_requirements(
-    _WHOLE_FILE
+WHOLE_NUMBERS, BESIDE_A_DECIMAL, ROUNDED, ROUNDED_THEN_DOUBLED, NEGATED, ABSOLUTE = (
+    parse_requirements(_WHOLE_FILE)
 )
 BESIDE_TREE: dict[str, Any] = {
     "operation": "add",

@@ -30,6 +30,13 @@ DECIMAL: str = "decimal"
 FLOAT: str = "float"
 DIVIDE: str = "exact divide"
 NEGATE: str = "negate"
+ABSOLUTE: str = "absolute value"
+ABSOLUTE_WHOLE: str = "absolute value of a whole number"
+ABSOLUTE_FLOAT: str = "absolute value of a floating-point number"
+SIGN: str = "sign"
+SIGN_FLOAT: str = "sign of a floating-point number"
+NAN: str = "nan"
+NO_NAN: str = "none"
 ROUND: str = "round"
 DIGITS: str = "digits"
 SAME_VALUE: str = "same value"
@@ -71,7 +78,7 @@ EXACT_STEPS: str = "exact"
 PAST: str = "past"
 WRAPS: str = "wraps"
 MULTIPLE_BELOW: str = "multiple below"
-DEFAULTS: dict[str, str] = {STEPS: EXACT_STEPS, PAST: ERROR}
+DEFAULTS: dict[str, str] = {STEPS: EXACT_STEPS, PAST: ERROR, NAN: NO_NAN}
 SIGNED_128: str = "signed 128-bit"
 SETTINGS: dict[str, tuple[str, ...]] = {
     DIVIDE: (ROUNDING, ON_ZERO),
@@ -79,6 +86,11 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     SUBTRACT: (STEPS,),
     MULTIPLY: (STEPS,),
     NEGATE: (PAST,),
+    ABSOLUTE: (PAST,),
+    ABSOLUTE_WHOLE: (),
+    ABSOLUTE_FLOAT: (),
+    SIGN: (NAN,),
+    SIGN_FLOAT: (ZERO,),
     ROUND: (DIGITS, ROUNDING),
     NEGATE_WHOLE: (PAST,),
     ROUND_WHOLE: (DIGITS, ROUNDING, PAST),

@@ -12,6 +12,8 @@ pub fn operation_name(operation: Operation) -> &'static str {
             Operator::Multiply => "multiply",
         },
         Operation::Negate { .. } => "negate",
+        Operation::Absolute { .. } => "absolute value",
+        Operation::Sign { .. } => "sign",
         Operation::Round { .. } => "round",
         Operation::WholeArithmetic { operator, .. } => match operator {
             Operator::Add => "add whole numbers",
@@ -19,6 +21,7 @@ pub fn operation_name(operation: Operation) -> &'static str {
             Operator::Multiply => "multiply whole numbers",
         },
         Operation::WholeNegate { .. } => "negate a whole number",
+        Operation::WholeAbsolute { .. } => "absolute value of a whole number",
         Operation::WholeRound { .. } => "round a whole number",
         Operation::WholeToDecimal { .. } => "whole number as a decimal",
         Operation::FloatArithmetic { operator, .. } => match operator {
@@ -28,6 +31,8 @@ pub fn operation_name(operation: Operation) -> &'static str {
         },
         Operation::FloatDivide { .. } => "divide floating-point numbers",
         Operation::FloatNegate(_) => "negate a floating-point number",
+        Operation::FloatAbsolute(_) => "absolute value of a floating-point number",
+        Operation::FloatSign { .. } => "sign of a floating-point number",
         Operation::FloatRound { .. } => "round a floating-point number",
         Operation::ToFloat { .. } => "number as floating point",
         Operation::MayHideDivideByZero(_) => "divide by zero that may go unnoticed",

@@ -13,6 +13,11 @@ pub(crate) fn changes_zero(operation: Operation) -> bool {
         Operation::ExactDivide { .. }
         | Operation::Round { .. }
         | Operation::Negate { .. }
+        | Operation::Absolute { .. }
+        | Operation::WholeAbsolute { .. }
+        | Operation::FloatAbsolute(_)
+        | Operation::Sign { .. }
+        | Operation::FloatSign { .. }
         | Operation::WholeNegate { .. }
         | Operation::WholeRound { .. }
         | Operation::WholeToDecimal { .. }

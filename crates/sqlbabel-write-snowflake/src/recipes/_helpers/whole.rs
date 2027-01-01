@@ -1,6 +1,7 @@
 //! `whole`: Snowflake's SQL for whole numbers, which it holds as numbers without decimals.
 
 use sqlbabel_tree::operations::main::exact_result::exact_result;
+use sqlbabel_tree::operations::main::filled::filled;
 use sqlbabel_tree::operations::models::{DecimalType, NumberType, Operator, Rounding, WholeType};
 use sqlbabel_tree::writing::models::Piece;
 
@@ -27,6 +28,12 @@ pub(crate) fn whole_arithmetic(
 pub(crate) fn whole_negate(value: WholeType) -> Option<Vec<Piece>> {
     stored(value)?;
     Some(vec![Piece::Sql("-"), Piece::Operand(0)])
+}
+
+/// The size without its sign. A wider answer needs no cast: a number without decimals is the same in any size.
+pub(crate) fn whole_absolute(value: WholeType) -> Option<Vec<Piece>> {
+    stored(value)?;
+    Some(filled("ABS(#)"))
 }
 
 /// Rounding to tens and up, as for a number without decimals. The answer never has more digits than the value's type.

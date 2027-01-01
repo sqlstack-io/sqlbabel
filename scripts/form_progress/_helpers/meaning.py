@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import math
 from fractions import Fraction
 
 from scripts.form_progress._helpers.steps import decimal_of, kind_of, negated, signed_128, steps_of
 from scripts.form_progress.constants import (
+    ABSOLUTE,
+    ABSOLUTE_WHOLE,
     ADD,
     AS_DECIMAL,
     DIGITS,
@@ -16,6 +19,7 @@ from scripts.form_progress.constants import (
     MOST_DECIMALS,
     MULTIPLE_BELOW,
     MULTIPLY,
+    NAN,
     NEGATE,
     NEGATE_WHOLE,
     ON_ZERO,
@@ -24,6 +28,7 @@ from scripts.form_progress.constants import (
     ROUND,
     ROUND_WHOLE,
     ROUNDING,
+    SIGN,
     SIGNED_128,
     STEPS,
     SUBTRACT,
@@ -32,9 +37,11 @@ from scripts.form_progress.constants import (
     ZERO,
     ZERO_EVEN_FOR_NULL,
 )
+from scripts.form_progress.exceptions import UnsupportedColumnsError
 from scripts.form_progress.models import Requirement, Step, Worked
 from scripts.form_progress.types import Answer, Operand, Row, Values
-from scripts.form_requirements._helpers.rounded import signed_rounded
+from scripts.form_requirements._helpers.floats import float_of
+from scripts.form_requirements._helpers.rounded import sign_of, signed_rounded
 from scripts.form_requirements._helpers.wholes import holds, wrapped
 from scripts.form_requirements.constants import HALF_AWAY_FROM_ZERO
 from scripts.form_requirements.models import DecimalType, FloatType, WholeType
@@ -118,6 +125,10 @@ def worked_out(
     if not isinstance(operand, Step):
         text: str | None = values.get(operand, operand)
         return Worked(number=None if text is None else Fraction(text), too_large=False)
+    if operand.operation == SIGN and isinstance(
+        kind := kind_of(operand=operand.operands[0], requirement=requirement), FloatType
+    ):
+        return _sign_of_float(step=operand, kind=kind, values=values, requirement=requirement)
     sides: list[Worked] = [
         worked_out(operand=one, values=values, requirement=requirement, wraps=wraps)
         for one in operand.operands
@@ -128,20 +139,23 @@ def worked_out(
         return Worked(number=Fraction(0), too_large=too_large)
     if len(numbers) != len(sides) or (operand.operation == DIVIDE and not numbers[1]):
         return Worked(number=None, too_large=too_large)
-    if operand.operation == NEGATE:
+    if operand.operation in (NEGATE, ABSOLUTE):
         opposite: Fraction = -numbers[0]
         if wraps and operand.settings[PAST] == WRAPS:
-            kind: DecimalType = decimal_of(operand=operand, requirement=requirement)
-            opposite = negated(number=numbers[0], kind=kind)
-        return Worked(number=opposite, too_large=too_large)
+            stored: DecimalType = decimal_of(operand=operand.operands[0], requirement=requirement)
+            opposite = negated(number=numbers[0], kind=stored)
+        is_kept: bool = operand.operation == ABSOLUTE and numbers[0] >= 0
+        return Worked(number=numbers[0] if is_kept else opposite, too_large=too_large)
+    if operand.operation == SIGN:
+        return Worked(number=Fraction(sign_of(numbers[0])), too_large=too_large)
     if operand.result is None or isinstance(operand.result, FloatType):
         return Worked(number=None, too_large=too_large)
     if isinstance(operand.result, WholeType):
         number: int = int(_whole(step=operand, numbers=numbers))
-        if wraps and operand.settings[PAST] == WRAPS:
+        if wraps and operand.settings.get(PAST) == WRAPS:
             number = wrapped(kind=operand.result, number=number)
         fits: bool = holds(kind=operand.result, number=number)
-        if operand.settings[PAST] == MULTIPLE_BELOW and not fits:
+        if operand.settings.get(PAST) == MULTIPLE_BELOW and not fits:
             below: int = number - 10 ** -operand.settings[DIGITS]
             return Worked(number=Fraction(below if wraps else number), too_large=too_large)
         return Worked(number=Fraction(number), too_large=too_large or not fits)
@@ -184,7 +198,25 @@ def _gives_zero(*, step: Step, sides: list[Worked]) -> bool:
     return not divisor and step.settings[ON_ZERO] in (ZERO, ZERO_EVEN_FOR_NULL)
 
 
+def _sign_of_float(
+    *, step: Step, kind: FloatType, values: Values, requirement: Requirement
+) -> Worked:
+    """An exact -1, 0 or 1 for a floating-point column. A calculation there is not worked out."""
+    (operand,) = step.operands
+    if not isinstance(operand, str):
+        raise UnsupportedColumnsError(requirement.sql)
+    text: str | None = values.get(operand, operand)
+    if text is None:
+        return Worked(number=None, too_large=False)
+    number: float = float_of(text=text, kind=kind)
+    if math.isnan(number):
+        return Worked(number=Fraction(step.settings[NAN]), too_large=False)
+    return Worked(number=Fraction(sign_of(number)), too_large=False)
+
+
 def _whole(*, step: Step, numbers: list[Fraction]) -> Fraction:
+    if step.operation == ABSOLUTE_WHOLE:
+        return abs(numbers[0])
     if step.operation == NEGATE_WHOLE:
         return -numbers[0]
     if step.operation == ROUND_WHOLE:

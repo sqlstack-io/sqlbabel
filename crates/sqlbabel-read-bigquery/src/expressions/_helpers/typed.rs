@@ -9,10 +9,11 @@ use sqlbabel_tree::tree::models::{
     DecimalConstant, DoubleConstant, Node, TypedColumn, Unread, Value,
 };
 
+use crate::expressions::_helpers::absolute::{absolute, sign};
 use crate::expressions::_helpers::arithmetic::{arithmetic, negate};
 use crate::expressions::_helpers::divide::divide;
 use crate::expressions::_helpers::names::column;
-use crate::expressions::_helpers::round::round;
+use crate::expressions::_helpers::round::{is_plain, round};
 use crate::expressions::_helpers::safe::{divisor, safe_function};
 use crate::expressions::models::Kind;
 
@@ -32,6 +33,14 @@ pub(crate) fn typed(
         Expression::Add(sides) => between(Operator::Add, &sides.left, &sides.right, columns),
         Expression::Sub(sides) => between(Operator::Subtract, &sides.left, &sides.right, columns),
         Expression::Mul(sides) => between(Operator::Multiply, &sides.left, &sides.right, columns),
+        Expression::Function(call) if is_plain(call, "ABS") => match call.args.as_slice() {
+            [value] => absolute(typed(value, columns)?),
+            _ => Err(Unread::Unsupported),
+        },
+        Expression::Function(call) if is_plain(call, "SIGN") => match call.args.as_slice() {
+            [value] => sign(typed(value, columns)?),
+            _ => Err(Unread::Unsupported),
+        },
         Expression::Div(sides) => {
             let (right, on_zero) = divisor(&sides.right, OnZero::Error);
             divide(

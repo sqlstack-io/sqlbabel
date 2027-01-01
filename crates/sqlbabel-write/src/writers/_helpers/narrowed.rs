@@ -3,12 +3,21 @@
 use sqlbabel_tree::operations::main::exact_result::exact_result;
 use sqlbabel_tree::operations::main::exact_rounded::exact_rounded;
 use sqlbabel_tree::operations::models::{
-    DecimalType, DivideResult, Operation, Operator, Rounding, Steps, WholeType,
+    DecimalType, DivideResult, NumberType, Operation, Operator, Rounding, SignOf, SignType, Steps,
+    WholeType,
 };
 use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::models::Warehouse;
 
 use crate::writers::constants::{FEWEST_WHOLE, MAX_PRECISION};
+
+/// The fewest digits before the point that Snowflake's `ABS` answers with.
+const LEAST_WHOLE: u8 = 2;
+/// What holds -1, 0 and 1.
+const ONE_DIGIT: DecimalType = DecimalType {
+    precision: 1,
+    scale: 0,
+};
 
 /// The same calculation in `warehouse`'s widest type that keeps every decimal the answer has. Only digits before the point are given up, and `FEWEST_WHOLE` must be left. Each side of an add or subtract must fit that type: 38-digit warehouses line up the sides first, and would fail on two large ones even when their sum is small. `None` when the type is not too wide, or that cannot be done.
 pub(crate) fn narrowed(operation: Operation, warehouse: Warehouse) -> Option<Operation> {
@@ -84,6 +93,16 @@ fn narrowed_round(
 
 /// The same calculation in the smallest type that holds every answer the operands' types allow, when that has at most 38 digits. BigQuery answers in 76 even for small numbers.
 pub(crate) fn tightened(operation: Operation) -> Option<Operation> {
+    if let Operation::Sign {
+        value,
+        result: SignType::Exact(NumberType::Decimal(_)),
+    } = operation
+    {
+        return Some(Operation::Sign {
+            value,
+            result: SignType::Exact(NumberType::Decimal(ONE_DIGIT)),
+        });
+    }
     if let Operation::Round {
         value,
         digits,
@@ -139,6 +158,27 @@ pub(crate) fn wastes_digits(operation: Operation, warehouse: Warehouse) -> bool 
         && exact_result(operator, left, right).is_some_and(|exact| result.scale > exact.scale)
 }
 
+/// A decimal without its sign in the type `warehouse` really answers in, which the operation around it depends on. Every warehouse keeps the type, but Snowflake's has at least two digits before the point where 38 allow them, and it refuses some divides of an answer cast to fewer.
+pub(crate) fn in_own_type(operation: Operation, warehouse: Warehouse) -> Operation {
+    let Operation::Absolute { value, past, .. } = operation else {
+        return operation;
+    };
+    let precision = if warehouse == Warehouse::Snowflake {
+        let least = value.scale.saturating_add(LEAST_WHOLE).min(MAX_PRECISION);
+        value.precision.max(least)
+    } else {
+        value.precision
+    };
+    Operation::Absolute {
+        value,
+        result: DecimalType {
+            precision,
+            scale: value.scale,
+        },
+        past,
+    }
+}
+
 /// `operation` on the types its operands were written in, which are narrower where one was narrowed, and wider where a whole number was widened.
 pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Operation {
     let written = |position: usize, declared: DecimalType| {
@@ -183,6 +223,32 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
         Operation::Negate { value, past } => Operation::Negate {
             value: written(0, value),
             past,
+        },
+        Operation::Absolute {
+            value,
+            result,
+            past,
+        } => Operation::Absolute {
+            value: written(0, value),
+            result,
+            past,
+        },
+        Operation::WholeAbsolute { value, result } => {
+            let held = whole_written(0, value);
+            Operation::WholeAbsolute {
+                value: held,
+                result: if held == value { result } else { held },
+            }
+        }
+        Operation::Sign {
+            value: SignOf::Exact(kind),
+            result,
+        } => Operation::Sign {
+            value: SignOf::Exact(match kind {
+                NumberType::Decimal(value) => NumberType::Decimal(written(0, value)),
+                NumberType::Whole(value) => NumberType::Whole(whole_written(0, value)),
+            }),
+            result,
         },
         Operation::Round {
             value,
@@ -237,6 +303,12 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
         Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. }
         | Operation::FloatNegate(_)
+        | Operation::FloatAbsolute(_)
+        | Operation::FloatSign { .. }
+        | Operation::Sign {
+            value: SignOf::Float { .. },
+            ..
+        }
         | Operation::FloatRound { .. }
         | Operation::ToFloat { .. }
         | Operation::MayHideDivideByZero(_) => operation,
@@ -254,6 +326,11 @@ fn written_type(node: &Node) -> Option<DecimalType> {
             result: DivideResult::Fixed(result),
             ..
         }
+        | Operation::Absolute { result, .. }
+        | Operation::Sign {
+            result: SignType::Exact(NumberType::Decimal(result)),
+            ..
+        }
         | Operation::Round { result, .. }
         | Operation::WholeToDecimal { result, .. } => Some(result),
         Operation::Negate { value, .. } => Some(value),
@@ -264,17 +341,22 @@ fn written_type(node: &Node) -> Option<DecimalType> {
         | Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. }
         | Operation::FloatNegate(_)
+        | Operation::FloatAbsolute(_)
+        | Operation::FloatSign { .. }
+        | Operation::Sign { .. }
+        | Operation::WholeAbsolute { .. }
         | Operation::FloatRound { .. }
         | Operation::ToFloat { .. }
         | Operation::MayHideDivideByZero(_) => None,
     }
 }
 
-/// The type of a rounded whole number. Nothing else widens one.
+/// The type of a rounded whole number, or of its size without a sign. Nothing else widens one.
 fn written_whole(node: &Node) -> Option<WholeType> {
     match node {
         Node::Operation {
-            operation: Operation::WholeRound { result, .. },
+            operation:
+                Operation::WholeRound { result, .. } | Operation::WholeAbsolute { result, .. },
             ..
         } => Some(*result),
         _ => None,

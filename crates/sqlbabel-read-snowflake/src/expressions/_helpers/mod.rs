@@ -1,3 +1,4 @@
+pub(crate) mod absolute;
 pub(crate) mod arithmetic;
 pub(crate) mod divide;
 pub(crate) mod float;

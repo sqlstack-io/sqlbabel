@@ -165,7 +165,7 @@ def rows_between_columns(*, requirement: Requirement, step: Step) -> list[Row]:
     return [row for row in rows if _are_held(requirement=requirement, row=row)]
 
 
-def rows_behind_a_minus(*, requirement: Requirement, step: Step) -> list[Row]:
+def rows_behind_a_sign(*, requirement: Requirement, step: Step) -> list[Row]:
     """The rows whose sum or product no storage can hold with the other sign."""
     names: list[str] = list(requirement.columns)
     (operand,) = step.operands

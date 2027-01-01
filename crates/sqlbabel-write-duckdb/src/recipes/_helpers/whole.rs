@@ -2,6 +2,7 @@
 
 use sqlbabel_tree::operations::main::digits_sql::digits_sql;
 use sqlbabel_tree::operations::main::exact_whole::exact_whole;
+use sqlbabel_tree::operations::main::filled::filled;
 use sqlbabel_tree::operations::main::holds_whole::holds_whole;
 use sqlbabel_tree::operations::main::operator_sql::operator_sql;
 use sqlbabel_tree::operations::main::step_sql::step_sql;
@@ -60,6 +61,25 @@ pub(crate) fn whole_negate(value: WholeType, result: WholeType) -> Option<Vec<Pi
     };
     let mut pieces = vec![Piece::Sql("-")];
     pieces.extend(cast(vec![Piece::Operand(0)], wide)?);
+    if wide == result {
+        return Some(pieces);
+    }
+    cast(pieces, result)
+}
+
+/// The size without its sign, in the wanted type. DuckDB keeps the type and fails past it. An unsigned type does not hold the value itself, so that is widened first. `None` when no DuckDB type does.
+pub(crate) fn whole_absolute(value: WholeType, result: WholeType) -> Option<Vec<Piece>> {
+    if value == result {
+        return Some(filled("abs(#)"));
+    }
+    let wide = if holds_whole(result, value) {
+        result
+    } else {
+        exact_whole(Operator::Subtract, value, value)?
+    };
+    let mut pieces = vec![Piece::Sql("abs(")];
+    pieces.extend(cast(vec![Piece::Operand(0)], wide)?);
+    pieces.push(Piece::Sql(")"));
     if wide == result {
         return Some(pieces);
     }
@@ -180,7 +200,7 @@ fn signed_answer(bits: u16) -> WholeType {
     }
 }
 
-fn cast(value: Vec<Piece>, kind: WholeType) -> Option<Vec<Piece>> {
+pub(crate) fn cast(value: Vec<Piece>, kind: WholeType) -> Option<Vec<Piece>> {
     let mut pieces = vec![Piece::Sql("CAST(")];
     pieces.extend(value);
     pieces.push(Piece::Sql(match (kind.bits, kind.signed) {

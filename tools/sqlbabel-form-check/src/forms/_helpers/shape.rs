@@ -3,9 +3,9 @@
 use serde_json::{Value as Json, json};
 use sqlbabel_tree::operations::main::operation_name::operation_name;
 use sqlbabel_tree::operations::models::{
-    DecimalType, DivideResult, FloatOnZero, FloatSource, FloatWidth, Hides, NumberType, OnZero,
-    Operation, PastFloat, PastRounding, PastType, Rounding, Steps, ToFloatRule, WholeType,
-    ZeroSign,
+    DecimalType, DivideResult, FloatOnZero, FloatSource, FloatWidth, Hides, NanSign, NumberType,
+    OnZero, Operation, PastFloat, PastRounding, PastType, Rounding, SignOf, SignType, Steps,
+    ToFloatRule, WholeType, ZeroSign,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
 
@@ -77,6 +77,39 @@ fn operation_shape(operation: Operation) -> Json {
         Operation::Negate { value, past } => {
             json!({"value": decimal(value), "past": past_name(past)})
         }
+        Operation::Absolute {
+            value,
+            result,
+            past,
+        } => json!({
+            "value": decimal(value),
+            "result": decimal(result),
+            "past": past_name(past),
+        }),
+        Operation::WholeAbsolute { value, result } => {
+            json!({"value": whole(value), "result": whole(result)})
+        }
+        Operation::FloatAbsolute(width) => json!({"value": float(width)}),
+        Operation::Sign { value, result } => json!({
+            "value": match value {
+                SignOf::Exact(kind) => exact(kind),
+                SignOf::Float { width, .. } => float(width),
+            },
+            "nan": match value {
+                SignOf::Exact(_) => "none",
+                SignOf::Float { nan: NanSign::Zero, .. } => "0",
+                SignOf::Float { nan: NanSign::One, .. } => "1",
+            },
+            "result": match result {
+                SignType::Exact(kind) => exact(kind),
+                SignType::Double => float(FloatWidth::Double),
+            },
+        }),
+        Operation::FloatSign { width, zero } => json!({
+            "value": float(width),
+            "zero": zero_name(zero),
+            "result": float(FloatWidth::Double),
+        }),
         Operation::Round {
             value,
             digits,
@@ -151,15 +184,11 @@ fn operation_shape(operation: Operation) -> Json {
         } => json!({
             "result": float(width),
             "rounding": rounding_name(rounding),
-            "zero": match zero {
-                ZeroSign::Kept => "keeps its sign",
-                ZeroSign::Dropped => "has no sign",
-            },
+            "zero": zero_name(zero),
         }),
         Operation::ToFloat { value, width, rule } => json!({
             "value": match value {
-                FloatSource::Exact(NumberType::Decimal(kind)) => decimal(kind),
-                FloatSource::Exact(NumberType::Whole(kind)) => whole(kind),
+                FloatSource::Exact(kind) => exact(kind),
                 FloatSource::Single => float(FloatWidth::Single),
             },
             "result": float(width),
@@ -202,6 +231,13 @@ fn rounding_name(rounding: Rounding) -> &'static str {
     }
 }
 
+fn zero_name(zero: ZeroSign) -> &'static str {
+    match zero {
+        ZeroSign::Kept => "keeps its sign",
+        ZeroSign::Dropped => "has no sign",
+    }
+}
+
 fn past_name(past: PastType) -> &'static str {
     match past {
         PastType::Error => "error",
@@ -237,6 +273,14 @@ fn float(width: FloatWidth) -> Json {
 fn whole(kind: WholeType) -> Json {
     let sign = if kind.signed { "" } else { "u" };
     json!(format!("{sign}int{}", kind.bits))
+}
+
+/// An exact type, as `whole` or `decimal` writes it.
+fn exact(kind: NumberType) -> Json {
+    match kind {
+        NumberType::Decimal(kind) => decimal(kind),
+        NumberType::Whole(kind) => whole(kind),
+    }
 }
 
 fn decimal(kind: DecimalType) -> Json {

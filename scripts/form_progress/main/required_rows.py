@@ -9,12 +9,13 @@ from scripts.form_progress._helpers.operation_rows import (
     extreme_values,
     float_rows,
     nearest_values,
-    rows_behind_a_minus,
+    rows_behind_a_sign,
     rows_beside_a_constant,
     rows_between_columns,
 )
 from scripts.form_progress._helpers.steps import column_of, steps_of
 from scripts.form_progress.constants import (
+    ABSOLUTE,
     ADD,
     AS_FLOAT,
     DIVIDE,
@@ -43,8 +44,8 @@ def required_rows(requirement: Requirement) -> tuple[Row, ...]:
     )
     for step in steps:
         rows += float_rows(requirement=requirement, step=step)
-        if step.operation == NEGATE:
-            rows += rows_behind_a_minus(requirement=requirement, step=step)
+        if step.operation in (NEGATE, ABSOLUTE):
+            rows += rows_behind_a_sign(requirement=requirement, step=step)
         if step.operation in (ROUND, ROUND_WHOLE):
             rows += round_rows(requirement=requirement, step=step)
     return tuple(dict.fromkeys(rows))

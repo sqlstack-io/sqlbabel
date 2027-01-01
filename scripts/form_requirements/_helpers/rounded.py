@@ -1,4 +1,4 @@
-"""One number cut to a number of decimals."""
+"""One number cut to a number of decimals, or to its sign."""
 
 from __future__ import annotations
 
@@ -41,3 +41,8 @@ def rounded(*, value: Fraction, decimals: int, rounding: str) -> Fraction:
     else:
         up = past >= half
     return (whole + up) * unit
+
+
+def sign_of(number: Fraction | float) -> int:
+    """-1, 0 or 1. Not for NaN, which each warehouse answers in its own way."""
+    return (number > 0) - (number < 0)
