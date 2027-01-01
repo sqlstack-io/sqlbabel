@@ -49,6 +49,7 @@ from scripts.form_progress.constants import (
     NEGATE_FLOAT,
     NEGATIVE_ROOT,
     NULL_BELOW_ZERO,
+    NULL_ON_ZERO,
     NULL_OR_ZERO,
     NULL_PAST,
     NULLS,
@@ -62,6 +63,7 @@ from scripts.form_progress.constants import (
     ROUND_FLOAT,
     ROUNDING,
     RULE,
+    SAFE_ON_ZERO,
     SIGN,
     SIGN_FLOAT,
     SKIPPED,
@@ -72,6 +74,7 @@ from scripts.form_progress.constants import (
     WORKED_OUT,
     WRAPPED,
     ZERO,
+    ZERO_EVEN_FOR_NULL,
 )
 from scripts.form_progress.exceptions import UnsupportedColumnsError
 from scripts.form_progress.main.judging.is_within import is_within
@@ -185,6 +188,13 @@ def worked_float(
         kept: list[float] = numbers if _answers_beside_null(step=operand, sides=sides) else []
         found_first: float | None = _first_extreme(step=operand, numbers=kept)
         return WorkedFloat(number=found_first, errors=errors, past=past, too_large=too_large)
+    if operand.operation == FLOAT_DIVIDE and _is_safe_on_zero(step=operand, sides=sides):
+        return WorkedFloat(
+            number=None if operand.settings[ON_ZERO] == NULL_ON_ZERO else 0.0,
+            errors=errors,
+            past=past,
+            too_large=too_large,
+        )
     if len(numbers) != len(sides):
         return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)
     if operand.operation in (AS_FLOAT, NEGATE_FLOAT):
@@ -430,6 +440,15 @@ def _fails_on_zero(*, step: Step, numbers: list[float]) -> bool:
     return divisor == 0 and (
         setting == ERROR or (setting == ERROR_UNLESS_NAN and not math.isnan(dividend))
     )
+
+
+def _is_safe_on_zero(*, step: Step, sides: list[WorkedFloat]) -> bool:
+    """Whether a divide gives NULL or 0 here for its divisor. NULL over anything is NULL."""
+    dividend, divisor = (side.number for side in sides)
+    setting: str = step.settings[ON_ZERO]
+    if dividend is None or setting not in SAFE_ON_ZERO:
+        return False
+    return divisor == 0 or (divisor is None and setting == ZERO_EVEN_FOR_NULL)
 
 
 def _is_null_past(*, step: Step, number: float) -> bool:

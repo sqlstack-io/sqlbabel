@@ -8,9 +8,10 @@ use sqlbabel_tree::operations::main::exact::holds_whole::holds_whole;
 use sqlbabel_tree::operations::main::exact::passes_digits::passes_digits;
 use sqlbabel_tree::operations::main::exact::rounds_past::rounds_past;
 use sqlbabel_tree::operations::models::{
-    BelowZero, CastNull, CommonFails, CommonOf, DecimalType, DivideResult, ExtremeOf, LengthOf,
-    NanBeside, Nulls, NumberType, OnZero, Operation, Operator, PastFloat, PastRounding, PastType,
-    Pick, PowerRules, RemainderSign, Rounding, SeededFunction, Steps, WholeType,
+    BelowZero, CastNull, CommonFails, CommonOf, DecimalType, DivideResult, ExtremeOf, FloatOnZero,
+    FloatSource, LengthOf, NanBeside, Nulls, NumberType, OnZero, Operation, Operator, PastFloat,
+    PastRounding, PastType, Pick, PowerRules, RemainderSign, Rounding, SeededFunction, Steps,
+    WholeType,
 };
 use sqlbabel_tree::tree::main::can_overflow::can_overflow;
 use sqlbabel_tree::tree::main::is_nonzero_number::is_nonzero_number;
@@ -178,7 +179,8 @@ fn settle_inside(
     } else if matches!(
         source,
         Operation::FloatArithmetic { .. } | Operation::FloatDivide { .. }
-    ) {
+    ) && !takes_small_for_zero(source, &operands, target.warehouse)
+    {
         without_conversions(operands, target.warehouse)
     } else if let Operation::Extreme {
         pick,
@@ -478,8 +480,25 @@ fn checks_float_sides(operation: Operation, operands: &[Node], warehouse: Wareho
             Operation::FloatArithmetic {
                 past: PastFloat::NullOrZero,
                 ..
+            } | Operation::FloatDivide {
+                past: PastFloat::NullOrZero,
+                ..
             }
         )
+}
+
+/// Whether `warehouse` would take the divisor's smallest numbers for zero without its conversion. Databricks compares a DECIMAL(38,38) with 0 in fewer decimals.
+fn takes_small_for_zero(operation: Operation, operands: &[Node], warehouse: Warehouse) -> bool {
+    warehouse == Warehouse::Databricks
+        && matches!(
+            operation,
+            Operation::FloatDivide {
+                on_zero: FloatOnZero::Null | FloatOnZero::Zero | FloatOnZero::ZeroEvenIfDivisorNull,
+                ..
+            }
+        )
+        && matches!(operands, [_, Node::Operation { operation: Operation::ToFloat { value: FloatSource::Exact(NumberType::Decimal(divisor)), .. }, .. }]
+            if divisor.scale == MAX_PRECISION)
 }
 
 /// Whether one warehouse may fail where another gives the right number. `failing` is what stands in for a step that is NULL there, and `smallest` is `source` on its smallest types.
@@ -542,6 +561,9 @@ fn is_null_when_large(operation: Operation) -> bool {
         } | Operation::FloatArithmetic {
             past: PastFloat::NullOrZero,
             ..
+        } | Operation::FloatDivide {
+            past: PastFloat::NullOrZero,
+            ..
         } | Operation::Power(PowerRules {
             past: PastFloat::NullOrZero,
             ..
@@ -581,6 +603,11 @@ fn fails_when_large(operation: Operation, operands: &[Node], target: Target) -> 
         }
         Operation::FloatArithmetic { past, .. } | Operation::Power(PowerRules { past, .. })
             if *past == PastFloat::NullOrZero =>
+        {
+            *past = PastFloat::ErrorOrZero;
+        }
+        Operation::FloatDivide { past, .. }
+            if *past == PastFloat::NullOrZero && !operands.iter().all(is_far_inside) =>
         {
             *past = PastFloat::ErrorOrZero;
         }
@@ -990,6 +1017,10 @@ pub(crate) fn can_be_too_large(operation: Operation) -> bool {
             .into_iter()
             .any(|side| can_lose_digits(side, result)),
         Operation::FloatArithmetic {
+            past: PastFloat::NullOrZero,
+            ..
+        }
+        | Operation::FloatDivide {
             past: PastFloat::NullOrZero,
             ..
         }

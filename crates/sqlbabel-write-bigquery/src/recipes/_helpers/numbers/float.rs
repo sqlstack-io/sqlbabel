@@ -33,7 +33,7 @@ pub(crate) fn float_arithmetic(
     ])
 }
 
-/// `/` fails on zero and on an answer that is too large. `IEEE_DIVIDE` never fails.
+/// `/` fails on zero and on an answer that is too large. `IEEE_DIVIDE` never fails, and `SAFE_DIVIDE` gives NULL for both.
 pub(crate) fn float_divide(
     width: FloatWidth,
     on_zero: FloatOnZero,
@@ -65,6 +65,13 @@ pub(crate) fn float_divide(
             Piece::Sql(", "),
             Piece::Operand(0),
             Piece::Sql(" / "),
+            Piece::Operand(1),
+            Piece::Sql(")"),
+        ]),
+        (FloatOnZero::Null, PastFloat::NullOrZero) => Some(vec![
+            Piece::Sql("SAFE_DIVIDE("),
+            Piece::Operand(0),
+            Piece::Sql(", "),
             Piece::Operand(1),
             Piece::Sql(")"),
         ]),

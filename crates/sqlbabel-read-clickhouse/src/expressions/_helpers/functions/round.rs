@@ -29,7 +29,7 @@ const FUNCTIONS: [(&str, Rounding); 7] = [
     ("truncate", Rounding::TowardZero),
 ];
 
-/// ClickHouse tells upper case from lower only in some names, and its own spellings are read here. In 128 bits a calculated number past 38 digits can round to one of the other sign without an error, which the tree says. `trunc` does not do that, and nor do 32 and 64 bits.
+/// In 128 bits a calculated number past 38 digits can round to one of the other sign without an error, which the tree says. `trunc` does not do that, and nor do 32 and 64 bits.
 pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, Kind), Unread> {
     let (_, rounding) = FUNCTIONS
         .into_iter()

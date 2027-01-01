@@ -1,8 +1,9 @@
 //! Floating point: `+`, `-`, `*`, `/` and a minus sign.
 
+use sqlbabel_tree::operations::main::float_on_zero::float_on_zero;
 use sqlbabel_tree::operations::models::{
-    FloatOnZero, FloatSource, FloatWidth, NumberType, Operation, Operator, PastFloat, Rounding,
-    ToFloatRule, ZeroSign,
+    FloatOnZero, FloatSource, FloatWidth, NumberType, OnZero, Operation, Operator, PastFloat,
+    Rounding, ToFloatRule, ZeroSign,
 };
 use sqlbabel_tree::tree::models::{ColumnType as Kind, DoubleConstant, Node, Unread, Value};
 
@@ -16,28 +17,41 @@ pub(crate) fn is_float(left: Kind, right: Kind) -> bool {
     matches!(left, Kind::Float(_)) || matches!(right, Kind::Float(_))
 }
 
-/// The operation in floating point, or a divide when there is no `operator`. The other side becomes floating point first.
-pub(crate) fn float_operation(
-    operator: Option<Operator>,
+/// `+`, `-` or `*` in floating point. The other side becomes floating point first.
+pub(crate) fn float_arithmetic(
+    operator: Operator,
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),
 ) -> Result<(Node, Kind), Unread> {
     let width = FloatWidth::Double;
     let past = PastFloat::InfinityOrZero;
-    let operation = match operator {
-        Some(operator) => Operation::FloatArithmetic {
+    let node = between(
+        Operation::FloatArithmetic {
             operator,
             width,
             past,
         },
-        None => Operation::FloatDivide {
+        to_float(left, left_kind, width)?,
+        to_float(right, right_kind, width)?,
+    );
+    Ok((node, Kind::Float(width)))
+}
+
+/// A divide in floating point, with what the SQL around it asks for on zero.
+pub(crate) fn float_divide(
+    (left, left_kind): (Node, Kind),
+    (right, right_kind): (Node, Kind),
+    on_zero: OnZero,
+) -> Result<(Node, Kind), Unread> {
+    let width = FloatWidth::Double;
+    let past = PastFloat::InfinityOrZero;
+    let on_zero = float_on_zero(on_zero, FloatOnZero::Error);
+    let node = between(
+        Operation::FloatDivide {
             width,
-            on_zero: FloatOnZero::Error,
+            on_zero,
             past,
         },
-    };
-    let node = between(
-        operation,
         to_float(left, left_kind, width)?,
         to_float(right, right_kind, width)?,
     );

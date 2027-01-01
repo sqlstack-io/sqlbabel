@@ -5,7 +5,7 @@ use sqlbabel_tree::operations::models::{DecimalType, Operation, Operator, PastTy
 use sqlbabel_tree::tree::main::regroups::regroups;
 use sqlbabel_tree::tree::models::{Node, Unread};
 
-use crate::expressions::_helpers::numbers::float::{float_negate, float_operation, is_float};
+use crate::expressions::_helpers::numbers::float::{float_arithmetic, float_negate, is_float};
 use crate::expressions::_helpers::numbers::whole::{
     beside_decimal, whole_arithmetic, whole_negate, whole_sides,
 };
@@ -25,7 +25,7 @@ pub(crate) fn arithmetic(
     past: PastType,
 ) -> Result<(Node, Kind), Unread> {
     if is_float(Some(operator), left_kind, right_kind) {
-        return float_operation(Some(operator), (left, left_kind), (right, right_kind));
+        return float_arithmetic(operator, (left, left_kind), (right, right_kind));
     }
     if let Some((left_type, right_type)) = whole_sides(left_kind, right_kind) {
         if regroups(operator, past, &[left.clone(), right.clone()]) {

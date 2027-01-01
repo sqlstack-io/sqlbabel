@@ -27,9 +27,9 @@ pub(crate) fn asked(expression: &Expression) -> Option<(Pick, &[Expression])> {
     let Expression::Function(call) = expression else {
         return None;
     };
-    let pick = if is_plain(call, "greatest") || is_plain(call, "GREATEST") {
+    let pick = if is_plain(call, "greatest") {
         Pick::Greatest
-    } else if is_plain(call, "least") || is_plain(call, "LEAST") {
+    } else if is_plain(call, "least") {
         Pick::Least
     } else {
         return None;

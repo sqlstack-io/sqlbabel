@@ -4,17 +4,7 @@
 form = "Divide, 0 on zero or NULL"
 
 [not_covered.columns]
-"a floating-point column" = "next, with floating-point rows"
 "a calculation inside the call, such as DIV0NULL(a / b, b)" = "what it does with an error inside was not measured everywhere"
-
-[[left_out]]
-claim = "a floating-point column"
-warehouse = "snowflake"
-refused = [
-  { sql = "DIV0NULL(a, b)", a = "float64", b = "float64" },
-  { sql = "DIV0NULL(a, b)", a = [10, 2], b = "float64" },
-]
-read = { sql = "DIV0NULL(a, b)", a = [10, 2], b = [5, 2] }
 
 [[left_out]]
 claim = "a calculation inside the call, such as DIV0NULL(a / b, b)"
@@ -43,4 +33,33 @@ types = [
   { a = [18, 6], b = [3, 0], result = [24, 12] },
   { a = [20, 13], b = [5, 2], result = [22, 13] },
   { a = [5, 0], b = [38, 37], result = [38, 6] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.div0null"]
+sql = "DIV0NULL(a, b)"
+operation = "divide floating-point numbers"
+operands = ["a", "b"]
+on_zero = "zero even for NULL"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+  { a = "float64", b = [10, 2], as_float = { b = "nearest" }, result = "float64" },
+  { a = "float64", b = [18, 6], as_float = { b = "nearest" }, result = "float64" },
+  { a = "float64", b = [38, 10], as_float = { b = "nearest" }, result = "float64" },
+  { a = "float64", b = [38, 0], as_float = { b = "nearest" }, result = "float64" },
+  { a = [10, 2], b = "float64", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.div0null"]
+sql = "DIV0NULL(b, a)"
+operation = "divide floating-point numbers"
+operands = ["b", "a"]
+on_zero = "zero even for NULL"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
 ]

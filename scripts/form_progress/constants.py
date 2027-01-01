@@ -634,6 +634,7 @@ NULL_ON_ZERO: str = "NULL"
 ERROR_EVEN_FOR_NULL: str = "error even for NULL"
 ZERO_EVEN_FOR_NULL: str = "zero even for NULL"
 NULL_OR_TOO_LARGE: str = "NULL, also when too large"
+SAFE_ON_ZERO: tuple[str, ...] = (NULL_ON_ZERO, ZERO, ZERO_EVEN_FOR_NULL)
 ERROR_UNLESS_NAN: str = "error unless NaN"
 INFINITY_OR_NAN: str = "infinity or NaN"
 INFINITY_OR_ZERO: str = "infinity or zero"

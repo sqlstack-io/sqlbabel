@@ -6,7 +6,7 @@ use sqlbabel_tree::operations::models::{
 use sqlbabel_tree::tree::main::is_two::is_two;
 use sqlbabel_tree::tree::models::{ColumnType as Kind, Node, Unread};
 
-use crate::expressions::_helpers::numbers::float::{float_operation, to_float};
+use crate::expressions::_helpers::numbers::float::{float_arithmetic, to_float};
 use crate::expressions::_helpers::operators::hidden::between;
 
 /// It answers in 64-bit floating point. A column to the written power of 2 is the column times itself, once both are floating point: that was the same for every number tried.
@@ -22,7 +22,7 @@ pub(crate) fn power(
     );
     if is_column && is_two(&exponent) {
         let side = (base, Kind::Float(width));
-        return float_operation(Some(Operator::Multiply), side.clone(), side);
+        return float_arithmetic(Operator::Multiply, side.clone(), side);
     }
     let rules = PowerRules {
         zero_to_negative: PowerLimit::Float,
@@ -48,5 +48,5 @@ pub(crate) fn square((value, kind): (Node, Kind)) -> Result<(Node, Kind), Unread
     }
     let width = FloatWidth::Double;
     let side = (to_float(value, kind, width)?, Kind::Float(width));
-    float_operation(Some(Operator::Multiply), side.clone(), side)
+    float_arithmetic(Operator::Multiply, side.clone(), side)
 }

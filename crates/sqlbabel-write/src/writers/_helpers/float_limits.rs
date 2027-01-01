@@ -81,8 +81,11 @@ fn with_zero_rules(operation: Operation, operands: &[Node]) -> Vec<Operation> {
             FloatOnZero::Error,
             FloatOnZero::ErrorUnlessNan,
             FloatOnZero::InfinityOrNan,
+            on_zero,
         ]
-    } else if on_zero != FloatOnZero::InfinityOrNan && is_never_nan(dividend) {
+    } else if matches!(on_zero, FloatOnZero::Error | FloatOnZero::ErrorUnlessNan)
+        && is_never_nan(dividend)
+    {
         vec![FloatOnZero::Error, FloatOnZero::ErrorUnlessNan]
     } else {
         vec![on_zero]

@@ -2,7 +2,9 @@
 
 use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::main::sql::safe_divide::safe_divide;
-use sqlbabel_tree::operations::models::{OnZero, Operation, PastRounding, PastType, Steps};
+use sqlbabel_tree::operations::models::{
+    FloatOnZero, OnZero, Operation, PastFloat, PastRounding, PastType, Steps,
+};
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::functions::extreme::extreme;
@@ -74,6 +76,11 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             width,
             past,
         } => float_arithmetic(operator, width, past),
+        Operation::FloatDivide {
+            on_zero: FloatOnZero::Null | FloatOnZero::Zero | FloatOnZero::ZeroEvenIfDivisorNull,
+            past: PastFloat::InfinityOrZero | PastFloat::ErrorOrZero | PastFloat::Error,
+            ..
+        } => safe_divide(operation, recipe, zero),
         Operation::FloatDivide {
             width,
             on_zero,

@@ -560,6 +560,12 @@ pub enum FloatOnZero {
     Error,
     /// The query fails, but NaN divided by zero is NaN.
     ErrorUnlessNan,
+    /// NULL, whatever is divided.
+    Null,
+    /// Zero, whatever is divided but NULL.
+    Zero,
+    /// Zero, whatever is divided but NULL. A NULL divisor gives zero too.
+    ZeroEvenIfDivisorNull,
 }
 
 /// The number `Sign` is asked about.

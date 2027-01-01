@@ -9,7 +9,7 @@ use sqlbabel_tree::operations::models::{
 use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::_helpers::functions::round::is_plain;
-use crate::expressions::_helpers::numbers::float::{float_operation, is_float};
+use crate::expressions::_helpers::numbers::float::{float_divide, is_float};
 use crate::expressions::_helpers::operators::hidden::between;
 use crate::expressions::models::Kind;
 
@@ -28,13 +28,13 @@ pub(crate) fn divide(
     (right, right_kind): (Node, Kind),
     on_zero: OnZero,
 ) -> Result<(Node, Kind), Unread> {
-    if is_float(None, left_kind, right_kind) && on_zero == OnZero::Error {
-        return float_operation(
-            None,
-            (left, left_kind),
-            (right, right_kind),
-            PastFloat::ErrorOrZero,
-        );
+    if is_float(None, left_kind, right_kind) {
+        let past = if on_zero == OnZero::NullOrTooLarge {
+            PastFloat::NullOrZero
+        } else {
+            PastFloat::ErrorOrZero
+        };
+        return float_divide((left, left_kind), (right, right_kind), on_zero, past);
     }
     let (Some(dividend), Some(divisor)) = (
         decimal(left_kind, right_kind),
