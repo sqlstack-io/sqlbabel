@@ -777,9 +777,13 @@ fn on(
     scope: &Scope,
     (log, options): (&ProvenanceLog, DuckdbOptions),
 ) -> Result<Emitted, Refusal> {
+    let scope = Scope {
+        bare_operands: true,
+        ..scope.clone()
+    };
     let site = Site {
         log,
-        scope,
+        scope: &scope,
         outputs: false,
         options,
         aggregates: false,

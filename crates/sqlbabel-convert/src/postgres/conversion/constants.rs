@@ -1986,3 +1986,5 @@ pub const TS_VECTOR: &str = "STRUCT(l VARCHAR, p USMALLINT[])[]";
 pub const TS_QUERY: &str = "STRUCT(t VARCHAR, r UTINYINT, q STRUCT(k UTINYINT, d USMALLINT, l VARCHAR, w UTINYINT, x BOOLEAN)[])";
 /// xml values built, read and written as xml.c builds them, held as the VARCHAR of their text.
 pub const XML_RULE: &str = "rule.postgres.xml";
+/// The nodes that raise on a zero divisor in PostgreSQL.
+pub const SOURCE_DIVIDES: &[&str] = &["div", "mod"];

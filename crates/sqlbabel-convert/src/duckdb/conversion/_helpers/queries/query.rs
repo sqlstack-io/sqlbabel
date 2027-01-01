@@ -243,6 +243,7 @@ fn select(
     scope.projected_group.set(false);
     scope.windows = named_windows(select)?;
     scope.grouping = grouping(select, &scope);
+    scope.bare_operands = !field(select, "group_by").is_null() || flag(select, "distinct");
     let site = Site {
         log,
         scope: &scope,
@@ -297,7 +298,17 @@ fn select(
     };
     let mut filters = reading.filters;
     if let Some(filter) = clause(select, "where_clause")? {
-        let condition = expression(filter, row)?;
+        let rows = Scope {
+            bare_operands: false,
+            ..scope.clone()
+        };
+        let condition = expression(
+            filter,
+            Site {
+                scope: &rows,
+                ..row
+            },
+        )?;
         match condition.data_type {
             DuckdbType::Boolean | DuckdbType::Null if filters.is_empty() => {
                 filters.push(condition.sql);

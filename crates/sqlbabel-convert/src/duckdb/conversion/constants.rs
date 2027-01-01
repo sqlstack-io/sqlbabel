@@ -473,6 +473,10 @@ pub const INT64_RAISE_DIVERGENCE: &str = "int64_raise";
 pub const NUMERIC_RANGE_DIVERGENCE: &str = "numeric_range_raise";
 /// The divergence of BigQuery's REPEAT, LPAD and RPAD raising past 1 MB of output, where DuckDB returns up to 4 GB.
 pub const SIZE_RAISE_DIVERGENCE: &str = "size_raise";
+/// The divergence of a divide by zero that BigQuery or Databricks does not notice beside a NULL.
+pub const UNNOTICED_DIVIDE_DIVERGENCE: &str = "unnoticed_zero_division";
+/// The nodes besides `//` that raise on a zero divisor in DuckDB, whose `/` returns an infinity or NaN.
+pub const SOURCE_DIVIDES: &[&str] = &["mod"];
 /// The code points below which JSON text escapes a character as `\uXXXX`.
 pub const JSON_CONTROL_LIMIT: u32 = 0x20;
 /// The hexadecimal digits of one byte.

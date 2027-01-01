@@ -7,6 +7,7 @@ pub(crate) mod dispatch;
 pub(crate) mod encodings;
 pub(crate) mod fields;
 pub(crate) mod geometry;
+pub(crate) mod hidden_divides;
 pub(crate) mod json;
 pub(crate) mod json_paths;
 pub(crate) mod jsonpath;

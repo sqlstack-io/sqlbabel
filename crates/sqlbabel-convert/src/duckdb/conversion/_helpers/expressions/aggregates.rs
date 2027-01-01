@@ -238,12 +238,15 @@ fn aggregated(
         ));
     }
     let _rule = site.log.rule(AGGREGATE_RULE);
-    let qualified = site.scope.qualify_aggregates.then(|| {
+    let qualified = (site.scope.qualify_aggregates || site.scope.bare_operands).then(|| {
         let mut scope = site.scope.clone();
-        let qualifier = scope.alias.as_ref().or(scope.relation.as_ref()).cloned();
-        scope
-            .sources
-            .push(sourced(qualifier, &scope.columns, scope.structs.clone()));
+        scope.bare_operands = false;
+        if scope.qualify_aggregates {
+            let qualifier = scope.alias.as_ref().or(scope.relation.as_ref()).cloned();
+            scope
+                .sources
+                .push(sourced(qualifier, &scope.columns, scope.structs.clone()));
+        }
         scope
     });
     let inner = Site {

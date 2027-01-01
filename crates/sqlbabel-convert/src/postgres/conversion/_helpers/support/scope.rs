@@ -38,6 +38,8 @@ pub(crate) struct Scope {
     pub(crate) top: bool,
     /// Whether an outer join of the block may null-extend a relation, whose whole row PostgreSQL then reads as NULL.
     pub(crate) outer: bool,
+    /// The operands a list already holds, by the name that reads each, for the one operation on them.
+    pub(crate) held: Vec<(String, Emitted)>,
     /// The SQL functions the script created, which a call may name; empty where none may be called.
     pub(crate) routines: Vec<Routine>,
 }

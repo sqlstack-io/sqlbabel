@@ -280,6 +280,13 @@ failure = "loud"
 reason = "BigQuery computes every integer as an INT64 and raises beyond it, where DuckDB's UBIGINT or HUGEINT holds the value. Every value within INT64 is the same. The failure is loud, never a wrong value."
 native_errors = ["Error: Integer Overflow in binom*", "Integer Overflow*", "int64 overflow*", "int64 out of range*"]
 
+[divergences.unnoticed_zero_division]
+constructs = ["node:add", "node:sub", "node:mul", "node:div", "node:mod", "node:operator", "node:eq", "node:neq", "node:lt", "node:lte", "node:gt", "node:gte", "node:between", "node:in", "node:bitwise_and", "node:bitwise_or", "node:bitwise_left_shift", "node:bitwise_right_shift", "node:concat", "node:function"]
+replay = "warn"
+default = "allow"
+failure = "value"
+reason = "BigQuery can return NULL for an operation beside a NULL without working out a whole-number divide or remainder in the other operand, so a zero divisor raises nothing. The converted SQL works out both operands first wherever BigQuery allows a sub-select. It does not around an aggregate or a window function, in an expression of a block that groups or removes repeated rows, or in a join condition."
+
 [divergences.size_raise]
 constructs = ["fn:repeat", "fn:lpad", "fn:rpad"]
 replay = "warn"

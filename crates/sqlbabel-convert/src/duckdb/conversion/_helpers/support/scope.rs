@@ -49,6 +49,8 @@ pub(crate) struct Scope {
     pub(crate) grouping: Grouping,
     /// An operand of a placed FLOAT sum needs DuckDB's infinities before aggregation.
     pub(crate) float_sum_input: bool,
+    /// Whether BigQuery may reject a sub-select around an operand here: a block that groups or removes repeated rows compares its expressions as written, and a join condition may read one relation only inside a sub-select.
+    pub(crate) bare_operands: bool,
     /// The scope of the block a subquery sits in, whose columns a correlated reference reads.
     pub(crate) outer: Option<Box<Scope>>,
     /// Whether the block is a subquery, whose select-list names show nowhere, so an expression needs none.

@@ -1,3 +1,5 @@
+#[cfg(any(feature = "duckdb", feature = "postgres"))]
+pub(crate) mod beside_a_divide;
 pub(crate) mod conversion_depth;
 pub mod placed;
 #[cfg(any(

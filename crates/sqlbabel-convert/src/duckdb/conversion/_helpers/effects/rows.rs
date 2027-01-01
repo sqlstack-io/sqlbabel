@@ -305,7 +305,11 @@ pub(crate) fn merge(
             ));
         }
     };
-    let on = test_of(&test, &scope, context)?;
+    let matching = Scope {
+        bare_operands: true,
+        ..scope.clone()
+    };
+    let on = test_of(&test, &matching, context)?;
     let whens = match node_kind(field(node, "whens")) {
         Some(("whens", whens)) => {
             list(understood(whens, "whens", &["expressions"])?, "expressions")

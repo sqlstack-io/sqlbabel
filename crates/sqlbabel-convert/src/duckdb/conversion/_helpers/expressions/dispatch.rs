@@ -3,12 +3,16 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::analysis::main::beside_a_divide::beside_a_divide;
 use crate::duckdb::conversion::_helpers::expressions::aggregates::{aggregate, within_group};
 use crate::duckdb::conversion::_helpers::expressions::casts::cast;
 use crate::duckdb::conversion::_helpers::expressions::conditionals::{case, in_list};
 use crate::duckdb::conversion::_helpers::expressions::date_functions::shifted;
 use crate::duckdb::conversion::_helpers::expressions::datetimes::{clock, extract_node};
 use crate::duckdb::conversion::_helpers::expressions::functions::call;
+use crate::duckdb::conversion::_helpers::expressions::hidden_divides::{
+    plain_operation, worked_out,
+};
 use crate::duckdb::conversion::_helpers::expressions::intervals::interval_node;
 use crate::duckdb::conversion::_helpers::expressions::json::{Read, json_read};
 use crate::duckdb::conversion::_helpers::expressions::lambdas::comprehension;
@@ -34,12 +38,13 @@ use crate::duckdb::conversion::_helpers::expressions::subqueries::{
 };
 use crate::duckdb::conversion::_helpers::expressions::windows::window;
 use crate::duckdb::conversion::_helpers::support::recognition::weekday;
-use crate::duckdb::conversion::_helpers::support::scope::Site;
+use crate::duckdb::conversion::_helpers::support::scope::{Limits, Site};
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, identifier, node_kind, refused, understood, unresolved_node,
 };
 use crate::duckdb::conversion::constants::{
-    CASE_KIND, FUNCTION_KIND, IN_KIND, LITERAL_RULE, PARAMETER_REFUSAL, WITHIN_GROUP_KIND,
+    CASE_KIND, FUNCTION_KIND, IN_KIND, LITERAL_RULE, PARAMETER_REFUSAL, SOURCE_DIVIDES,
+    WITHIN_GROUP_KIND,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted, ListNull};
 
@@ -51,6 +56,23 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
             "the expression is no single node".to_owned(),
         ));
     };
+    if site.limits == Limits::BigQuery {
+        if let Some(operation) = plain_operation((kind, payload)) {
+            return expression(&operation, site);
+        }
+        if let Some(operands) = beside_a_divide(kind, payload, SOURCE_DIVIDES) {
+            return worked_out(node, (kind, payload), &operands, site);
+        }
+    }
+    converted(node, (kind, payload), site)
+}
+
+/// `node` by the rule for its kind.
+pub(crate) fn converted(
+    node: &Value,
+    (kind, payload): (&str, &Value),
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
     match kind {
         "column" => column(payload, site),
         "literal" => {

@@ -3,6 +3,7 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::analysis::main::beside_a_divide::beside_a_divide;
 use crate::postgres::conversion::_helpers::expressions::arrays::{
     array_concat, constructor, slice, subscript,
 };
@@ -10,6 +11,7 @@ use crate::postgres::conversion::_helpers::expressions::bits::{bitwise_not, oper
 use crate::postgres::conversion::_helpers::expressions::bitstrings::bit_concat;
 use crate::postgres::conversion::_helpers::expressions::bytes::bytea_concat;
 use crate::postgres::conversion::_helpers::expressions::datetimes::{at_local, at_time_zone};
+use crate::postgres::conversion::_helpers::expressions::hidden_divides::worked_out;
 use crate::postgres::conversion::_helpers::expressions::json::{
     json_concat, json_constructor, json_predicate,
 };
@@ -37,7 +39,7 @@ use crate::postgres::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside, quoted, refused, understood,
 };
 use crate::postgres::conversion::constants::{
-    AT_LOCAL_FUNCTION, COLUMN_RULE, SESSION_ZONE_DIVERGENCE,
+    AT_LOCAL_FUNCTION, COLUMN_RULE, SESSION_ZONE_DIVERGENCE, SOURCE_DIVIDES,
 };
 use crate::postgres::conversion::models::{Emitted, PostgresType};
 
@@ -72,6 +74,16 @@ fn converted(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
             "the expression is no single node".to_owned(),
         ));
     };
+    if let Some(operands) = beside_a_divide(kind, payload, SOURCE_DIVIDES)
+        && let Some(noticed) = worked_out((kind, payload), &operands, site)?
+    {
+        return Ok(noticed);
+    }
+    by_kind((kind, payload), site)
+}
+
+/// An operation of `kind` by its rule.
+pub(crate) fn by_kind((kind, payload): (&str, &Value), site: Site<'_>) -> Result<Emitted, Refusal> {
     match kind {
         "column" => column(payload, site),
         "literal" => literal(payload, site),
@@ -204,6 +216,11 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
         Value::Null => None,
         table => Some(identifier(table)?),
     };
+    if qualifier.is_none()
+        && let Some((_, held)) = site.scope.held.iter().find(|(held, _)| *held == name)
+    {
+        return Ok(held.clone());
+    }
     let joined = !site.scope.joined.is_empty();
     let aliased = qualifier
         .as_deref()

@@ -30,6 +30,7 @@ pub(crate) mod functions;
 pub(crate) mod geometry;
 pub(crate) mod grouped;
 pub(crate) mod grouped_windows;
+pub(crate) mod hidden_divides;
 pub(crate) mod inline_text;
 pub(crate) mod integer_quotient;
 pub(crate) mod interval_fields;

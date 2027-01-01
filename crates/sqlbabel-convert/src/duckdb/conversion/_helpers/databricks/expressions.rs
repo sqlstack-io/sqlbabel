@@ -4,6 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::analysis::main::beside_a_divide::beside_a_divide;
 use crate::duckdb::conversion::_helpers::databricks::arithmetic::{arithmetic, guarded_quotient};
 use crate::duckdb::conversion::_helpers::databricks::buckets::timezone;
 use crate::duckdb::conversion::_helpers::databricks::casts::{
@@ -18,6 +19,7 @@ use crate::duckdb::conversion::_helpers::databricks::collections::{list_operator
 use crate::duckdb::conversion::_helpers::databricks::date_pairs::date_pair;
 use crate::duckdb::conversion::_helpers::databricks::decimal_ratios::decimal_ratio;
 use crate::duckdb::conversion::_helpers::databricks::functions::{call, scalar};
+use crate::duckdb::conversion::_helpers::databricks::hidden_divides::worked_out;
 use crate::duckdb::conversion::_helpers::databricks::inline_text::{
     DISTANCE_DIGITS, character_distance, folded_similarity, phonetic_key, texts,
 };
@@ -54,7 +56,7 @@ use crate::duckdb::conversion::constants::{
     CONDITIONAL_RULE, DATE_DISTANCE_DIGITS, DECIMAL_NUMERAL_PATTERN, DOUBLE_DECIMAL_DIGITS,
     H3_GRID_DISTANCE, H3_LATLNG_TO_CELL, INT64_DECIMAL_WIDTH, LIST_RULE, LITERAL_RULE, LOGIC_RULE,
     MAX_DECIMAL_PRECISION, MEDIAN_BIGINT_DIGITS, NUMERIC_INTEGER_DIGITS, NUMERIC_SCALE,
-    REGEXP_EXTRACT_ALL, TEMPORAL_RULE, TEXT_RULE,
+    REGEXP_EXTRACT_ALL, SOURCE_DIVIDES, TEMPORAL_RULE, TEXT_RULE,
 };
 use crate::duckdb::conversion::models::DatabricksInput as Input;
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
@@ -296,6 +298,19 @@ pub(super) fn expression(
 ) -> Result<(String, DuckdbType), Refusal> {
     let (kind, payload) = node_kind(node)
         .ok_or_else(|| refused("expression", "expected one expression".to_owned()))?;
+    if let Some(operands) = beside_a_divide(kind, payload, SOURCE_DIVIDES) {
+        return worked_out(node, (kind, payload), &operands, (columns, log));
+    }
+    converted(node, (kind, payload), columns, log)
+}
+
+/// `node` by the rule for its kind.
+pub(super) fn converted(
+    node: &Value,
+    (kind, payload): (&str, &Value),
+    columns: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
     if matches!(kind, "concat")
         && let Some(args) = checked_offset(node, columns)
     {

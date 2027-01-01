@@ -120,6 +120,21 @@ pub const DATABRICKS_DIFFERENCES: &[KnownDifference] = &[
         wrong_when: "You compare exact DOUBLE values or depend on their last bit.",
         failure: DivergenceFailure::Value,
     },
+    KnownDifference {
+        name: "unnoticed_zero_division",
+        title: "A divide by zero beside a NULL can go unnoticed",
+        differs: "Databricks can return NULL for an operation beside a NULL without noticing a zero \
+                  divisor in the other operand, where DuckDB raises an error.",
+        details: Some(
+            "It applies to a whole-number divide or remainder inside a larger operation. The \
+             converted SQL normally works out both operands first, so the error is raised. \
+             Databricks does not allow that where an operand holds a subquery.",
+        ),
+        fine_when: "No divisor in such an expression is 0.",
+        wrong_when: "A divisor is 0 in a row where another operand is NULL: Databricks can return \
+                     NULL, with no error.",
+        failure: DivergenceFailure::Value,
+    },
 ];
 
 /// One entry per `[divergences.<name>]` of `policy-duckdb.toml`, in its order.
@@ -263,6 +278,22 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         wrong_when: "An integer leaves that range: the converted SQL raises an error where DuckDB \
                      returns a value, never a different value.",
         failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "unnoticed_zero_division",
+        title: "A divide by zero beside a NULL can go unnoticed",
+        differs: "BigQuery can return NULL for an operation beside a NULL without noticing a zero \
+                  divisor in the other operand, where DuckDB raises an error.",
+        details: Some(
+            "It applies to a whole-number divide or remainder inside a larger operation. The \
+             converted SQL normally works out both operands first, so the error is raised. \
+             BigQuery does not allow that around an aggregate or a window function, in an \
+             expression of a query that uses GROUP BY or DISTINCT, or in a join condition.",
+        ),
+        fine_when: "No divisor in such an expression is 0.",
+        wrong_when: "A divisor is 0 in a row where another operand is NULL: BigQuery can return \
+                     NULL, with no error.",
+        failure: DivergenceFailure::Value,
     },
     KnownDifference {
         name: "size_raise",
