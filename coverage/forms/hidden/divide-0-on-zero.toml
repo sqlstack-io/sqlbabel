@@ -27,3 +27,21 @@ answers = "b5fabc52f90817de2a110f1af52d94d3f8127546ff97ee5c26b0934be01babf8"
 source = "e8bedac1d3ddc575ee1817fed0730e749864e772c7b690ebf494eeeb329c4c99"
 readers = { "snowflake" = { read = 1 } }
 directions = { "snowflake to snowflake" = { exact = 1 }, "snowflake to databricks" = { exact = 1 }, "snowflake to bigquery" = { exact = 1 }, "snowflake to postgres" = { exact = 1 }, "snowflake to clickhouse" = { exact = 1 }, "snowflake to duckdb" = { exact = 1 } }
+
+[[entry]]
+kind = "attempt"
+sealed = "048f85dca5b82d86dc3c850f14e3876123de0bba498f9d0535bffc6727ef9972"
+head = "89ca0267f6b1fbbd81980e7fa90af4db3813b40e"
+source = "f918ee6bf844b3e5e5f034e99710f6801aae721c0ded2f2e04fab2ac4e3f03b2"
+
+[[entry]]
+kind = "result"
+sealed = "048f85dca5b82d86dc3c850f14e3876123de0bba498f9d0535bffc6727ef9972"
+head = "89ca0267f6b1fbbd81980e7fa90af4db3813b40e"
+outcome = "passed"
+problems = 0
+made = "8f4b193fd94432fa34e1b9a30fd94575be9bd9bf9f1eb4d76163e544b5da0628"
+answers = "eda4d868c6c050ac696e0224f60db16acfff8f7e93519267d4d71a0ba9a4c61c"
+source = "f918ee6bf844b3e5e5f034e99710f6801aae721c0ded2f2e04fab2ac4e3f03b2"
+readers = { "snowflake" = { read = 1 } }
+directions = { "snowflake to snowflake" = { exact = 1 }, "snowflake to databricks" = { exact = 1 }, "snowflake to bigquery" = { exact = 1 }, "snowflake to postgres" = { exact = 1 }, "snowflake to clickhouse" = { exact = 1 }, "snowflake to duckdb" = { exact = 1 } }
