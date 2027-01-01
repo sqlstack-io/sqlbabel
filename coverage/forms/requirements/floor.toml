@@ -1525,3 +1525,15 @@ constant_type = "float64"
 types = [
   { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
 ]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.floor"]
+sql = "floor(a / 1)"
+operation = "round a floating-point number into a BIGINT"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "1"], on_zero = "error", past = "infinity or zero" }]
+rounding = "down"
+constant_type = "int32"
+types = [
+  { a = "int64", inner = "float64", inner_as_float = { a = "nearest", "1" = "nearest" }, result = "int64" },
+]
