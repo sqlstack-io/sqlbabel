@@ -153,6 +153,10 @@ def direction_outcome(
                 requirement=requirement, row=row, theirs=pair[1]
             ):
                 return WRONG
+            if requirement.warehouse != target and _hides_a_large_number(
+                requirement=requirement, row=row, answer=pair[1]
+            ):
+                return WRONG
             continue
         missed: str | None = missed_failure(requirement=requirement, row=row, pair=pair)
         if missed in differences:
@@ -213,6 +217,15 @@ def _text_outcome(
             continue
         return WRONG
     return KNOWN_DIFFERENCE if others else EXACT
+
+
+def _hides_a_large_number(*, requirement: Requirement, row: Row, answer: Answer) -> bool:
+    """Whether both sides are NULL where only the source may miss a number too large."""
+    failed: Answer = {"error": OUT_OF_RANGE}
+    return (
+        answer is None
+        and missed_failure(requirement=requirement, row=row, pair=(None, failed)) == MISSED_LARGE
+    )
 
 
 def _is_wrong_number(*, requirement: Requirement, row: Row, theirs: Answer) -> bool:

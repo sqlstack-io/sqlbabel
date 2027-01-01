@@ -17,14 +17,14 @@ use crate::writers::main::write::write;
 use crate::writers::models::Differences;
 use crate::writers::tests::helpers::{
     DIGIT, absolute_seeded, around_safe, around_safe_beside, as_float, bigquery_float_divide,
-    bigquery_multiply, bigquery_square_plus, bits_of, clickhouse_common, clickhouse_divide,
-    column_times_divide, decimal_cast, digit_divide, divide_to_one_decimal, float_divide,
-    float_power, float_secant, greatest_beside_digit, is_nan, largest_size, long_side,
-    missed_large, missed_root, nan_replaced, plain_column, plus_column, postgres_arithmetic,
-    postgres_divide, safe_cosecant, safe_decimal_add, safe_divide, safe_float_multiply, safe_power,
-    safe_root, safe_round, safe_whole_divide, seeded, short_cast, short_divide, short_hex,
-    short_sum, try_common, unsigned_round, whole_add, whole_sum, wide_cast, wide_negate,
-    wrapping_negate, wrapping_pmod, wrapping_round,
+    bigquery_multiply, bigquery_square_plus, bigquery_sum_over_nullif, bits_of, clickhouse_common,
+    clickhouse_divide, column_times_divide, decimal_cast, digit_divide, divide_to_one_decimal,
+    float_divide, float_power, float_secant, greatest_beside_digit, is_nan, largest_size,
+    long_side, missed_large, missed_root, nan_replaced, plain_column, plus_column,
+    postgres_arithmetic, postgres_divide, safe_cosecant, safe_decimal_add, safe_divide,
+    safe_float_multiply, safe_power, safe_root, safe_round, safe_whole_divide, seeded, short_cast,
+    short_divide, short_hex, short_sum, try_common, unsigned_round, whole_add, whole_sum,
+    wide_cast, wide_negate, wrapping_negate, wrapping_pmod, wrapping_round,
 };
 use crate::writers::tests::test_types::{
     DifferenceTestCase, HiddenErrorTestCase, MissingRecipeTestCase,
@@ -721,6 +721,13 @@ fn given_an_answer_wider_than_the_warehouse_holds_when_writing_then_only_whole_d
             warehouse: Warehouse::Databricks,
             allowed: Differences::Refused,
             expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "nor do they when the sum is checked against its type first",
+            node: bigquery_sum_over_nullif(),
+            warehouse: Warehouse::Snowflake,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![TOO_LARGE]),
         },
         DifferenceTestCase {
             description: "ClickHouse holds 76 digits",

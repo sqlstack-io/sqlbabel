@@ -360,6 +360,37 @@ pub(crate) fn bigquery_square_plus() -> Node {
     }
 }
 
+/// BigQuery's `(a + 1) / NULLIF(b, 0)` on whole `NUMERIC(29, 0)` columns. The sum's type has 9 decimals and the sum has none.
+pub(crate) fn bigquery_sum_over_nullif() -> Node {
+    let kind = |precision: u8, scale: u8| DecimalType { precision, scale };
+    let column = |name: &str| {
+        Node::Column(Column {
+            relation: None,
+            name: name.to_owned(),
+        })
+    };
+    let sum = Node::Operation {
+        operation: Operation::Arithmetic {
+            operator: Operator::Add,
+            left: kind(29, 0),
+            right: kind(1, 0),
+            result: kind(38, 9),
+            steps: Steps::Exact,
+        },
+        operands: vec![column("a"), Node::Value(Value::Integer(1))],
+    };
+    Node::Operation {
+        operation: Operation::ExactDivide {
+            dividend: kind(38, 9),
+            divisor: kind(29, 0),
+            result: DivideResult::Fixed(kind(38, 9)),
+            rounding: Rounding::HalfAwayFromZero,
+            on_zero: OnZero::Null,
+        },
+        operands: vec![sum, column("b")],
+    }
+}
+
 /// BigQuery's multiply of a BIGNUMERIC and a digit. Its answer's type has 76 digits, but no answer needs more than 20.
 pub(crate) fn bigquery_multiply() -> Node {
     Node::Operation {

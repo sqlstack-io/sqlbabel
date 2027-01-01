@@ -7,8 +7,13 @@ import pytest
 from scripts.form_progress._helpers.read import parse_requirements
 from scripts.form_progress.main.judging.missed_failure import missed_failure
 from scripts.form_progress.main.judging.true_to_tree import is_true_to_tree
+from scripts.form_progress.main.rows.required_rows import required_rows
 from scripts.form_progress.types import Answer
-from tests.unit.scripts.form_progress._test_types import FloatRowTestCase, MissedFailureTestCase
+from tests.unit.scripts.form_progress._test_types import (
+    FloatRowTestCase,
+    MissedFailureTestCase,
+    QuotientRowTestCase,
+)
 from tests.unit.scripts.form_progress.helpers import direction_of
 
 _ENTRY: str = """
@@ -43,6 +48,18 @@ _REST_LEFT, _REST_RIGHT, _DIVIDE_LEFT, _DIVIDE_RIGHT, _HELD_LEFT = parse_require
     )
     + _SNOWFLAKE.format(
         warehouse="snowflake", sql="(a + a) / b", operation="exact divide", operands=_HELD
+    )
+)
+(_FEWER_DECIMALS,) = parse_requirements(
+    'form = "Remainder"\n'
+    + _REMAINDER.format(
+        warehouse="databricks",
+        sql="(a + b) % b",
+        operation="remainder",
+        operands='{ operation = "add", operands = ["a", "b"] }, "b"',
+    ).replace(
+        "b = [38, 0], inner = [38, 0], result = [38, 0]",
+        "b = [38, 10], inner = [38, 6], result = [38, 10]",
     )
 )
 _JUST_FITS: str = "4" + "9" * 37
@@ -154,6 +171,24 @@ def test_given_a_sources_own_answer_when_checked_then_null_stands_only_for_a_fai
             "wrong",
         ),
         FloatRowTestCase(
+            "both missed it",
+            _REST_LEFT,
+            (_TOO_LARGE_TWICE, "0"),
+            None,
+            None,
+            [_MISSED, _GENERIC],
+            "wrong",
+        ),
+        FloatRowTestCase(
+            "both NULL beside a sum that fits",
+            _REST_LEFT,
+            (_JUST_FITS, "0"),
+            None,
+            None,
+            [_MISSED, _GENERIC],
+            "known_difference",
+        ),
+        FloatRowTestCase(
             "a failure for a number 128 bits hold",
             _HELD_LEFT,
             (_LAST_HELD, "0"),
@@ -171,3 +206,17 @@ def test_given_a_missed_decimal_when_directions_are_judged_then_only_its_own_nam
 ) -> None:
     found: str = direction_of(test_case=test_case, column={"decimal": [38, 0]})
     assert found == test_case.expected_outcome
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        QuotientRowTestCase("the last that fits", ("9" * 32, "0")),
+        QuotientRowTestCase("one past it", ("1" + "0" * 32, "0")),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_sum_with_fewer_decimals_than_a_side_when_rows_are_asked_for_then_both_ends_are(
+    test_case: QuotientRowTestCase,
+) -> None:
+    assert test_case.expected_row in required_rows(_FEWER_DECIMALS)

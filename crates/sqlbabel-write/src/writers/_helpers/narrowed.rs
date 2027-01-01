@@ -627,10 +627,15 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
 
 /// The type of an operation's answer. `None` for a column, a constant, or an answer without one type.
 pub(crate) fn written_type(node: &Node) -> Option<DecimalType> {
-    let Node::Operation { operation, .. } = node else {
+    let Node::Operation {
+        operation,
+        operands,
+    } = node
+    else {
         return None;
     };
     match *operation {
+        Operation::DecimalWithin { .. } => operands.first().and_then(written_type),
         Operation::Arithmetic { result, .. }
         | Operation::ExactDivide {
             result: DivideResult::Fixed(result),
@@ -672,7 +677,6 @@ pub(crate) fn written_type(node: &Node) -> Option<DecimalType> {
         | Operation::WholeReplace { .. }
         | Operation::ToWhole { .. }
         | Operation::WholeWithin(_)
-        | Operation::DecimalWithin { .. }
         | Operation::Bucket { .. }
         | Operation::Common { .. }
         | Operation::FloatArithmetic { .. }

@@ -100,10 +100,10 @@ pub const MISSED_ROOT: KnownDifference = KnownDifference {
     largest_gap: "none: no number changes, but NULL can become an error",
 };
 
-/// BigQuery and Databricks can answer NULL without noticing that a number beside a divisor that becomes NULL is too large.
+/// Snowflake, BigQuery and Databricks can answer NULL without noticing that one side of a divide is too large beside a NULL.
 pub const MISSED_LARGE: KnownDifference = KnownDifference {
     name: "number too large that went unnoticed",
-    reason: "BigQuery and Databricks can return NULL where the divisor is NULL, or a zero that the query turns into NULL, without noticing that the number being divided is too large for its type. BigQuery was seen to do it for `MOD` in a table of one row, and Databricks for both on values written in the query. The SQL here always fails on such a number.",
+    reason: "Snowflake, BigQuery and Databricks can return NULL for a divide or a remainder without noticing that one of its numbers is too large for its type. They can miss the number being divided where the divisor is NULL, or a zero that the query turns into NULL, and the divisor where the number being divided is NULL. Snowflake was seen to do it for decimals and BigQuery for `MOD` and `DIV`, in a table of one row, and Databricks on values written in the query. The SQL here always fails on such a number.",
     largest_gap: "none: no number changes, but NULL can become an error",
 };
 

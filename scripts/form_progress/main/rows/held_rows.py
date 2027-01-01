@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from fractions import Fraction
 from itertools import product
 
 from scripts.form_progress._helpers.operation_rows import are_held
@@ -28,7 +29,7 @@ def held_rows(*, requirement: Requirement, step: Step) -> list[Row]:
         kind: object = requirement.columns.get(name or "")
         if name is None or not isinstance(kind, DecimalType):
             continue
-        steps: int = times * 10 ** (step.result.scale - kind.scale)
+        steps: Fraction = times * Fraction(10) ** (step.result.scale - kind.scale)
         values: list[str] = [
             decimal_text(steps=sign * (end // steps + more), kind=kind)
             for end, more, sign in product((10**MAX_PRECISION, HELD_128_LIMIT), (-1, 0, 1), (1, -1))
