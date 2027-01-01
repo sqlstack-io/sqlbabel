@@ -104,10 +104,10 @@ fn held(node: &Node, warehouse: Warehouse) -> Node {
     }
 }
 
-/// Whether `warehouse` gives some numbers past `kind` without an error: a BIGNUMERIC has one digit more, and the 128 bits that Snowflake and ClickHouse keep 38 digits in hold up to 1.7e38. ClickHouse's own steps are left as they are.
+/// Whether `warehouse` gives some numbers past `kind` without an error: a BIGNUMERIC has one digit more, and the 128 bits that Snowflake and ClickHouse keep 38 digits in hold up to 1.7e38. A type of more digits is BIGNUMERIC's own, which holds up to 5.7e38 and fails past that by itself. ClickHouse's own steps are left as they are.
 fn holds_more(operation: Operation, kind: DecimalType, warehouse: Warehouse) -> bool {
     match warehouse {
-        Warehouse::BigQuery => true,
+        Warehouse::BigQuery => kind.precision <= MAX_PRECISION,
         Warehouse::Snowflake => kind.precision == MAX_PRECISION,
         Warehouse::ClickHouse => {
             kind.precision == MAX_PRECISION
