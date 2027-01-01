@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.178.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.177.0...v0.178.0) (2027-01-01)
+
+
+### Features
+
+* **forms:** translate the remaining Numbers forms between six warehouses ([#1197](https://github.com/sqlstack-io/sqlbabel/issues/1197)) ([57eab2e](https://github.com/sqlstack-io/sqlbabel/commit/57eab2e84aa2718a974fb46a845977a3f20635ce))
+* **tree:** translate whole-number divide and remainder ([#1164](https://github.com/sqlstack-io/sqlbabel/issues/1164)) ([3b8caeb](https://github.com/sqlstack-io/sqlbabel/commit/3b8caebfb194715ddb4213d8124af49a782f69fa))
+
+
+### Bug Fixes
+
+* **tree:** notice a divide by zero beside a column defined as NULL ([#1163](https://github.com/sqlstack-io/sqlbabel/issues/1163)) ([6dec958](https://github.com/sqlstack-io/sqlbabel/commit/6dec95861ea8cb88a945163abb5d14f763474889))
+* **write:** settle the other side before leaving a whole number uncast ([#1165](https://github.com/sqlstack-io/sqlbabel/issues/1165)) ([3f443be](https://github.com/sqlstack-io/sqlbabel/commit/3f443be95a2cd806bd1dbe32d48bda2fedf82b4b))
+
 ## [0.177.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.176.0...v0.177.0) (2027-01-01)
 
 
