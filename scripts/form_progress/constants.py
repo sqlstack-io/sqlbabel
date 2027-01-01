@@ -575,6 +575,16 @@ FEWEST_LIMITED_BITS: int = 64
 CAST_WHOLE: str = "cast to a whole number"
 CAST_DECIMAL: str = "cast to a decimal"
 CASTS: tuple[str, ...] = (CAST_WHOLE, CAST_DECIMAL)
+SEEDED: str = "random number from a seed"
+SEEDED_FUNCTION: str = "function"
+NORMAL_NUMBERS: str = "databricks randn"
+WHOLE_NUMBERS: str = "snowflake random"
+SEEDED_CALLS: dict[str, str] = {
+    "databricks rand": "rand",
+    "databricks random": "random",
+    NORMAL_NUMBERS: "randn",
+    WHOLE_NUMBERS: "RANDOM",
+}
 NEGATE_WHOLE: str = "negate a whole number"
 ROUND_WHOLE: str = "round a whole number"
 AS_DECIMAL: str = "whole number as a decimal"
@@ -686,6 +696,7 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     **dict.fromkeys(COMMON, (PAST, FAILS)),
     CAST_WHOLE: (PAST, CHECKED_NULL),
     CAST_DECIMAL: (CHECKED_NULL,),
+    SEEDED: (SEEDED_FUNCTION,),
     NEGATE_WHOLE: (PAST,),
     ROUND_WHOLE: (DIGITS, ROUNDING, PAST),
     AS_DECIMAL: (),
@@ -746,6 +757,7 @@ EXACT: str = "exact"
 KNOWN_DIFFERENCE: str = "known_difference"
 OVERFLOW_DIFFERS: str = "overflow_differs"
 BOTH_DIFFER: str = "known_difference_and_overflow_differs"
+KEPT_AS_WRITTEN: str = "kept_as_written"
 REFUSED: str = "refused"
 NOT_TESTED: str = "not_tested"
 WRONG: str = "wrong"
@@ -756,6 +768,7 @@ OUTCOMES: tuple[str, ...] = (
     KNOWN_DIFFERENCE,
     OVERFLOW_DIFFERS,
     BOTH_DIFFER,
+    KEPT_AS_WRITTEN,
     REFUSED,
     NOT_READ,
     NOT_TESTED,

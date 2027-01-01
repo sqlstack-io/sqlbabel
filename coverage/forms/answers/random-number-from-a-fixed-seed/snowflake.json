@@ -1,0 +1,19 @@
+{
+"engine":"10.44.109",
+"recorded":"2027-01-01",
+"statement":"SELECT i, CAST({sql} AS VARCHAR) AS answer FROM (SELECT column1 AS i, CAST(column2 AS NUMBER(10,2)) AS \"a\" FROM (VALUES (0,'1'))) AS t",
+"inputs":[
+[[]]
+],
+"expressions":[
+{"sql":"RANDOM(0)","columns":[],"answer_type":[19,0],"inputs":0,"answers":["2947667278772165694"]},
+{"sql":"RANDOM(1)","columns":[],"answer_type":[19,0],"inputs":0,"answers":["2469588189546311528"]},
+{"sql":"RANDOM(-1)","columns":[],"answer_type":[19,0],"inputs":0,"answers":["478026398904862820"]},
+{"sql":"RANDOM((-1))","columns":[],"inputs":0,"answers":["478026398904862820"]},
+{"sql":"RANDOM(9007199254740992)","columns":[],"answer_type":[19,0],"inputs":0,"answers":["4718999254760663644"]},
+{"sql":"RANDOM(9007199254740993)","columns":[],"answer_type":[19,0],"inputs":0,"answers":["-5033076137891474666"]},
+{"sql":"RANDOM(9223372036854775807)","columns":[],"answer_type":[19,0],"inputs":0,"answers":["-8342572904866118936"]},
+{"sql":"RANDOM(-9223372036854775808)","columns":[],"answer_type":[19,0],"inputs":0,"answers":["-4584721781630156119"]},
+{"sql":"RANDOM((-9223372036854775808))","columns":[],"inputs":0,"answers":["-4584721781630156119"]}
+]
+}

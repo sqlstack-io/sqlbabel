@@ -37,6 +37,7 @@ from scripts.form_progress.constants import (
     ROUND,
     ROUND_FLOAT,
     ROUND_WHOLE,
+    SEEDED,
     SIGN,
     SIGN_FLOAT,
     SQUARE_ROOT,
@@ -99,6 +100,8 @@ def _types(*, step: Step, requirement: Requirement) -> dict[str, Any]:
         shape_of(kind) if (kind := kind_of(operand=operand, requirement=requirement)) else None
         for operand in step.operands
     ]
+    if step.operation == SEEDED:
+        return {}
     result: list[int] | str = shape_of(step.result) if step.result else BY_VALUE
     if step.operation in (
         *FLOAT_OPERATIONS,

@@ -16,6 +16,8 @@ from scripts.form_progress.constants import (
     NULL_STEPS,
     OUT_OF_RANGE,
     PAST,
+    SEEDED,
+    SEEDED_FUNCTION,
     STEPS,
     WHOLE_DIGITS,
     ZERO_AND_LIMITS,
@@ -26,6 +28,7 @@ from scripts.form_progress.main.casts.is_hidden_past import is_hidden_past
 from scripts.form_progress.main.judging.child_fails import child_fails
 from scripts.form_progress.main.judging.common_failure import common_failure
 from scripts.form_progress.main.judging.counts_too_large import counts_too_large
+from scripts.form_progress.main.judging.is_seeded_number import is_seeded_number
 from scripts.form_progress.main.judging.last_steps import last_steps
 from scripts.form_progress.main.judging.must_fail import must_fail
 from scripts.form_progress.main.judging.text_answer import text_answer
@@ -35,6 +38,8 @@ from scripts.form_progress.types import Answer, Row, Values
 
 def is_true_to_tree(*, requirement: Requirement, row: Row, own: Answer) -> bool:
     """Whether the warehouse's own answer is the required one, to the last bit but for a power."""
+    if isinstance(requirement.asks, Step) and requirement.asks.operation == SEEDED:
+        return is_seeded_number(function=requirement.asks.settings[SEEDED_FUNCTION], answer=own)
     values: Values = values_of(requirement=requirement, row=row)
     is_null_cast: bool = is_cast_of_null(requirement=requirement, values=values)
     if own == {"error": CAST_OF_NULL}:

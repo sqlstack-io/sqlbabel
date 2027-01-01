@@ -40,6 +40,7 @@ from scripts.form_progress.constants import (
     OVERFLOWS,
     QUOTIENT_DECIMALS,
     REFUSED,
+    SEEDED,
     SKIPPED,
     TOO_LARGE,
     TOO_LARGE_ELSEWHERE,
@@ -57,6 +58,7 @@ from scripts.form_progress.main.judging.counts_too_large import counts_too_large
 from scripts.form_progress.main.judging.float_row import float_row
 from scripts.form_progress.main.judging.missed_failure import missed_failure
 from scripts.form_progress.main.judging.null_when_large import is_null_when_large
+from scripts.form_progress.main.judging.seeded_outcome import seeded_outcome
 from scripts.form_progress.main.judging.text_answer import text_answer
 from scripts.form_progress.main.judging.too_large_elsewhere import is_too_large_elsewhere
 from scripts.form_progress.models import (
@@ -79,6 +81,14 @@ def direction_outcome(
     answers: dict[str, AnswerFile],
 ) -> str:
     """What the SQL written now for `target` is, judged by what `target` really answered."""
+    if isinstance(requirement.asks, Step) and requirement.asks.operation == SEEDED:
+        return seeded_outcome(
+            requirement=requirement,
+            step=requirement.asks,
+            shown=shown,
+            target=target,
+            answers=answers,
+        )
     written: dict[str, Any] = shown.written.get(target, {})
     sql: object = written.get("sql")
     if not isinstance(sql, str):

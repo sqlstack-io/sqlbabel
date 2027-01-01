@@ -36,6 +36,7 @@ from scripts.form_progress.constants import (
     REPLACE_FLOAT,
     ROUND,
     ROUND_WHOLE,
+    SEEDED,
     SQUARE_ROOT,
     SUBTRACT,
     WHOLE_DIGITS,
@@ -61,6 +62,8 @@ from scripts.form_requirements.models import DecimalType
 def required_rows(requirement: Requirement) -> tuple[Row, ...]:
     """One value for each column, in the columns' order. Nobody writes these down by hand."""
     steps: tuple[Step, ...] = steps_of(requirement.asks)
+    if any(step.operation == SEEDED for step in steps):
+        return ((),)
     rows: list[Row] = (
         _one_column(requirement=requirement, steps=steps)
         if len(requirement.columns) == 1
