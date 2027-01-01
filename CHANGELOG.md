@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.177.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.176.0...v0.177.0) (2027-01-01)
+
+
+### Features
+
+* **tree:** translate ABS and SIGN between all six warehouses ([#1162](https://github.com/sqlstack-io/sqlbabel/issues/1162)) ([d8f52a2](https://github.com/sqlstack-io/sqlbabel/commit/d8f52a296b0ad37883a23d58ed1788168764f181))
+
 ## [0.176.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.175.1...v0.176.0) (2027-01-01)
 
 
