@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from fractions import Fraction
 
+from scripts.form_progress._helpers.steps import nulls_divisor
 from scripts.form_progress.constants import BESIDE_NULL
-from scripts.form_progress.main.judging.nulls_divisor import nulls_divisor
 from scripts.form_progress.models import Requirement, Step
 
 
