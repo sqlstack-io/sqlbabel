@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from fractions import Fraction
+from itertools import product
 from typing import Any
 
 from scripts.form_requirements.constants import (
@@ -1024,3 +1025,13 @@ OUTCOMES: tuple[str, ...] = (
 )
 REFUSALS: tuple[str, ...] = ("Unsupported", "UnsupportedTypes")
 BESIDE_ROUNDED: tuple[str, ...] = ("1", "-2.5", "NaN")
+BESIDE_IN_SUM: tuple[str, ...] = ("0", "1")
+BESIDE_IN_PRODUCT: tuple[str, ...] = ("1", "-3")
+CAST_PAIRS: tuple[tuple[str | None, str | None], ...] = (
+    *product(("1e-200", "-1e-200"), ("1e-200", "1e200")),
+    *product(("1e-160", "1e200"), ("1e-160", "1e200")),
+    *product(("1e-30", "-1e-30", "1e30"), ("1e-30", "1e30")),
+    *product(("1e-20", "1e10"), ("1e-20", "1e10")),
+    *product((None, "1", "0"), ("0", "-0.0")),
+    *product((None, "0", "1"), (None, "1", "8", "1e-200")),
+)

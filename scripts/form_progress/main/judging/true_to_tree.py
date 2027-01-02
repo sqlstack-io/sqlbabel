@@ -10,6 +10,7 @@ from scripts.form_progress._helpers.steps import is_float_answer, steps_of
 from scripts.form_progress.constants import (
     ANY_OTHER,
     BESIDE_ZERO,
+    CAST_FLOAT,
     CAST_OF_NULL,
     CASTS,
     DECIMAL_ROOT,
@@ -26,6 +27,7 @@ from scripts.form_progress.constants import (
     STEPS,
     WHOLE_DIGITS,
 )
+from scripts.form_progress.main.casts.cast_float_failure import cast_float_failure
 from scripts.form_progress.main.casts.cast_of_null import is_cast_of_null
 from scripts.form_progress.main.casts.cast_past import is_cast_past
 from scripts.form_progress.main.casts.is_hidden_past import is_hidden_past
@@ -100,12 +102,14 @@ def is_true_to_tree(
 
 def _is_exact_answer(*, requirement: Requirement, row: Row, own: Answer) -> bool:
     """The same for a decimal or a whole number. Other failures are judged beside other answers."""
-    failure: str | None = common_failure(requirement=requirement, row=row)
+    values: Values = values_of(requirement=requirement, row=row)
+    failure: str | None = common_failure(requirement=requirement, row=row) or cast_float_failure(
+        operand=requirement.asks, values=values, requirement=requirement
+    )
     if failure:
         return own == {"error": failure}
     if isinstance(own, dict):
         return _is_explained(requirement=requirement, row=row, error=own["error"])
-    values: Values = values_of(requirement=requirement, row=row)
     if (
         child_fails(operand=requirement.asks, values=values, requirement=requirement)
         if own is None
@@ -136,7 +140,7 @@ def _is_explained(*, requirement: Requirement, row: Row, error: str) -> bool:
         step.settings.get(PAST) == NULL_PAST or step.settings.get(STEPS) == NULL_STEPS
         for step in steps
     )
-    is_cast: bool = any(step.operation in CASTS for step in steps)
+    is_cast: bool = any(step.operation in (*CASTS, CAST_FLOAT) for step in steps)
     if (
         not is_safe
         and not is_cast

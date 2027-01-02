@@ -31,6 +31,7 @@ from scripts.form_progress.constants import (
     STEPS,
     SUBTRACT,
 )
+from scripts.form_progress.main.casts.cast_float_failure import cast_float_failure
 from scripts.form_progress.main.judging.goes_unnoticed import goes_unnoticed
 from scripts.form_progress.main.judging.has_room import has_room
 from scripts.form_progress.models import Requirement, Step
@@ -44,7 +45,7 @@ def child_fails(
 ) -> bool:
     """Whether it must fail, on `target` or the source. Only a marked source misses it by NULL."""
     if isinstance(operand, Step) and operand.operation == CAST_FLOAT:
-        return worked_out(operand=operand, values=values, requirement=requirement).too_large
+        return bool(cast_float_failure(operand=operand, values=values, requirement=requirement))
     if not isinstance(operand, Step) or any(
         is_float_answer(operand=one, requirement=requirement) for one in operand.operands
     ):

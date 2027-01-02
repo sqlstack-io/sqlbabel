@@ -246,8 +246,12 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   says in `ends` whether the number can be NaN or past an end at all. It cannot, so `ends` is `never`, when it is the quotient of
   two whole numbers and the first has at most 32 bits or the second is written and is not 0, 1 or -1. The checker works that out from the
   types itself. The answers are compared as whole numbers, because floating point does not hold 9223372036854775807.
-- `cast a floating-point number to a decimal` has no settings. Databricks's `floor` and `ceil` with digits do it to a column
-  before they round, into DECIMAL(30,15) for a 64-bit one and DECIMAL(14,7) for a 32-bit one. It takes the shortest text that reads back as
+- `cast a floating-point number to a decimal` has no settings. Databricks's `floor` and `ceil` with digits do it to a column,
+  or to one calculation of columns and written numbers, before they round: into DECIMAL(30,15) for a 64-bit number and
+  DECIMAL(14,7) for a 32-bit one. The calculation is first rounded to its own width, so `floor(4.35 * 100, 2)` of two 64-bit
+  columns is 434.99. A zero divisor in it must fail as one, and NULL over zero is NULL. Where a product or quotient rounds to
+  zero, PostgreSQL fails, which is "outside what floating point holds". The checker accepts that only there: not for an exact
+  zero, a smaller number that is kept, or another warehouse. It takes the shortest text that reads back as
   the number, as a 64-bit number at either width, and rounds that once, halves away from zero. So `ceil(5e-16, 0)` is 1, and
   `floor(999999999999999.9, 2)` ends in .90, where the exact number ends in .875. In a 32-bit column `floor(6.2, 1)` is 6.1, because the
   column holds 6.199999809265137. For 32 bits the exact number gives the same decimal as the text. NaN, infinity and numbers from 1e15 on,

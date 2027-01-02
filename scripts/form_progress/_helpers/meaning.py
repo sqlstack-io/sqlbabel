@@ -88,6 +88,7 @@ from scripts.form_progress.constants import (
     ZERO_OR_TOO_LARGE,
 )
 from scripts.form_progress.exceptions import UnsupportedColumnsError
+from scripts.form_progress.main.casts.float_inside_cast import float_inside_cast
 from scripts.form_progress.main.judging.wrapped_round import wrapped_round
 from scripts.form_progress.main.roundings.rounded_quotient import rounded_quotient
 from scripts.form_progress.models import Requirement, Step, Worked
@@ -403,7 +404,7 @@ def _of_column(*, step: Step, values: Values, requirement: Requirement) -> Worke
     if step.operation == TRUTH_AS_NUMBER:
         return _checked_column(step=step, values=values, requirement=requirement)
     if step.operation == CAST_FLOAT:
-        return _decimal_of_column(step=step, values=values, requirement=requirement)
+        return _decimal_of_float(step=step, values=values, requirement=requirement)
     return _rounded_column(step=step, values=values, requirement=requirement)
 
 
@@ -422,18 +423,16 @@ def _rounded_column(*, step: Step, values: Values, requirement: Requirement) -> 
     return Worked(number=Fraction(number), too_large=False)
 
 
-def _decimal_of_column(*, step: Step, values: Values, requirement: Requirement) -> Worked:
-    """A floating-point column cast to a decimal. NaN and infinity are as much past it as 1e300."""
-    name: str | None = column_of(operand=step.operands[0], requirement=requirement)
-    kind: NumberType | None = requirement.columns.get(name) if name else None
-    if name is None or not isinstance(kind, FloatType) or not isinstance(step.result, DecimalType):
+def _decimal_of_float(*, step: Step, values: Values, requirement: Requirement) -> Worked:
+    """A column or one calculation cast to a decimal. NaN and infinity are past it, as 1e300 is."""
+    if not isinstance(step.result, DecimalType):
         raise UnsupportedColumnsError(requirement.sql)
-    text: str | None = values[name]
-    if text is None:
+    inside: float | None = float_inside_cast(
+        operand=step.operands[0], values=values, requirement=requirement
+    ).number
+    if inside is None:
         return Worked(number=None, too_large=False)
-    number: Fraction | None = text_as_decimal(
-        value=float_of(text=text, kind=kind), scale=step.result.scale
-    )
+    number: Fraction | None = text_as_decimal(value=inside, scale=step.result.scale)
     return Worked(number=number, too_large=number is None or not _fits(step=step, number=number))
 
 

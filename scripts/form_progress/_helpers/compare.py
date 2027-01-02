@@ -26,6 +26,7 @@ from scripts.form_progress.constants import (
     DIVIDES,
     EXACT,
     EXTREMES,
+    FLOAT_LIMITS,
     HOLDS_PAST_ITS_DIGITS,
     KNOWN_DIFFERENCE,
     MISSED_FAILURES,
@@ -38,6 +39,7 @@ from scripts.form_progress.constants import (
     OUT_OF_RANGE,
     OVERFLOW_DIFFERS,
     OVERFLOWS,
+    POSTGRES,
     QUOTIENT_DECIMALS,
     REFUSED,
     SEEDED,
@@ -51,6 +53,7 @@ from scripts.form_progress.constants import (
     WRONG,
     ZERO_SIGNS,
 )
+from scripts.form_progress.main.casts.is_lost_to_underflow import is_lost_to_underflow
 from scripts.form_progress.main.casts.judge_cast_row import judge_cast_row
 from scripts.form_progress.main.judging.child_fails import child_fails
 from scripts.form_progress.main.judging.common_answered import is_common_answered
@@ -287,6 +290,8 @@ def _is_allowed(
         return NULL_OVER_ZERO in differences and _is_null_over_zero(
             operand=requirement.asks, values=dict(zip(requirement.columns, row, strict=True))
         )
+    if target == POSTGRES and is_lost_to_underflow(requirement=requirement, row=row, pair=pair):
+        return FLOAT_LIMITS in differences
     wrong_past: set[str] = names_of_wrong_answers(requirement)
     if wrong_past and wrong_past <= set(differences):
         if not is_wrapped(requirement=requirement, row=row, own=own):

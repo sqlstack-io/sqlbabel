@@ -196,7 +196,7 @@ def _innermost(*, table: dict[str, Any], types: dict[str, Any], upper: bool) -> 
             _converted(
                 operand=_stored(name=one, upper=upper),
                 decimal=types.get("innermost_as_decimal", {}).get(one),
-                rule=None,
+                rule=types.get("innermost_as_float", {}).get(one),
                 result=types.get("innermost"),
             )
             if isinstance(one, str)

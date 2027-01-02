@@ -23,6 +23,7 @@ from scripts.form_progress.constants import (
 )
 from scripts.form_progress.exceptions import UnsupportedColumnsError
 from scripts.form_progress.main.rows.bigint_rows import bigint_rows
+from scripts.form_progress.main.rows.cast_float_rows import cast_float_rows
 from scripts.form_progress.main.rows.product_over_column import product_over_column
 from scripts.form_progress.main.rows.rounded_twice_rows import rounded_twice_rows
 from scripts.form_progress.models import Requirement, Step
@@ -52,7 +53,7 @@ def round_rows(*, requirement: Requirement, step: Step) -> list[Row]:
         (operand,) = operand.operands
     digits: int = step.settings[DIGITS]
     if isinstance(operand, Step) and operand.operation == CAST_FLOAT:
-        return []
+        return cast_float_rows(requirement=requirement, cast=operand, digits=digits)
     column: AnswerType | None = kind_of(operand=operand, requirement=requirement)
     if not isinstance(operand, Step):
         texts: list[str] = []

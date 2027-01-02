@@ -6,7 +6,7 @@ form = "Ceiling"
 [not_covered.columns]
 "a Databricks 32-bit column given more digits before the point than it has, such as ceil(a, -8)" = "the answer is 0 or a number longer than the column holds, and decimals refuse it too"
 "Databricks ceil(a, 2) of a floating-point column beside another column, or inside another function" = "on a row written in the query Databricks gives NULL for NaN and infinity, which then depends on the other column or becomes another answer"
-"a calculation inside Databricks ceil(a, 2) of a floating-point column" = "not measured; only a column alone was"
+"more than one calculation, a function, or a divide that gives NULL on zero inside Databricks ceil(a, 2) of floating-point columns" = "not measured; only a column or one calculation was"
 
 [[left_out]]
 claim = "a Databricks 32-bit column given more digits before the point than it has, such as ceil(a, -8)"
@@ -31,14 +31,16 @@ refused = [
 read = { sql = "ceil(a, 2) + 1", a = "float64" }
 
 [[left_out]]
-claim = "a calculation inside Databricks ceil(a, 2) of a floating-point column"
+claim = "more than one calculation, a function, or a divide that gives NULL on zero inside Databricks ceil(a, 2) of floating-point columns"
 warehouse = "databricks"
 refused = [
-  { sql = "ceil(a / 3, 2)", a = "float32" },
-  { sql = "ceil(a / 3, 2)", a = "float64" },
-  { sql = "ceil(-a, 2)", a = "float64" },
+  { sql = "ceil(a * b + 1, 2)", a = "float64", b = "float64" },
+  { sql = "ceil(sqrt(a), 2)", a = "float64" },
+  { sql = "ceil(round(a, 3), 2)", a = "float64" },
+  { sql = "ceil(a / nullif(b, 0), 2)", a = "float64", b = "float64" },
+  { sql = "ceil(try_divide(a, b), 2)", a = "float64", b = "float64" },
 ]
-read = { sql = "ceil(a, 2)", a = "float64" }
+read = { sql = "ceil(a * b, 2)", a = "float64", b = "float64" }
 
 [[requirement]]
 warehouse = "snowflake"
@@ -1891,4 +1893,135 @@ on_zero = "error"
 types = [
   { a = "float64", inner = [18, 2], innermost = [30, 15], result = [3, 2] },
   { a = "float32", inner = [10, 2], innermost = [14, 7], result = [3, 2] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.ceil"]
+sql = "ceil(-a, 2)"
+operation = "round"
+operands = [{ operation = "cast a floating-point number to a decimal", operands = [{ operation = "negate a floating-point number", operands = ["a"] }] }]
+digits = 2
+rounding = "up"
+types = [
+  { a = "float64", inner = [30, 15], innermost = "float64", result = [18, 2] },
+  { a = "float32", inner = [14, 7], innermost = "float32", result = [10, 2] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.ceil"]
+sql = "ceil(a + b, 2)"
+operation = "round"
+operands = [{ operation = "cast a floating-point number to a decimal", operands = [{ operation = "add floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }] }]
+digits = 2
+rounding = "up"
+types = [
+  { a = "float64", b = "float64", inner = [30, 15], innermost = "float64", result = [18, 2] },
+  { a = "float32", b = "float32", inner = [14, 7], innermost = "float32", result = [10, 2] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.ceil"]
+sql = "ceil(a * b, 2)"
+operation = "round"
+operands = [{ operation = "cast a floating-point number to a decimal", operands = [{ operation = "multiply floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }] }]
+digits = 2
+rounding = "up"
+types = [
+  { a = "float64", b = "float64", inner = [30, 15], innermost = "float64", result = [18, 2] },
+  { a = "float32", b = "float32", inner = [14, 7], innermost = "float32", result = [10, 2] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.ceil"]
+sql = "ceil(a / b, 2)"
+operation = "round"
+operands = [{ operation = "cast a floating-point number to a decimal", operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error", past = "infinity or zero" }] }]
+digits = 2
+rounding = "up"
+types = [
+  { a = "float64", b = "float64", inner = [30, 15], innermost = "float64", result = [18, 2] },
+  { a = "float32", b = "float32", innermost_as_float = { a = "nearest", b = "nearest" }, inner = [30, 15], innermost = "float64", result = [18, 2] },
+  { a = "int64", b = "int64", innermost_as_float = { a = "nearest", b = "nearest" }, inner = [30, 15], innermost = "float64", result = [18, 2] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.ceil"]
+sql = "ceil(a * 100, 2)"
+operation = "round"
+operands = [{ operation = "cast a floating-point number to a decimal", operands = [{ operation = "multiply floating-point numbers", operands = ["a", "100"], past = "infinity or zero" }] }]
+digits = 2
+rounding = "up"
+constant_type = "int32"
+types = [
+  { a = "float64", innermost_as_float = { "100" = "nearest" }, inner = [30, 15], innermost = "float64", result = [18, 2] },
+  { a = "float32", innermost_as_float = { a = "nearest", "100" = "nearest" }, inner = [30, 15], innermost = "float64", result = [18, 2] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.ceil"]
+sql = "ceil(a / 3, 2)"
+operation = "round"
+operands = [{ operation = "cast a floating-point number to a decimal", operands = [{ operation = "divide floating-point numbers", operands = ["a", "3"], on_zero = "error", past = "infinity or zero" }] }]
+digits = 2
+rounding = "up"
+constant_type = "int32"
+types = [
+  { a = "float64", innermost_as_float = { "3" = "nearest" }, inner = [30, 15], innermost = "float64", result = [18, 2] },
+  { a = "float32", innermost_as_float = { a = "nearest", "3" = "nearest" }, inner = [30, 15], innermost = "float64", result = [18, 2] },
+  { a = "int64", innermost_as_float = { a = "nearest", "3" = "nearest" }, inner = [30, 15], innermost = "float64", result = [18, 2] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.ceil"]
+sql = "ceil(1 / a, 2)"
+operation = "round"
+operands = [{ operation = "cast a floating-point number to a decimal", operands = [{ operation = "divide floating-point numbers", operands = ["1", "a"], on_zero = "error", past = "infinity or zero" }] }]
+digits = 2
+rounding = "up"
+constant_type = "int32"
+types = [
+  { a = "float64", innermost_as_float = { "1" = "nearest" }, inner = [30, 15], innermost = "float64", result = [18, 2] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.ceil"]
+sql = "ceil(a * b, 0)"
+operation = "round"
+operands = [{ operation = "cast a floating-point number to a decimal", operands = [{ operation = "multiply floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }] }]
+digits = 0
+rounding = "up"
+types = [
+  { a = "float64", b = "float64", inner = [30, 15], innermost = "float64", result = [16, 0] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.ceil"]
+sql = "ceil(a * b, -1)"
+operation = "round"
+operands = [{ operation = "cast a floating-point number to a decimal", operands = [{ operation = "multiply floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }] }]
+digits = -1
+rounding = "up"
+types = [
+  { a = "float64", b = "float64", inner = [30, 15], innermost = "float64", result = [16, 0] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.ceil"]
+sql = "ceil(a * b, 5)"
+operation = "round"
+operands = [{ operation = "cast a floating-point number to a decimal", operands = [{ operation = "multiply floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }] }]
+digits = 5
+rounding = "up"
+types = [
+  { a = "float64", b = "float64", inner = [30, 15], innermost = "float64", result = [21, 5] },
 ]

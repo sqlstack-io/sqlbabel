@@ -7,6 +7,7 @@ use sqlbabel_tree::operations::models::{
     Replaces, Rounding, ToFloatRule, WholeType, WorkedOut, ZeroSign,
 };
 use sqlbabel_tree::tree::main::numbers::is_nonzero_number::is_nonzero_number;
+use sqlbabel_tree::tree::main::numbers::is_written_number::is_written_number;
 use sqlbabel_tree::tree::main::shapes::float_remainder as remainder_node;
 use sqlbabel_tree::tree::main::shapes::single_round_digits::single_round_digits;
 use sqlbabel_tree::tree::models::{Node, Unread, Value};
@@ -250,12 +251,12 @@ pub(crate) fn float_to_bigint(
     Ok((node, Kind::Whole(BIGINT)))
 }
 
-/// The decimal in which `floor` and `ceil` with digits round a floating-point number. Only a column was measured.
+/// The decimal in which `floor` and `ceil` with digits round a floating-point number: a column, or what one calculation gives in its own width. Nothing else was measured.
 pub(crate) fn float_to_decimal(
     value: Node,
     width: FloatWidth,
 ) -> Result<(Node, DecimalType), Unread> {
-    if !matches!(value, Node::Column(_)) {
+    if !is_one_calculation(&value) {
         return Err(Unread::Unsupported);
     }
     let result = match width {
@@ -267,6 +268,36 @@ pub(crate) fn float_to_decimal(
         operands: vec![value],
     };
     Ok((node, result))
+}
+
+/// Whether `node` is a column, or a minus sign, `+`, `-`, `*` or `/` with nothing but columns and written numbers in it.
+fn is_one_calculation(node: &Node) -> bool {
+    match node {
+        Node::Column(_) => true,
+        Node::Operation {
+            operation:
+                Operation::FloatNegate(_)
+                | Operation::FloatArithmetic { .. }
+                | Operation::FloatDivide {
+                    on_zero: FloatOnZero::Error,
+                    ..
+                },
+            operands,
+        } => operands.iter().all(is_column_or_written),
+        _ => false,
+    }
+}
+
+/// Whether `node` is a column or a written number, on its own or turned into floating point.
+fn is_column_or_written(node: &Node) -> bool {
+    match node {
+        Node::Operation {
+            operation: Operation::ToFloat { .. },
+            operands,
+        } => operands.iter().all(is_column_or_written),
+        Node::Column(_) => true,
+        _ => is_written_number(node),
+    }
 }
 
 /// A quotient of two whole numbers stays inside a BIGINT when the first has at most 32 bits, or is signed with at most 64 and the second is written and not 0, 1 or -1. Half the largest unsigned number is already past the end as floating point.
