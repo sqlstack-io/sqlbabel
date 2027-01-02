@@ -220,7 +220,12 @@ def test_given_a_rounded_calculation_when_pairs_are_made_then_both_sides_of_a_ha
             "a written half to an even digit", 2.665, 2, "the shortest text", "2.66", "half to even"
         ),
         RoundedDecimalsTestCase(
-            "a product on a half the number is below", 2.675, 2, "the product", "2.67", "half to even"
+            "a product on a half the number is below",
+            2.675,
+            2,
+            "the product",
+            "2.67",
+            "half to even",
         ),
         RoundedDecimalsTestCase(
             "a product that is an exact half", 0.75, 1, "the product", "0.8", "half to even"

@@ -55,7 +55,7 @@ types = [{{ a = "int64", b = "int64", inner = "int64", result = "int64" }}]
 _OF_DIV, _OF_MOD = parse_requirements(
     'form = "Divide"\n'
     + _WHOLE_ENTRY.format(name="DIV", operation="whole-number divide", sign="")
-    + _WHOLE_ENTRY.format(name="MOD", operation="remainder", sign=", sign = \"the dividend's\"")
+    + _WHOLE_ENTRY.format(name="MOD", operation="remainder", sign=', sign = "the dividend\'s"')
 )
 _MARKED, _PLAIN, _BESIDE_NULL, _FLOAT, _SAFE, _OF_ROOT, _OF_PLAIN_ROOT = parse_requirements(
     'form = "Multiply"\n'

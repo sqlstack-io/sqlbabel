@@ -5,7 +5,6 @@ from __future__ import annotations
 from dataclasses import replace
 
 from scripts.form_progress.constants import (
-    ANY_TEXT,
     EVEN_BY,
     ROUND_DECIMALS,
     ROUND_TENS,
@@ -19,7 +18,7 @@ from scripts.form_progress.constants import (
 )
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Operand
-from scripts.form_requirements.constants import HALF_TO_EVEN
+from scripts.form_requirements.constants import ANY_TEXT, HALF_TO_EVEN
 
 
 def rounded_by(

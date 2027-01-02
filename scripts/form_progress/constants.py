@@ -7,7 +7,6 @@ from typing import Any
 
 from scripts.form_requirements.constants import (
     ADD,
-    ANY_TEXT,
     EXACT_NUMBER,
     MULTIPLY,
     NEAREST_PRODUCT,
