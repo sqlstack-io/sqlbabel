@@ -1,6 +1,7 @@
 //! `float_round_decimals`: Snowflake's SQL for rounding a floating-point number to decimals.
 
 use sqlbabel_tree::operations::main::sql::filled_numbers::filled_numbers;
+use sqlbabel_tree::operations::main::sql::first_decimal::first_decimal;
 use sqlbabel_tree::operations::models::{DecimalsRule, FloatWidth, Rounding, ZeroSign};
 use sqlbabel_tree::writing::models::Piece;
 
@@ -23,6 +24,11 @@ pub(crate) fn float_round_decimals(
             None
         };
     }
+    if rounding == Rounding::TowardZero {
+        let is_own =
+            (width, rule, zero) == (FloatWidth::Double, DecimalsRule::Exact, ZeroSign::Kept);
+        return if is_own { cut(decimals) } else { None };
+    }
     if rounding != Rounding::HalfAwayFromZero {
         return None;
     }
@@ -44,4 +50,15 @@ pub(crate) fn float_round_decimals(
             Piece::Sql(" END"),
         ]
     })
+}
+
+/// The part after the point has room for 37 decimals in a NUMBER of its own, which tells every 64-bit number from the decimal it is next to.
+fn cut(decimals: u8) -> Option<Vec<Piece>> {
+    first_decimal(
+        decimals,
+        filled_numbers(
+            "TO_DOUBLE(CAST(TRUNC(#) AS NUMBER(38, 0)) + TRUNC(CAST(# - TRUNC(#) AS NUMBER(38, 37)), {0}))",
+            &[decimals.into()],
+        )?,
+    )
 }

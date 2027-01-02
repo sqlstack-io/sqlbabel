@@ -27,6 +27,18 @@ pub(crate) fn float_round_decimals(
             None
         };
     }
+    if rounding == Rounding::TowardZero {
+        let is_own =
+            (width, rule, zero) == (FloatWidth::Double, DecimalsRule::Exact, ZeroSign::Kept);
+        return if is_own {
+            filled_numbers(
+                "if(abs(#) < 4503599627370496, toFloat64(left(toDecimalString(#, 60), -{0})), #)",
+                &[60 - u128::from(decimals)],
+            )
+        } else {
+            None
+        };
+    }
     if rounding != Rounding::HalfAwayFromZero {
         return None;
     }

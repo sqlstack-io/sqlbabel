@@ -7,10 +7,11 @@ from fractions import Fraction
 import pytest
 
 from scripts.form_requirements._helpers.floats import float_of
-from scripts.form_requirements.constants import HALF_AWAY_FROM_ZERO
+from scripts.form_requirements.constants import EXACT_NUMBER, HALF_AWAY_FROM_ZERO, TOWARD_ZERO
 from scripts.form_requirements.main.floats.as_float import as_float
 from scripts.form_requirements.main.floats.float_result import float_result
 from scripts.form_requirements.main.floats.float_rounding import float_rounding
+from scripts.form_requirements.main.roundings.decimal_cuts import decimal_cuts
 from scripts.form_requirements.main.roundings.decimal_halves import decimal_halves
 from scripts.form_requirements.main.roundings.halfway_steps import halfway_steps
 from scripts.form_requirements.main.roundings.rounded_decimals import rounded_decimals
@@ -18,6 +19,7 @@ from scripts.form_requirements.main.roundings.rounded_pairs import rounded_pairs
 from scripts.form_requirements.main.roundings.rounded_products import rounded_products
 from scripts.form_requirements.models import DecimalType, FloatResult, FloatType
 from tests.unit.scripts.form_requirements._test_types import (
+    CutsTestCase,
     FloatResultTestCase,
     FloatRoundedPairTestCase,
     FloatRoundingTestCase,
@@ -282,6 +284,36 @@ def test_given_a_column_when_halves_are_made_then_it_holds_every_one_and_the_tel
     )
     assert all(float(text) == float_of(text=text, kind=test_case.kind) for text in found)
     assert test_case.expected_numbers <= set(found)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        CutsTestCase("the text of 0.29", 2, "the shortest text", {"0.29", "-0.29"}),
+        CutsTestCase("10 times 2.3 is a whole number", 1, "the product", {"2.3", "-2.3"}),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_another_rule_when_cuts_are_made_then_they_hold_numbers_it_cuts_elsewhere(
+    test_case: CutsTestCase,
+) -> None:
+    cut_elsewhere: set[str] = {
+        text
+        for text in decimal_cuts(decimals=test_case.decimals, kind=_DOUBLE)
+        if rounded_decimals(
+            value=float(text),
+            decimals=test_case.decimals,
+            rule=test_case.rule,
+            rounding=TOWARD_ZERO,
+        )
+        != rounded_decimals(
+            value=float(text),
+            decimals=test_case.decimals,
+            rule=EXACT_NUMBER,
+            rounding=TOWARD_ZERO,
+        )
+    }
+    assert test_case.expected_numbers <= cut_elsewhere
 
 
 @pytest.mark.parametrize(

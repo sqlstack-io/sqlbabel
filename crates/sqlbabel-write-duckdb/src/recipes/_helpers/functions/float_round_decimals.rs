@@ -23,6 +23,25 @@ pub(crate) fn float_round_decimals(
             _ => None,
         };
     }
+    if rounding == Rounding::TowardZero {
+        let is_own =
+            (width, rule, zero) == (FloatWidth::Double, DecimalsRule::Exact, ZeroSign::Kept);
+        return if is_own {
+            Some(vec![
+                Piece::Sql("CASE WHEN abs("),
+                Piece::Operand(0),
+                Piece::Sql(") < 4503599627370496 THEN CAST(format('{:.60f}', "),
+                Piece::Operand(0),
+                Piece::Sql(")[:-"),
+                Piece::Number(61 - u128::from(decimals)),
+                Piece::Sql("] AS DOUBLE) ELSE "),
+                Piece::Operand(0),
+                Piece::Sql(" END"),
+            ])
+        } else {
+            None
+        };
+    }
     if rounding != Rounding::HalfAwayFromZero {
         return None;
     }

@@ -341,7 +341,7 @@ pub enum Operation {
         width: FloatWidth,
         /// How many decimals are kept, from 1 to 9.
         decimals: u8,
-        /// Halves away from zero, or to even.
+        /// Halves away from zero, to even, or toward zero.
         rounding: Rounding,
         /// Which number is rounded.
         rule: DecimalsRule,

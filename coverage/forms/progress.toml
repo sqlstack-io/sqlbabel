@@ -2353,12 +2353,12 @@ duckdb = {}
 "duckdb to duckdb" = {}
 
 [truncate.not_covered]
-"a floating-point column rounded to decimals" = "BigQuery cuts the exact number, and PostgreSQL and Databricks have no short SQL for that; next"
+"a calculation inside BigQuery TRUNC(a, 2) of a floating-point number, or more than 9 decimals" = "not measured; only a column alone was, and up to 9 decimals"
 
 [truncate.readers]
 snowflake = { read = 47 }
 databricks = {}
-bigquery = { read = 52 }
+bigquery = { read = 63 }
 postgres = { read = 72 }
 clickhouse = { read = 84 }
 duckdb = { read = 68 }
@@ -2376,12 +2376,12 @@ duckdb = { read = 68 }
 "databricks to postgres" = {}
 "databricks to clickhouse" = {}
 "databricks to duckdb" = {}
-"bigquery to snowflake" = { exact = 32, known_difference = 20 }
-"bigquery to databricks" = { exact = 32, known_difference = 20 }
-"bigquery to bigquery" = { exact = 52 }
-"bigquery to postgres" = { exact = 32, known_difference = 20 }
-"bigquery to clickhouse" = { exact = 32, known_difference = 20 }
-"bigquery to duckdb" = { exact = 32, known_difference = 20 }
+"bigquery to snowflake" = { exact = 32, known_difference = 31 }
+"bigquery to databricks" = { exact = 32, known_difference = 31 }
+"bigquery to bigquery" = { exact = 63 }
+"bigquery to postgres" = { exact = 32, known_difference = 31 }
+"bigquery to clickhouse" = { exact = 32, known_difference = 31 }
+"bigquery to duckdb" = { exact = 32, known_difference = 31 }
 "postgres to snowflake" = { exact = 52, known_difference = 16, overflow_differs = 3, refused = 1 }
 "postgres to databricks" = { exact = 55, known_difference = 13, overflow_differs = 1, refused = 3 }
 "postgres to bigquery" = { exact = 47, known_difference = 24, known_difference_and_overflow_differs = 1 }

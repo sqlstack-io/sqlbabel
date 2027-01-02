@@ -268,6 +268,16 @@ HALVES_EACH: int = 12
 SPREAD: int = 7_368_787
 HALVES_ALWAYS: dict[int, tuple[int, ...]] = {32: (115,), 64: ()}
 EVEN_HALVES: tuple[int, ...] = (15, 25, 45, 75, 2675)
+CUTS_ALWAYS: tuple[str, ...] = (
+    "0.29",
+    "0.9999999999999999",
+    "1.11805",
+    "1.1400000000000001",
+    "2.3",
+    "4194303.9999999995",
+    "5e-324",
+    "1.7976931348623157e+308",
+)
 PROMOTED_QUOTIENTS: tuple[tuple[str | None, str | None], ...] = (
     ("9007199254740995", "3"),
     ("-9007199254740995", "3"),

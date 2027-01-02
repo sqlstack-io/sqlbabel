@@ -50,6 +50,7 @@ from scripts.form_requirements.constants import (
     QUOTIENT,
     SQUARED_LISTS,
     SUM_OF_SQUARES,
+    TOWARD_ZERO,
     WHOLE_TENS,
 )
 from scripts.form_requirements.main.decimals.decimal_extremes import decimal_extremes
@@ -64,6 +65,7 @@ from scripts.form_requirements.main.floats.float_extremes import float_extremes
 from scripts.form_requirements.main.floats.float_pairs import float_pairs
 from scripts.form_requirements.main.floats.float_rounding import float_rounding
 from scripts.form_requirements.main.floats.list_extremes import list_extremes
+from scripts.form_requirements.main.roundings.decimal_cuts import decimal_cuts
 from scripts.form_requirements.main.roundings.decimal_halves import decimal_halves
 from scripts.form_requirements.main.roundings.halfway_steps import halfway_steps
 from scripts.form_requirements.main.roundings.inner_rounding_cases import inner_rounding_cases
@@ -187,13 +189,17 @@ def _float_rounding_rows(*, requirement: Requirement, step: Step) -> list[Row]:
 
 
 def _decimals_rows(*, requirement: Requirement, step: Step) -> list[Row]:
-    """The halves in the first column, each beside 1, which a multiply by leaves as they are."""
+    """The halves or cuts in the first column, each beside 1, which changes none of them."""
     kinds: list[NumberType] = list(requirement.columns.values())
     if not isinstance(kinds[0], FloatType) or kinds[0] != kinds[-1]:
         return []
     beside: tuple[str, ...] = (repr(float(1)),) * (len(kinds) - 1)
-    values: tuple[str, ...] = decimal_halves(
-        decimals=step.settings[DIGITS], kind=kinds[0], rounding=step.settings[ROUNDING]
+    digits: int = step.settings[DIGITS]
+    rounding: str = step.settings[ROUNDING]
+    values: tuple[str, ...] = (
+        decimal_cuts(decimals=digits, kind=kinds[0])
+        if rounding == TOWARD_ZERO
+        else decimal_halves(decimals=digits, kind=kinds[0], rounding=rounding)
     )
     return [(value, *beside) for value in values]
 

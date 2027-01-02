@@ -179,6 +179,14 @@ class HalvesTestCase:
 
 
 @dataclass(frozen=True)
+class CutsTestCase:
+    description: str
+    decimals: int
+    rule: str
+    expected_numbers: set[str]
+
+
+@dataclass(frozen=True)
 class RoundedProductsTestCase:
     description: str
     operator: str

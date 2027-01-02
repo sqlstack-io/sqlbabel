@@ -246,7 +246,7 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   numbers from 1e15 on fail. BigQuery and ClickHouse give the right number for some of those, which is "answer too large for its type".
   A NULL there is wrong. On rows written in the query Databricks gives NULL for NaN and infinity itself, so its answers are saved from
   rows that went through a shuffle, as stored ones do.
-- `digits`, `rounding`, `rule` and `zero` of a `round a floating-point number to decimals`. `rounding` is `half away from zero` or `half to even`. `rule` says
+- `digits`, `rounding`, `rule` and `zero` of a `round a floating-point number to decimals`. `rounding` is `half away from zero`, `half to even` or `toward zero`. `rule` says
   which number is rounded: `the exact number` that is stored, `the shortest text` that reads back as it, or `the product` with a
   power of ten, rounded to 64 bits, where a half goes the way the exact product lies. 2.675 to two decimals is 2.67,
   2.68 and 2.67. No answer is too large, and infinity and NaN stay as they are.
@@ -259,6 +259,8 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   Halves to even are Databricks's `bround`, which rounds the shortest text, and DuckDB's `round_even`, which rounds the product. Only a true
   half goes to the even digit. PostgreSQL, ClickHouse and DuckDB can round the text that way too, so `bround(a, 2)` is exact there. Snowflake and
   BigQuery round the exact number, and every warehouse but DuckDB needs the same known difference for `round_even(a, 2)`.
+  Toward zero is BigQuery's `TRUNC(a, 2)` of a column, which cuts the exact number, so 0.29, which is stored just below, is 0.28. Every
+  other warehouse has SQL that gives the same number.
 - `digits`, `rounding`, `rule` and `zero` of a `round a floating-point number to tens`. `digits` is below zero, from -1 to -9, and
   `rounding` is `half away from zero`, `half to even` or `toward zero`. BigQuery rounds `the exact number`, and turns a whole number into floating
   point first, so `ROUND(9007199254741005, -1)` is 9007199254741000. Databricks rounds `a text of the number`. Below 9007199254740992
@@ -408,7 +410,8 @@ having halves. One that becomes a decimal first is tested beside
 multiples of the last digit kept, where the texts have 15, 16 and 17 digits, and beside 5e-16 and 1e15. One that goes into a BIGINT is also tested on both ends of it and the
 next numbers either side, and on quotients of whole numbers that floating point makes a whole number of, such as 9007199254740995 and 3. A whole number that
 becomes floating point before it is rounded is tested on the first ones halfway between two, 9007199254740993 and 9007199254740995. Rounding to decimals or to tens, which scales by a power of ten, rounds and scales back, is tested on numbers whose scaled
-number is at and beside whole numbers and halves, such as `1.005`, `2.675` and `0.29`, and next to both ends of the type. Some of them tell a divide by 10
+number is at and beside whole numbers and halves, such as `1.005`, `2.675` and `0.29`, and next to both ends of the type. A cut to decimals is tested on the numbers nearest to written decimals of
+3 to 17 digits and those beside them, and on `1.1400000000000001` and `1.11805`, which rounding twice gets wrong. Some of them tell a divide by 10
 from a multiply by 0.1, which warehouses round differently. A square root is tested on whole roots, both ends, numbers just below zero and those whose exact
 roots come closest to the middle of two floating-point ones. A power is tested on every pair of special numbers, on numbers near 1 to huge
 powers, on both sides of the edge of `measured_max_ulps_near_one`, and on answers closest to the middle of two floating-point ones. The other maths functions are tested on special numbers, both ends of

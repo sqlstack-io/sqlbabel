@@ -69,10 +69,8 @@ pub(crate) fn round(
         Kind::Float(width) if digits < 0 && matches!(call.args.as_slice(), [_, _]) => {
             return float_round_tens(node, width, digits, rounding);
         }
-        Kind::Float(width)
-            if rounding == Rounding::HalfAwayFromZero && matches!(call.args.as_slice(), [_, _]) =>
-        {
-            return float_round_decimals(node, width, digits);
+        Kind::Float(width) if matches!(call.args.as_slice(), [_, _]) => {
+            return float_round_decimals(node, width, digits, rounding);
         }
         _ => return Err(Unread::UnsupportedTypes),
     };
