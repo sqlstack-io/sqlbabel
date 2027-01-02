@@ -53,6 +53,13 @@ class OverflowTestCase:
 
 
 @dataclass(frozen=True)
+class BareFieldTestCase:
+    description: str
+    sql: str
+    expected_is_found: bool
+
+
+@dataclass(frozen=True)
 class FeatureTestCase:
     description: str
     left_out: dict[str, str]

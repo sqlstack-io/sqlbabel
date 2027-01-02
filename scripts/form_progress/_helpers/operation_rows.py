@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from decimal import Decimal
 from fractions import Fraction
 from itertools import product
@@ -16,6 +17,7 @@ from scripts.form_progress.constants import (
     BESIDE_ROUNDED,
     BIGINT_LIMIT,
     CAST_DECIMAL,
+    CAST_FLOAT,
     CLICKHOUSE,
     COUNTED,
     DIGITS,
@@ -27,6 +29,7 @@ from scripts.form_progress.constants import (
     LENGTH_OF,
     LIST_PRODUCT,
     MULTIPLY,
+    ROUND,
     ROUND_DECIMALS,
     ROUND_FLOAT,
     ROUND_TENS,
@@ -48,6 +51,7 @@ from scripts.form_requirements.constants import (
     QUOTIENT,
     SQUARED_LISTS,
     SUM_OF_SQUARES,
+    TOWARD_ZERO,
     WHOLE_TENS,
 )
 from scripts.form_requirements.main.decimals.decimal_extremes import decimal_extremes
@@ -56,11 +60,13 @@ from scripts.form_requirements.main.decimals.product_pairs import product_pairs
 from scripts.form_requirements.main.decimals.storage_edges import storage_edges
 from scripts.form_requirements.main.decimals.sum_pairs import sum_pairs
 from scripts.form_requirements.main.decimals.turning_points import turning_points
+from scripts.form_requirements.main.floats.decimal_edges import decimal_edges
 from scripts.form_requirements.main.floats.first_ties import first_ties
 from scripts.form_requirements.main.floats.float_extremes import float_extremes
 from scripts.form_requirements.main.floats.float_pairs import float_pairs
 from scripts.form_requirements.main.floats.float_rounding import float_rounding
 from scripts.form_requirements.main.floats.list_extremes import list_extremes
+from scripts.form_requirements.main.roundings.decimal_cuts import decimal_cuts
 from scripts.form_requirements.main.roundings.decimal_halves import decimal_halves
 from scripts.form_requirements.main.roundings.halfway_steps import halfway_steps
 from scripts.form_requirements.main.roundings.inner_rounding_cases import inner_rounding_cases
@@ -115,6 +121,8 @@ def float_rows(*, requirement: Requirement, step: Step) -> list[Row]:
     ]
     if step.operation == AS_FLOAT:
         return _halfway_rows(requirement=requirement, step=step, place=places[0])
+    if step.operation == ROUND and CAST_FLOAT in [one.operation for one in steps_of(step)]:
+        return [(value,) for value in decimal_edges(digits=step.settings[DIGITS])]
     if step.operation == ROUND_DECIMALS:
         return _decimals_rows(requirement=requirement, step=step)
     if step.operation == ROUND_TENS:
@@ -182,13 +190,17 @@ def _float_rounding_rows(*, requirement: Requirement, step: Step) -> list[Row]:
 
 
 def _decimals_rows(*, requirement: Requirement, step: Step) -> list[Row]:
-    """The halves in the first column, each beside 1, which a multiply by leaves as they are."""
+    """The halves or cuts in the first column, each beside 1, which changes none of them."""
     kinds: list[NumberType] = list(requirement.columns.values())
     if not isinstance(kinds[0], FloatType) or kinds[0] != kinds[-1]:
         return []
     beside: tuple[str, ...] = (repr(float(1)),) * (len(kinds) - 1)
-    values: tuple[str, ...] = decimal_halves(
-        decimals=step.settings[DIGITS], kind=kinds[0], rounding=step.settings[ROUNDING]
+    digits: int = step.settings[DIGITS]
+    rounding: str = step.settings[ROUNDING]
+    values: tuple[str, ...] = (
+        decimal_cuts(decimals=digits, kind=kinds[0])
+        if rounding == TOWARD_ZERO
+        else decimal_halves(decimals=digits, kind=kinds[0], rounding=rounding)
     )
     return [(value, *beside) for value in values]
 
@@ -485,6 +497,34 @@ def _is_held(*, kind: NumberType, value: str) -> bool:
     if isinstance(kind, DecimalType):
         return abs(Fraction(value)) < 10 ** (kind.precision - kind.scale)
     return holds(kind=kind, number=int(value))
+
+
+def held_rows(
+    *, rows: tuple[tuple[str | None, str | None], ...], kinds: tuple[NumberType, NumberType]
+) -> list[Row]:
+    """The rows that both columns hold exactly, each number written as its column's type does."""
+    first, second = kinds
+    return [
+        row
+        for left, right in rows
+        if len(row := (*_held(value=left, kind=first), *_held(value=right, kind=second)))
+        == len(kinds)
+    ]
+
+
+def _held(*, value: str | None, kind: NumberType) -> tuple[str | None, ...]:
+    """The number as this type writes it, and nothing where the type does not hold it."""
+    if value is None or isinstance(kind, FloatType):
+        return (value,)
+    number: float = float(value)
+    if not math.isfinite(number) or (not number and value.startswith("-")):
+        return ()
+    steps: Fraction = Fraction(value) * (10**kind.scale if isinstance(kind, DecimalType) else 1)
+    if steps.denominator != 1:
+        return ()
+    if isinstance(kind, DecimalType):
+        return (decimal_text(steps=int(steps), kind=kind),)
+    return (str(int(steps)),)
 
 
 def cut_pairs(

@@ -1,7 +1,7 @@
 {
 "engine":"26.12.1.1",
 "recorded":"2027-01-02",
-"statement":"SELECT i, toString({sql}) AS answer FROM (SELECT tupleElement(z,1) AS i, CAST(tupleElement(z,2), 'Nullable(Decimal(10,2))') AS `a` FROM (SELECT arrayJoin([tuple(toInt32(0),CAST('1','Nullable(String)'))]) AS z)) AS t",
+"statement":"SELECT i, toString({sql}) AS answer FROM (SELECT tupleElement(own_row,1) AS i, CAST(tupleElement(own_row,2), 'Nullable(Decimal(10,2))') AS `a` FROM (SELECT arrayJoin([tuple(toInt32(0),CAST('1','Nullable(String)'))]) AS own_row)) AS t",
 "inputs":[
 
 ],

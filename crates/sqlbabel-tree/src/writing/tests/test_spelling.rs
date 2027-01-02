@@ -203,17 +203,17 @@ fn given_a_divisor_when_writing_then_only_a_written_number_other_than_zero_loses
         HoldTestCase {
             description: "a written number is never zero",
             node: over(-1),
-            expected_sql: r#""a"/(-1)"#,
+            expected_sql: r#""a"/(-1)"#.to_owned(),
         },
         HoldTestCase {
             description: "a written zero",
             node: over(0),
-            expected_sql: r#""a"/NULLIF(0, 0)"#,
+            expected_sql: r#""a"/NULLIF(0, 0)"#.to_owned(),
         },
         HoldTestCase {
             description: "a column may be zero",
             node: divide(column("a"), column("b")),
-            expected_sql: r#""a"/NULLIF("b", 0)"#,
+            expected_sql: r#""a"/NULLIF("b", 0)"#.to_owned(),
         },
     ];
     let recipe = only(|_| {

@@ -111,3 +111,27 @@ answers = "1abd8ec4a0ecdf210fe52c04df5b56e25ea4bf266f139bfa7c10329825e15e52"
 source = "70c48e662e8380d8f26bad93c8b181ec1e639f96b02f616067f9ed82a14726b8"
 readers = { "bigquery" = { read = 1 } }
 directions = { "bigquery to snowflake" = { known_difference = 1 }, "bigquery to databricks" = { known_difference = 1 }, "bigquery to bigquery" = { known_difference = 1 }, "bigquery to postgres" = { known_difference = 1 }, "bigquery to clickhouse" = { refused = 1 }, "bigquery to duckdb" = { known_difference = 1 } }
+
+[[entry]]
+kind = "result"
+sealed = "0c3df6a82e2ee0a97d22162849a6a56f78575db7befb46baf5c756a1f461a7b8"
+head = "db5619a27a5c8483a1be44c97644f5cc0fce90b7"
+outcome = "passed"
+problems = 0
+made = "6640efab7a6b7b346523dfe8b78052e2b58955ebb34f7dd814f74a1ba28bb2d9"
+answers = "1abd8ec4a0ecdf210fe52c04df5b56e25ea4bf266f139bfa7c10329825e15e52"
+source = "1b34590ec08b2ac71f5a05dfb13fd8b416e83ec47ebb000a7c1509e2e70b352b"
+readers = { "bigquery" = { read = 1 } }
+directions = { "bigquery to snowflake" = { known_difference = 1 }, "bigquery to databricks" = { known_difference = 1 }, "bigquery to bigquery" = { known_difference = 1 }, "bigquery to postgres" = { known_difference = 1 }, "bigquery to clickhouse" = { refused = 1 }, "bigquery to duckdb" = { known_difference = 1 } }
+
+[[entry]]
+kind = "result"
+sealed = "0c3df6a82e2ee0a97d22162849a6a56f78575db7befb46baf5c756a1f461a7b8"
+head = "a8e1dec0e0804c09c47c222e8d5fd322f7e52d21"
+outcome = "passed"
+problems = 0
+made = "6640efab7a6b7b346523dfe8b78052e2b58955ebb34f7dd814f74a1ba28bb2d9"
+answers = "1abd8ec4a0ecdf210fe52c04df5b56e25ea4bf266f139bfa7c10329825e15e52"
+source = "3b41410135c84e6def80c4b18053a344a75e5761d34c54fcbf720c88833c19d6"
+readers = { "bigquery" = { read = 1 } }
+directions = { "bigquery to snowflake" = { known_difference = 1 }, "bigquery to databricks" = { known_difference = 1 }, "bigquery to bigquery" = { known_difference = 1 }, "bigquery to postgres" = { known_difference = 1 }, "bigquery to clickhouse" = { refused = 1 }, "bigquery to duckdb" = { known_difference = 1 } }

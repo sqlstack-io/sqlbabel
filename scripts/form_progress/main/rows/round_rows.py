@@ -10,6 +10,7 @@ from scripts.form_progress.constants import (
     ADD,
     AS_DECIMAL,
     CAST_DECIMAL,
+    CAST_FLOAT,
     DIGITS,
     DIVIDE,
     MAX_PRECISION,
@@ -50,6 +51,8 @@ def round_rows(*, requirement: Requirement, step: Step) -> list[Row]:
     ):
         (operand,) = operand.operands
     digits: int = step.settings[DIGITS]
+    if isinstance(operand, Step) and operand.operation == CAST_FLOAT:
+        return []
     column: AnswerType | None = kind_of(operand=operand, requirement=requirement)
     if not isinstance(operand, Step):
         texts: list[str] = []

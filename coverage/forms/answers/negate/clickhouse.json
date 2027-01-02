@@ -1,7 +1,7 @@
 {
 "engine":"26.12.1.1",
 "recorded":"2027-01-02",
-"statement":"SELECT i, toString({sql}) AS answer FROM (SELECT tupleElement(z,1) AS i, CAST(tupleElement(z,2), 'Nullable(Decimal(10,2))') AS `a` FROM (SELECT arrayJoin([tuple(toInt32(0),CAST('1','Nullable(String)'))]) AS z)) AS t",
+"statement":"SELECT i, toString({sql}) AS answer FROM (SELECT tupleElement(own_row,1) AS i, CAST(tupleElement(own_row,2), 'Nullable(Decimal(10,2))') AS `a` FROM (SELECT arrayJoin([tuple(toInt32(0),CAST('1','Nullable(String)'))]) AS own_row)) AS t",
 "inputs":[
 [[null],["0"],["1"],["-1"],["9"],["-9"],["2"],["-2"],["3"],["-3"],["4"],["-4"],["5"],["-5"],["6"],["-6"],["7"],["-7"],["8"],["-8"]],
 [[null],["0.00"],["0.01"],["-0.01"],["99999999.99"],["-99999999.99"],["0.02"],["-0.02"],["0.03"],["-0.03"],["0.04"],["-0.04"],["0.05"],["-0.05"],["0.06"],["-0.06"],["0.07"],["-0.07"],["0.08"],["-0.08"],["0.09"],["-0.09"]],

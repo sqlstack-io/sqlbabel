@@ -83,8 +83,10 @@ pub(crate) fn whole_divide(
     let has_float = [left_kind, right_kind]
         .iter()
         .any(|kind| matches!(kind, Kind::Float(_)));
-    if has_float && asked == Asked::Remainder(RemainderSign::Dividend) {
-        return float_remainder((left, left_kind), (right, right_kind), on_zero);
+    if let Asked::Remainder(sign) = asked
+        && has_float
+    {
+        return float_remainder((left, left_kind), (right, right_kind), sign, on_zero);
     }
     let (dividend, divisor) = if let Some((left, right)) = whole_sides(left_kind, right_kind) {
         (NumberType::Whole(left), NumberType::Whole(right))

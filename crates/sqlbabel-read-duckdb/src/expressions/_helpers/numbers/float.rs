@@ -2,8 +2,8 @@
 
 use sqlbabel_tree::operations::main::sql::float_on_zero::float_on_zero;
 use sqlbabel_tree::operations::models::{
-    DecimalsRule, FloatOnZero, FloatSource, FloatWidth, NumberType, OnZero, Operation, Operator,
-    PastFloat, Rounding, ToFloatRule, ZeroSign,
+    DecimalsRule, FloatDivisor, FloatOnZero, FloatRemainderRule, FloatSource, FloatWidth,
+    NumberType, OnZero, Operation, Operator, PastFloat, Rounding, ToFloatRule, ZeroSign,
 };
 use sqlbabel_tree::tree::main::shapes::single_round_digits::single_round_digits;
 use sqlbabel_tree::tree::main::shapes::{
@@ -83,7 +83,7 @@ pub(crate) fn float_remainder(
 ) -> Result<(Node, Kind), Unread> {
     let width = width(left_kind, right_kind);
     let node = remainder_node::float_remainder(
-        Some(width),
+        FloatRemainderRule::Exact(width, FloatDivisor::Any),
         float_on_zero(on_zero, FloatOnZero::InfinityOrNan),
         to_float(left, left_kind, width)?,
         to_float(right, right_kind, width)?,

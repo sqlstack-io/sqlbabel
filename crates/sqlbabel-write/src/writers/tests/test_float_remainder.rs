@@ -1,6 +1,6 @@
 use sqlbabel_tree::operations::models::{
-    DecimalType, FloatDivisor, FloatRemainderRule, FloatSource, FloatWidth, NumberType, Operation,
-    PastFloat, ToFloatRule,
+    DecimalType, FloatDivisor, FloatOnZero, FloatRemainderRule, FloatSource, FloatWidth,
+    NumberType, Operation, PastFloat, ToFloatRule,
 };
 use sqlbabel_tree::tree::models::{DecimalConstant, Node, Value};
 use sqlbabel_tree::writing::errors::Refusal;
@@ -58,6 +58,14 @@ fn given_a_floating_point_remainder_when_writing_then_the_two_rules_never_stand_
             FloatRemainderRule::Divided(PastFloat::InfinityOrZero),
             plain_column("b"),
         )
+    };
+    let with_divisor = || float_remainder(FloatRemainderRule::ExactPlusDivisor, plain_column("b"));
+    let with_size = || Node::Operation {
+        operation: Operation::FloatRemainder {
+            rule: FloatRemainderRule::DividedPlusSize(PastFloat::InfinityOrZero),
+            on_zero: FloatOnZero::InfinityOrNan,
+        },
+        operands: vec![plain_column("a"), plain_column("b")],
     };
     let test_cases = [
         DifferenceTestCase {
@@ -184,6 +192,43 @@ fn given_a_floating_point_remainder_when_writing_then_the_two_rules_never_stand_
                 operation: "remainder of floating-point numbers",
                 given: 2,
             }),
+        },
+        DifferenceTestCase {
+            description: "DuckDb adds the divisor as Databricks does",
+            node: with_divisor(),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "ClickHouse adds its size instead, and no difference allows that",
+            node: with_divisor(),
+            warehouse: Warehouse::ClickHouse,
+            allowed: Differences::Allowed,
+            expected_differences: Err(Refusal::NoRecipe {
+                operation: "remainder of floating-point numbers",
+            }),
+        },
+        DifferenceTestCase {
+            description: "ClickHouse adds its size itself",
+            node: with_size(),
+            warehouse: Warehouse::ClickHouse,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "Databricks writes that out",
+            node: with_size(),
+            warehouse: Warehouse::Databricks,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "a step can fail past the limits on Postgres there too",
+            node: with_size(),
+            warehouse: Warehouse::Postgres,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![FLOAT_LIMITS]),
         },
         DifferenceTestCase {
             description: "the divided one is the same on DuckDb",

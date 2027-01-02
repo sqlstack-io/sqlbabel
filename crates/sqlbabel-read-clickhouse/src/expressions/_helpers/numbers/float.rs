@@ -2,13 +2,14 @@
 
 use sqlbabel_tree::operations::main::sql::float_on_zero::float_on_zero;
 use sqlbabel_tree::operations::models::{
-    FloatOnZero, FloatSource, FloatWidth, NumberType, OnZero, Operation, Operator, PastFloat,
-    Replaces, Rounding, ToFloatRule, WorkedOut, ZeroSign,
+    FloatOnZero, FloatRemainderRule, FloatSource, FloatWidth, NumberType, OnZero, Operation,
+    Operator, PastFloat, RemainderSign, Replaces, Rounding, ToFloatRule, WorkedOut, ZeroSign,
 };
+use sqlbabel_tree::tree::main::numbers::is_nonzero_number::is_nonzero_number;
 use sqlbabel_tree::tree::main::shapes::{
     float_remainder as remainder_node, float_round_digits as rounded_node,
 };
-use sqlbabel_tree::tree::models::{Node, Unread};
+use sqlbabel_tree::tree::models::{Node, Unread, Value};
 
 use crate::expressions::models::Kind;
 
@@ -126,20 +127,61 @@ fn in_width(node: Node, kind: Kind, width: FloatWidth) -> Result<Node, Unread> {
     }
 }
 
-/// `%` in 64 bits, which divides first. Each side becomes a 64-bit number before that, also two 32-bit ones.
+/// `%` in 64 bits, which divides first. Each side becomes a 64-bit number before that, also two 32-bit ones. Nothing around a `positiveModulo` that moves an answer up is read: it fails on some rows that have an answer, and whether NULL beside it hides that was not measured.
 pub(crate) fn float_remainder(
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),
+    sign: RemainderSign,
     on_zero: OnZero,
 ) -> Result<(Node, Kind), Unread> {
     let width = FloatWidth::Double;
+    let past = PastFloat::InfinityOrZero;
+    let moves_up = sign != RemainderSign::Dividend
+        && moves_up((&left, left_kind), (&right, right_kind)).ok_or(Unread::UnsupportedTypes)?;
+    let (rule, kind) = if moves_up {
+        (FloatRemainderRule::DividedPlusSize(past), Kind::Other)
+    } else {
+        (FloatRemainderRule::Divided(past), Kind::Float(width))
+    };
     let node = remainder_node::float_remainder(
-        None,
+        rule,
         float_on_zero(on_zero, FloatOnZero::InfinityOrNan),
         to_float(left, left_kind, width)?,
         to_float(right, right_kind, width)?,
     )?;
-    Ok((node, Kind::Float(width)))
+    Ok((node, kind))
+}
+
+/// Whether `positiveModulo` moves an answer below zero up, between a 64-bit floating-point column and another column or a written number. An unsigned dividend's answer stays as `%` gives it. `None` for what was not measured, and for a divisor that can be the lowest number of a type other than a 64-bit floating-point one, on which ClickHouse fails.
+fn moves_up((left, left_kind): (&Node, Kind), (right, right_kind): (&Node, Kind)) -> Option<bool> {
+    let double = Kind::Float(FloatWidth::Double);
+    let is_short = |kind: Kind| matches!(kind, Kind::Decimal(decimal) if decimal.precision <= AGREED_PRECISION);
+    match (left, right) {
+        (Node::Column(_), Node::Column(_)) if left_kind == double => (right_kind == double
+            || is_short(right_kind)
+            || matches!(right_kind, Kind::Whole(whole) if !whole.signed && !is_long(right_kind)))
+        .then_some(true),
+        (Node::Column(_), Node::Value(_)) if left_kind == double => {
+            (is_nonzero_number(right) && !is_lowest(right, right_kind)).then_some(true)
+        }
+        (_, Node::Column(_)) if right_kind == double => match (left, left_kind) {
+            (Node::Column(_), Kind::Whole(whole)) if !is_long(left_kind) => Some(whole.signed),
+            (Node::Value(_), Kind::WholeNumber(_, whole)) if !whole.signed => Some(false),
+            (Node::Column(_), Kind::Float(_)) => Some(true),
+            (Node::Column(_), _) if is_short(left_kind) => Some(true),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// Whether a written whole number is the lowest of its own type, such as -128.
+fn is_lowest(number: &Node, kind: Kind) -> bool {
+    matches!(
+        (number, kind),
+        (Node::Value(Value::Integer(number)), Kind::WholeNumber(_, whole))
+            if whole.signed && number.unsigned_abs().checked_shr(u32::from(whole.bits) - 1) == Some(1) && *number < 0
+    )
 }
 
 /// A minus sign.

@@ -95,6 +95,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::FloatRoundDecimals { .. }
         | Operation::FloatRoundTens { .. }
         | Operation::FloatToBigint { .. }
+        | Operation::FloatToDecimal { .. }
         | Operation::Power(_)
         | Operation::Maths(_)
         | Operation::ListLength { .. }

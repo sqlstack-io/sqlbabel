@@ -26,9 +26,11 @@ from scripts.form_progress.constants import (
     DIGITS,
     DIGITS_THEN_DIVIDE,
     DIVIDE_BY_ZERO,
+    DIVIDED_PLUS_SIZE,
     ERROR,
     ERROR_EVEN_FOR_NULL,
     ERROR_UNLESS_NAN,
+    EXACT_PLUS_DIVISOR,
     EXACT_RULE,
     FLOAT_CHECKS,
     FLOAT_DIVIDES,
@@ -46,6 +48,7 @@ from scripts.form_progress.constants import (
     LOG_OF_ONE_PLUS,
     LONG_DIGITS,
     LONG_SIDE,
+    LOWEST_FLOAT,
     MATHS_LIMITS,
     MINUS_ONE_AND_BELOW,
     NAN,
@@ -195,10 +198,17 @@ def is_over_zero_at(*, step: Step, values: Values, requirement: Requirement) -> 
 
 
 def _rest(*, step: Step, numbers: list[float], kind: FloatType, before: WorkedFloat) -> WorkedFloat:
-    """A remainder. Only where every step fails past the limits does its divide fail there too."""
+    """A remainder. Its divide fails past the limits only where every step does."""
     left, right = numbers
+    rule: str = step.settings[RULE]
+    if rule == DIVIDED_PLUS_SIZE and right == float(LOWEST_FLOAT) and right < left < 0:
+        return replace(before, number=None, errors=before.errors | {OUT_OF_RANGE})
     worked: tuple[FloatResult, ...] = remainder_steps(
-        left=left, right=right, kind=kind, is_exact=step.settings[RULE] == EXACT_RULE
+        left=left,
+        right=right,
+        kind=kind,
+        is_exact=rule in (EXACT_RULE, EXACT_PLUS_DIVISOR),
+        moves_up=rule in (EXACT_PLUS_DIVISOR, DIVIDED_PLUS_SIZE),
     )
     setting: str = step.settings[PAST]
     counted: tuple[FloatResult, ...] = worked if setting == ERROR else worked[1:]

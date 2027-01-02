@@ -2,9 +2,11 @@
 
 use sqlbabel_tree::operations::main::sql::float_on_zero::float_on_zero;
 use sqlbabel_tree::operations::models::{
-    BigintEnds, DecimalsRule, FloatOnZero, FloatSource, FloatWidth, NumberType, OnZero, Operation,
-    Operator, PastFloat, Replaces, Rounding, ToFloatRule, WholeType, WorkedOut, ZeroSign,
+    BigintEnds, DecimalType, DecimalsRule, FloatDivisor, FloatOnZero, FloatRemainderRule,
+    FloatSource, FloatWidth, NumberType, OnZero, Operation, Operator, PastFloat, RemainderSign,
+    Replaces, Rounding, ToFloatRule, WholeType, WorkedOut, ZeroSign,
 };
+use sqlbabel_tree::tree::main::numbers::is_nonzero_number::is_nonzero_number;
 use sqlbabel_tree::tree::main::shapes::float_remainder as remainder_node;
 use sqlbabel_tree::tree::main::shapes::single_round_digits::single_round_digits;
 use sqlbabel_tree::tree::models::{Node, Unread, Value};
@@ -16,6 +18,11 @@ use crate::expressions::models::Kind;
 pub(crate) const BIGINT: WholeType = WholeType {
     bits: 64,
     signed: true,
+};
+/// What `floor` and `ceil` with digits turn a floating-point number into before they round it.
+const FLOAT_DECIMAL: DecimalType = DecimalType {
+    precision: 30,
+    scale: 15,
 };
 /// The bits of an INT. No quotient of one by another whole number is near an end of a BIGINT.
 const SMALL_BITS: u16 = 32;
@@ -94,10 +101,11 @@ pub(crate) fn nanvl(
     Ok((node, Kind::Float(width)))
 }
 
-/// `%`, which is exact. Two 32-bit sides answer in 32 bits. Otherwise each side becomes a 64-bit number first.
+/// `%`, which is exact. Two 32-bit sides answer in 32 bits. Otherwise each side becomes a 64-bit number first. `pmod` is read between a 64-bit column and another column, or a written divisor.
 pub(crate) fn float_remainder(
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),
+    sign: RemainderSign,
     on_zero: OnZero,
 ) -> Result<(Node, Kind), Unread> {
     let width = if [left_kind, right_kind] == [Kind::Float(FloatWidth::Single); 2] {
@@ -105,8 +113,19 @@ pub(crate) fn float_remainder(
     } else {
         FloatWidth::Double
     };
+    let double = Kind::Float(FloatWidth::Double);
+    let is_measured = match (&left, &right) {
+        (Node::Column(_), Node::Column(_)) => left_kind == double || right_kind == double,
+        (Node::Column(_), Node::Value(_)) => left_kind == double && is_nonzero_number(&right),
+        _ => false,
+    };
+    let rule = match sign {
+        RemainderSign::Dividend => FloatRemainderRule::Exact(width, FloatDivisor::Any),
+        _ if is_measured => FloatRemainderRule::ExactPlusDivisor,
+        _ => return Err(Unread::UnsupportedTypes),
+    };
     let node = remainder_node::float_remainder(
-        Some(width),
+        rule,
         float_on_zero(on_zero, FloatOnZero::Error),
         to_float(left, left_kind, width)?,
         to_float(right, right_kind, width)?,
@@ -224,6 +243,20 @@ pub(crate) fn float_to_bigint(
         operands: vec![value],
     };
     Ok((node, Kind::Whole(BIGINT)))
+}
+
+/// The decimal in which `floor` and `ceil` with digits round a 64-bit number. Only a column was measured.
+pub(crate) fn float_to_decimal(value: Node) -> Result<(Node, DecimalType), Unread> {
+    if !matches!(value, Node::Column(_)) {
+        return Err(Unread::Unsupported);
+    }
+    let node = Node::Operation {
+        operation: Operation::FloatToDecimal {
+            result: FLOAT_DECIMAL,
+        },
+        operands: vec![value],
+    };
+    Ok((node, FLOAT_DECIMAL))
 }
 
 /// A quotient of two whole numbers stays inside a BIGINT when the first has at most 32 bits, or is signed with at most 64 and the second is written and not 0, 1 or -1. Half the largest unsigned number is already past the end as floating point.

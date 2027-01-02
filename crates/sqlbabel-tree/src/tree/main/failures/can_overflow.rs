@@ -58,6 +58,7 @@ pub fn can_overflow(node: &Node) -> bool {
             ..
         }
         | Operation::WholeAbsolute { .. }
+        | Operation::FloatToDecimal { .. }
         | Operation::WholeDivide {
             result: NumberType::Whole(_),
             ..

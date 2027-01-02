@@ -341,7 +341,7 @@ pub enum Operation {
         width: FloatWidth,
         /// How many decimals are kept, from 1 to 9.
         decimals: u8,
-        /// Halves away from zero, or to even.
+        /// Halves away from zero, to even, or toward zero.
         rounding: Rounding,
         /// Which number is rounded.
         rule: DecimalsRule,
@@ -365,6 +365,11 @@ pub enum Operation {
         rounding: Rounding,
         /// Whether the operand can be NaN or past an end.
         ends: BigintEnds,
+    },
+    /// A 64-bit floating-point number as a decimal: the shortest text that reads back as the number, rounded once, halves away from zero. NaN, infinity and a number the type does not hold fail.
+    FloatToDecimal {
+        /// The answer's type.
+        result: DecimalType,
     },
     /// A number as a floating-point one.
     ToFloat {
@@ -659,6 +664,10 @@ pub enum FloatRemainderRule {
     Exact(FloatWidth, FloatDivisor),
     /// As `a - b * trunc(a / b)` between 64-bit numbers, with every step rounded to 64 bits. An infinite divisor gives NaN, and a zero has the sign those steps give it. A step too large or too small does what this says.
     Divided(PastFloat),
+    /// As `Exact` between 64-bit numbers. Below zero, the divisor is added and the exact remainder is taken once more, as Databricks's `pmod` does. -5 and 3 leave 1, but -5 and -3 leave -2. The sum can go past the limits: -1e308 and -1.7e308 leave NaN.
+    ExactPlusDivisor,
+    /// As `Divided`. Below zero, the divisor without its sign is added, as ClickHouse's `positiveModulo` does. It fails where the divisor is the lowest number of all and the dividend is between that and zero.
+    DividedPlusSize(PastFloat),
 }
 
 /// What is known about the divisor of an exact `FloatRemainder`. A recipe never sees the divisor itself, so this is how it learns that a shorter one is exact.

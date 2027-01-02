@@ -42,5 +42,5 @@ pub(crate) struct BothSidesTestCase {
 pub(crate) struct HoldTestCase {
     pub(crate) description: &'static str,
     pub(crate) node: Node,
-    pub(crate) expected_sql: &'static str,
+    pub(crate) expected_sql: String,
 }

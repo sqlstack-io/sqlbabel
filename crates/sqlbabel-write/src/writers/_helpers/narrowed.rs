@@ -633,6 +633,7 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
         | Operation::FloatRoundDecimals { .. }
         | Operation::FloatRoundTens { .. }
         | Operation::FloatToBigint { .. }
+        | Operation::FloatToDecimal { .. }
         | Operation::ToFloat { .. }
         | Operation::Bucket { .. }
         | Operation::Extreme {
@@ -685,7 +686,8 @@ pub(crate) fn written_type(node: &Node) -> Option<DecimalType> {
             ..
         }
         | Operation::WholeToDecimal { result, .. }
-        | Operation::ToDecimal { result, .. } => Some(result),
+        | Operation::ToDecimal { result, .. }
+        | Operation::FloatToDecimal { result } => Some(result),
         Operation::Negate { value, .. } => Some(value),
         Operation::ExactDivide { .. }
         | Operation::WholeDivide { .. }

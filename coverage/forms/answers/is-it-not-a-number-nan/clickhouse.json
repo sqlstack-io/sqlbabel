@@ -1,7 +1,7 @@
 {
 "engine":"26.12.1.1",
 "recorded":"2027-01-02",
-"statement":"SELECT i, toString({sql}) AS answer FROM (SELECT tupleElement(z,1) AS i, CAST(tupleElement(z,2), 'Nullable(Decimal(10,2))') AS `a` FROM (SELECT arrayJoin([tuple(toInt32(0),CAST('1','Nullable(String)'))]) AS z)) AS t",
+"statement":"SELECT i, toString({sql}) AS answer FROM (SELECT tupleElement(own_row,1) AS i, CAST(tupleElement(own_row,2), 'Nullable(Decimal(10,2))') AS `a` FROM (SELECT arrayJoin([tuple(toInt32(0),CAST('1','Nullable(String)'))]) AS own_row)) AS t",
 "inputs":[
 [[null],["0.0"],["-0.0"],["1.0"],["3.0"],["0.1"],["-1.5"],["inf"],["-inf"],["nan"],["1.7976931348623157e+308"],["-1.7976931348623157e+308"],["5e-324"],["9007199254740992.0"]],
 [[null],["0"],["1"],["-1"],["9223372036854775807"],["9223372036854775806"],["-9223372036854775808"],["-9223372036854775807"],["13215524151687210"],["-13215524151687211"],["13215524151687212"],["-13215524151687213"],["13215524151687214"],["-8921010712900316671"],["8921010712900316672"],["-8921010712900316673"],["8921010712900317695"],["-8921010712900317696"],["8921010712900317697"]],

@@ -23,6 +23,15 @@ pub(crate) fn float_round_decimals(
             None
         };
     }
+    if rounding == Rounding::TowardZero {
+        let is_own =
+            (width, rule, zero) == (FloatWidth::Double, DecimalsRule::Exact, ZeroSign::Kept);
+        return if is_own {
+            filled_numbers("TRUNC(#, {0})", &[decimals.into()])
+        } else {
+            None
+        };
+    }
     if rounding != Rounding::HalfAwayFromZero {
         return None;
     }

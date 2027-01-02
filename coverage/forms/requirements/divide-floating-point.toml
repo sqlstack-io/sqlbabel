@@ -502,6 +502,62 @@ types = [
 [[requirement]]
 warehouse = "postgres"
 features = ["pg.expressions.math.op-slash"]
+sql = '"z" / ("l" / "z")'
+operation = "divide floating-point numbers"
+hides = "beside NULL"
+columns = ["z", "l"]
+operands = ["z", { operation = "divide floating-point numbers", operands = ["l", "z"] }]
+on_zero = "error unless NaN"
+past = "error"
+types = [
+  { z = "float64", l = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-slash"]
+sql = '"R" / ("L" / "R")'
+operation = "divide floating-point numbers"
+hides = "beside NULL"
+columns = ["R", "L"]
+operands = ["R", { operation = "divide floating-point numbers", operands = ["L", "R"] }]
+on_zero = "error unless NaN"
+past = "error"
+types = [
+  { R = "float64", L = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-slash"]
+sql = '"R$" / ("L$" / "R$")'
+operation = "divide floating-point numbers"
+hides = "beside NULL"
+columns = ["R$", "L$"]
+operands = ["R$", { operation = "divide floating-point numbers", operands = ["L$", "R$"] }]
+on_zero = "error unless NaN"
+past = "error"
+types = [
+  { "R$" = "float64", "L$" = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-slash"]
+sql = '"L$" / ("R$" / "L$")'
+operation = "divide floating-point numbers"
+hides = "beside NULL"
+columns = ["L$", "R$"]
+operands = ["L$", { operation = "divide floating-point numbers", operands = ["R$", "L$"] }]
+on_zero = "error unless NaN"
+past = "error"
+types = [
+  { "L$" = "float64", "R$" = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-slash"]
 sql = "-a / b"
 operation = "divide floating-point numbers"
 operands = [{ operation = "negate a whole number", operands = ["a"], past = "error" }, "b"]
