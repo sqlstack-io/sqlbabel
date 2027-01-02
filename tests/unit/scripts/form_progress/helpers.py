@@ -390,3 +390,14 @@ def plus_zero(number: Step) -> Step:
     """BigQuery's `... + 0` in floating point."""
     settings: dict[str, Any] = {"past": "error or zero"}
     return Step("add floating-point numbers", (number, "0"), FloatType(64), settings)
+
+
+def multiplied(left: str, right: str) -> Step:
+    """BigQuery's `a * b` in floating point."""
+    settings: dict[str, Any] = {"past": "error or zero"}
+    return Step("multiply floating-point numbers", (left, right), FloatType(64), settings)
+
+
+def to_the_power(*, base: Step, exponent: str) -> Step:
+    """DuckDB's `pow`, where 0 to a power below zero is an infinity."""
+    return Step("power", (base, exponent), FloatType(64), {"zero_to_negative": "infinity"})

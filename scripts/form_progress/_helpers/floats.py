@@ -13,7 +13,11 @@ from scripts.form_progress._helpers.meaning import (
     values_of,
     worked_out,
 )
-from scripts.form_progress._helpers.steps import is_float_answer, kind_of
+from scripts.form_progress._helpers.steps import (
+    constant_of,
+    is_float_answer,
+    kind_of,
+)
 from scripts.form_progress.constants import (
     ABSOLUTE_FLOAT,
     ALWAYS,
@@ -157,6 +161,14 @@ def worked_float(
     if operand in flipped and worked.number == 0:
         return replace(worked, number=-worked.number)
     return worked
+
+
+def written_float(*, operand: Operand, requirement: Requirement) -> float | None:
+    """The floating-point number that one written in the query becomes. `None` for any other."""
+    written: str | None = constant_of(operand)
+    if written is None or written in requirement.columns:
+        return None
+    return worked_float(operand=operand, values={}, requirement=requirement).number
 
 
 def number_of(

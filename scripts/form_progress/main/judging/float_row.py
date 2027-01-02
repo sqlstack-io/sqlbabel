@@ -29,7 +29,6 @@ from scripts.form_progress.main.judging.null_float import is_null_float
 from scripts.form_progress.main.judging.own_overflow import is_own_overflow
 from scripts.form_progress.main.judging.root_past_limits import root_past_limits
 from scripts.form_progress.main.roundings.rounded_by import rounded_by
-from scripts.form_progress.main.zeros.judge_zero_sign import judge_zero_sign
 from scripts.form_progress.models import Allowance, Requirement, Step, WorkedFloat
 from scripts.form_progress.types import Answer, Operand, Row
 from scripts.form_requirements.models import WholeType
@@ -46,11 +45,6 @@ def float_row(
     """What the two answers to one row are. Most are compared to the last bit."""
     own, theirs = pair
     target: str = target_warehouse or requirement.warehouse
-    zero: str | None = judge_zero_sign(
-        requirement=requirement, row=row, pair=pair, target=target, differences=differences
-    )
-    if zero is not None:
-        return zero
     if not isinstance(own, dict) and must_fail(
         operand=requirement.asks,
         values=values_of(requirement=requirement, row=row),

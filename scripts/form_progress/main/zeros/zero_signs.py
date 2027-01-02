@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 
-from scripts.form_progress._helpers.steps import can_be_odd, is_float_answer
+from scripts.form_progress._helpers.steps import is_float_answer
 from scripts.form_progress.constants import (
     AS_FLOAT,
     BOTH_ZEROS,
@@ -27,6 +27,7 @@ from scripts.form_progress.constants import (
     SIGN_FLOAT,
     ZERO,
 )
+from scripts.form_progress.main.zeros.can_be_odd import can_be_odd
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Operand
 from scripts.form_requirements.constants import ADD, DOWN, MULTIPLY
@@ -62,7 +63,8 @@ def zero_signs(*, operand: Operand, requirement: Requirement) -> frozenset[str]:
     if asked == NEGATE_FLOAT:
         return frozenset(MINUS if sign == PLUS else PLUS for sign in sides[0])
     if asked == POWER:
-        return BOTH_ZEROS if can_be_odd(operand.operands[1]) else frozenset({PLUS})
+        is_odd: bool = can_be_odd(exponent=operand.operands[1], requirement=requirement)
+        return BOTH_ZEROS if is_odd else frozenset({PLUS})
     if asked in (GAMMA, LIST_PRODUCT, *FLOAT_DIVIDES):
         return BOTH_ZEROS
     operator: str | None = FLOAT_OPERATIONS.get(asked)

@@ -148,16 +148,6 @@ def constant_of(operand: Operand) -> str | None:
     return operand
 
 
-def can_be_odd(exponent: Operand) -> bool:
-    """Whether it can be an odd whole number. Only one written in the query is known not to be."""
-    written: str | None = constant_of(exponent)
-    try:
-        number: Fraction = Fraction(written or "")
-    except ValueError:
-        return True
-    return number.denominator == 1 and bool(number.numerator % 2)
-
-
 def names_of_wrong_answers(requirement: Requirement) -> set[str]:
     """The differences that must be named where the warehouse's own answer can be a wrong number."""
     found: set[str] = set()

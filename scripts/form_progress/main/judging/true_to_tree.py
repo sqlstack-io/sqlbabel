@@ -10,7 +10,6 @@ from scripts.form_progress._helpers.steps import is_float_answer, steps_of
 from scripts.form_progress.constants import (
     ANY_OTHER,
     BESIDE_ZERO,
-    BIGQUERY,
     CAST_OF_NULL,
     CASTS,
     DECIMAL_ROOT,
@@ -38,13 +37,15 @@ from scripts.form_progress.main.judging.must_fail import must_fail
 from scripts.form_progress.main.judging.text_answer import text_answer
 from scripts.form_progress.main.roots.decimal_root import is_decimal_root
 from scripts.form_progress.main.seeded.is_seeded_number import is_seeded_number
-from scripts.form_progress.main.zeros.is_flipped_zero import is_flipped_zero
+from scripts.form_progress.main.zeros.with_right_zero import with_right_zero
 from scripts.form_progress.main.zeros.zero_sign_names import zero_sign_names
 from scripts.form_progress.models import Allowance, Requirement, Step, Worked, WorkedFloat
 from scripts.form_progress.types import Answer, Row, Values
 
 
-def is_true_to_tree(*, requirement: Requirement, row: Row, own: Answer) -> bool:
+def is_true_to_tree(
+    *, requirement: Requirement, row: Row, own: Answer, rows: tuple[Row, ...] = ()
+) -> bool:
     """Whether the warehouse's own answer is the required one, to the last bit but for a power."""
     if isinstance(requirement.asks, Step) and requirement.asks.operation == SEEDED:
         return is_seeded_number(function=requirement.asks.settings[SEEDED_FUNCTION], answer=own)
@@ -85,17 +86,15 @@ def is_true_to_tree(*, requirement: Requirement, row: Row, own: Answer) -> bool:
     ):
         return False
     allowed: Allowance = last_steps(worked=worked, warehouse=requirement.warehouse)
-    return (
-        (own is None or not worked.errors)
-        and is_answer(requirement=requirement, answer=own, number=worked.number, allowed=allowed)
-    ) or (
-        requirement.warehouse == BIGQUERY
-        and is_flipped_zero(
-            requirement=requirement,
-            row=row,
-            answer=own,
-            names=zero_sign_names(requirement=requirement, target=ANY_OTHER),
-        )
+    shown: Answer = with_right_zero(
+        requirement=requirement,
+        row=row,
+        answer=own,
+        names=zero_sign_names(requirement=requirement, target=ANY_OTHER),
+        rows=rows,
+    )
+    return (own is None or not worked.errors) and is_answer(
+        requirement=requirement, answer=shown, number=worked.number, allowed=allowed
     )
 
 

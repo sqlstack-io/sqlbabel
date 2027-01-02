@@ -435,3 +435,10 @@ class ZeroSignTreeTestCase:
     tree: dict[str, Any]
     warehouse: str
     expected_match: bool
+
+
+@dataclass(frozen=True)
+class ZeroSignPowerTestCase:
+    description: str
+    exponent: str
+    expected_names: set[str]

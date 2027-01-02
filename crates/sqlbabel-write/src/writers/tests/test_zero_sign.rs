@@ -1,12 +1,12 @@
 use sqlbabel_tree::operations::models::{FloatWidth, Operation, Rounding, ZeroSign};
-use sqlbabel_tree::tree::models::{DoubleConstant, Node, Value};
+use sqlbabel_tree::tree::models::{DecimalConstant, DoubleConstant, Node, Value};
 use sqlbabel_tree::writing::errors::Refusal;
 use sqlbabel_tree::writing::models::Warehouse;
 
-use crate::writers::constants::{ZERO_SIGN, ZERO_SIGN_INSIDE};
+use crate::writers::constants::{FLOAT_LIMITS, POWER_DIGITS, ZERO_SIGN, ZERO_SIGN_INSIDE};
 use crate::writers::main::write::write;
 use crate::writers::models::Differences;
-use crate::writers::tests::helpers::{float_divide, plain_column};
+use crate::writers::tests::helpers::{float_divide, float_power, plain_column};
 use crate::writers::tests::test_types::DifferenceTestCase;
 
 #[test]
@@ -38,6 +38,14 @@ fn given_a_zero_that_bigquery_may_give_either_sign_when_writing_then_strict_refu
             operation: "zero that may lose its sign",
             difference: ZERO_SIGN_INSIDE.name,
         })
+    };
+    let written = |unscaled: i128, scale: u8| {
+        Node::Value(Value::Decimal(DecimalConstant { unscaled, scale }))
+    };
+    let float = |number: f64| {
+        Node::Value(Value::Double(DoubleConstant {
+            bits: number.to_bits(),
+        }))
     };
     let test_cases = [
         DifferenceTestCase {
@@ -102,6 +110,39 @@ fn given_a_zero_that_bigquery_may_give_either_sign_when_writing_then_strict_refu
             warehouse: Warehouse::BigQuery,
             allowed: Differences::Refused,
             expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "-1.00000000000000001 is -1 in floating point",
+            node: float_power(rounded(), written(-100_000_000_000_000_001, 17)),
+            warehouse: Warehouse::BigQuery,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![
+                POWER_DIGITS,
+                FLOAT_LIMITS,
+                ZERO_SIGN_INSIDE,
+                ZERO_SIGN,
+            ]),
+        },
+        DifferenceTestCase {
+            description: "3.00000000000000001 is 3",
+            node: float_power(rounded(), written(300_000_000_000_000_001, 17)),
+            warehouse: Warehouse::BigQuery,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![POWER_DIGITS, FLOAT_LIMITS, ZERO_SIGN]),
+        },
+        DifferenceTestCase {
+            description: "-1.000000000000001 stays a fraction",
+            node: float_power(rounded(), written(-1_000_000_000_000_001, 15)),
+            warehouse: Warehouse::BigQuery,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![POWER_DIGITS, FLOAT_LIMITS]),
+        },
+        DifferenceTestCase {
+            description: "-2 is even",
+            node: float_power(rounded(), float(-2.0)),
+            warehouse: Warehouse::BigQuery,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![POWER_DIGITS, FLOAT_LIMITS]),
         },
     ];
 

@@ -212,30 +212,26 @@ pub(crate) fn shows_zero_sign(operation: Operation, operands: &[Node], position:
 
 /// Whether an exponent can be an odd whole number. Only a number written in the query is known not to be.
 fn can_be_odd(exponent: &Node) -> bool {
-    match exponent {
-        Node::Value(Value::Integer(number)) => number % 2 != 0,
-        Node::Value(Value::Decimal(number)) => 10_i128
-            .checked_pow(number.scale.into())
-            .is_none_or(|one| number.unscaled % one == 0 && number.unscaled / one % 2 != 0),
-        Node::Operation {
-            operation: Operation::ToFloat { .. },
-            operands,
-        } => operands.iter().any(can_be_odd),
-        _ => true,
-    }
+    written(exponent).is_none_or(|number| (number.abs() % 2.0).to_bits() == 1.0_f64.to_bits())
 }
 
 /// Whether it can be one below zero.
 fn can_be_odd_below_zero(exponent: &Node) -> bool {
-    let is_below = match exponent {
-        Node::Value(Value::Integer(number)) => *number < 0,
-        Node::Value(Value::Decimal(number)) => number.unscaled < 0,
-        Node::Value(Value::Double(number)) => f64::from_bits(number.bits).is_sign_negative(),
+    written(exponent).is_none_or(|number| number < 0.0) && can_be_odd(exponent)
+}
+
+/// The floating-point number that one written in the query becomes, so 3.00000000000000001 is 3.
+fn written(node: &Node) -> Option<f64> {
+    match node {
+        Node::Value(Value::Integer(number)) => number.to_string().parse::<f64>().ok(),
+        Node::Value(Value::Decimal(number)) => format!("{}e-{}", number.unscaled, number.scale)
+            .parse::<f64>()
+            .ok(),
+        Node::Value(Value::Double(number)) => Some(f64::from_bits(number.bits)),
         Node::Operation {
             operation: Operation::ToFloat { .. },
             operands,
-        } => operands.iter().any(can_be_odd_below_zero),
-        _ => true,
-    };
-    is_below && can_be_odd(exponent)
+        } => operands.first().and_then(written),
+        _ => None,
+    }
 }

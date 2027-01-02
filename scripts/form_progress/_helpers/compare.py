@@ -64,6 +64,7 @@ from scripts.form_progress.main.judging.too_large_elsewhere import is_too_large_
 from scripts.form_progress.main.roots.judge_decimal_root import judge_decimal_root
 from scripts.form_progress.main.roundings.judge_rounded_twice import judge_rounded_twice
 from scripts.form_progress.main.seeded.seeded_outcome import seeded_outcome
+from scripts.form_progress.main.zeros.with_right_zeros import with_right_zeros
 from scripts.form_progress.main.zeros.zero_sign_names import zero_sign_names
 from scripts.form_progress.models import (
     AnswerFile,
@@ -110,36 +111,42 @@ def direction_outcome(
     if ZERO_SIGNS.intersection(differences) != zeros:
         return WRONG
     differences = [name for name in differences if name not in zeros]
+    pairs: dict[Row, tuple[Answer, Answer]] = with_right_zeros(
+        requirement=requirement,
+        pairs={row: (own.answers[row], theirs.answers[row]) for row in rows},
+        target=target,
+        differences=differences,
+    )
     overflows: bool = False
     if isinstance(requirement.asks, Step) and requirement.asks.operation == WHOLE_DIGITS:
         return _text_outcome(
             requirement=requirement,
             step=requirement.asks,
-            pairs={row: (own.answers[row], theirs.answers[row]) for row in rows},
+            pairs=pairs,
             differences=differences,
             target=target,
         )
     is_float: bool = is_float_answer(operand=requirement.asks, requirement=requirement)
-    for row in rows:
+    for row, pair in pairs.items():
         if requirement.warehouse != target:
             is_right: bool | None = judge_cast_row(
                 requirement=requirement,
                 row=row,
-                pair=(own.answers[row], theirs.answers[row]),
+                pair=pair,
                 differences=differences,
             )
             if is_right is None:
                 is_right = judge_rounded_twice(
                     requirement=requirement,
                     row=row,
-                    pair=(own.answers[row], theirs.answers[row]),
+                    pair=pair,
                     differences=differences,
                 )
             if is_right is None:
                 is_right = judge_decimal_root(
                     requirement=requirement,
                     row=row,
-                    pair=(own.answers[row], theirs.answers[row]),
+                    pair=pair,
                     differences=differences,
                     target=target,
                 )
@@ -151,7 +158,7 @@ def direction_outcome(
             outcome: str = float_row(
                 requirement=requirement,
                 row=row,
-                pair=(own.answers[row], theirs.answers[row]),
+                pair=pair,
                 differences=[name for name in differences if name in MISSED_FAILURES]
                 if requirement.warehouse == target
                 else differences,
@@ -161,7 +168,6 @@ def direction_outcome(
                 return WRONG
             overflows = overflows or outcome == OVERFLOW_DIFFERS
             continue
-        pair: tuple[Answer, Answer] = (own.answers[row], theirs.answers[row])
         if common_failure(requirement=requirement, row=row, named=differences):
             if not is_common_answered(
                 requirement=requirement, row=row, theirs=pair[1], target=target
