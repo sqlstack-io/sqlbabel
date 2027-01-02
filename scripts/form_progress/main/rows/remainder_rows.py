@@ -6,14 +6,23 @@ import math
 from fractions import Fraction
 from itertools import product
 
-from scripts.form_progress._helpers.operation_rows import are_held
+from scripts.form_progress._helpers.operation_rows import are_held, held_rows
 from scripts.form_progress._helpers.steps import column_of, constant_of
-from scripts.form_progress.constants import HARD_REMAINDERS, WHOLE_FROM
+from scripts.form_progress.constants import (
+    DIVIDED_PLUS_SIZE,
+    EXACT_PLUS_DIVISOR,
+    HARD_REMAINDERS,
+    MIXED_REMAINDERS,
+    MOVED_REMAINDERS,
+    REMAINDER_DIVISORS,
+    RULE,
+    WHOLE_FROM,
+)
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Row
 from scripts.form_requirements._helpers.decimals import decimal_text
 from scripts.form_requirements._helpers.floats import float_beside, float_of
-from scripts.form_requirements.models import DecimalType, FloatType
+from scripts.form_requirements.models import DecimalType, FloatType, WholeType
 from scripts.form_requirements.types import NumberType
 
 
@@ -30,7 +39,15 @@ def remainder_rows(*, requirement: Requirement, step: Step) -> list[Row]:
             (_nearest(number=sign * left, kind=first), _nearest(number=right, kind=second))
             for (left, right), sign in pairs
         ]
+        moves_up: bool = step.settings[RULE] in (EXACT_PLUS_DIVISOR, DIVIDED_PLUS_SIZE)
+        if moves_up:
+            rows += held_rows(rows=MOVED_REMAINDERS, kinds=(first, second))
+        is_unsigned: bool = isinstance(first, WholeType) and not first.signed
+        if first != second and (moves_up or is_unsigned):
+            rows += held_rows(rows=MIXED_REMAINDERS, kinds=(first, second))
         return [row for row in rows if are_held(requirement=requirement, row=row)]
+    if sides == [None, *names] and constant_of(step.operands[0]) is not None:
+        return [(divisor,) for divisor in REMAINDER_DIVISORS]
     written: str | None = constant_of(step.operands[1])
     if sides != [*names, None] or written is None or not float(written):
         return []

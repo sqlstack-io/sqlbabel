@@ -275,6 +275,18 @@ fn operation_shape(operation: Operation) -> Json {
                 FloatRemainderRule::Divided(past) => {
                     (FloatWidth::Double, "divided", None, past_float(past))
                 }
+                FloatRemainderRule::ExactPlusDivisor => (
+                    FloatWidth::Double,
+                    "exact, plus the divisor below zero",
+                    None,
+                    "never",
+                ),
+                FloatRemainderRule::DividedPlusSize(past) => (
+                    FloatWidth::Double,
+                    "divided, plus the divisor's size below zero",
+                    None,
+                    past_float(past),
+                ),
             };
             json!({
                 "result": float(width),
@@ -426,6 +438,7 @@ fn operation_shape(operation: Operation) -> Json {
                 BigintEnds::Never => "never",
             },
         }),
+        Operation::FloatToDecimal { result } => json!({ "result": decimal(result) }),
         Operation::FloatRoundDecimals {
             width,
             decimals,

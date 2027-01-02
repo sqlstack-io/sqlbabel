@@ -92,11 +92,12 @@ pub(crate) fn float_negate(value: Node, width: FloatWidth) -> (Node, Kind) {
     (node, Kind::Float(width))
 }
 
-/// Rounding to decimals, halves away from zero. Up to 9 decimals of a 64-bit number were measured.
+/// Rounding to decimals, halves away from zero, or toward zero for a column alone. Up to 9 decimals of a 64-bit number were measured.
 pub(crate) fn float_round_decimals(
     value: Node,
     width: FloatWidth,
     digits: i8,
+    rounding: Rounding,
 ) -> Result<(Node, Kind), Unread> {
     let decimals = match (width, u8::try_from(digits)) {
         (FloatWidth::Double, Ok(decimals)) if (1..=MOST_FLOAT_DECIMALS).contains(&decimals) => {
@@ -104,11 +105,19 @@ pub(crate) fn float_round_decimals(
         }
         _ => return Err(Unread::UnsupportedTypes),
     };
+    let was_measured = match rounding {
+        Rounding::HalfAwayFromZero => true,
+        Rounding::TowardZero => matches!(value, Node::Column(_)),
+        Rounding::HalfToEven | Rounding::Down | Rounding::Up => false,
+    };
+    if !was_measured {
+        return Err(Unread::UnsupportedTypes);
+    }
     let node = Node::Operation {
         operation: Operation::FloatRoundDecimals {
             width: FloatWidth::Double,
             decimals,
-            rounding: Rounding::HalfAwayFromZero,
+            rounding,
             rule: DecimalsRule::Exact,
             zero: ZeroSign::Kept,
         },

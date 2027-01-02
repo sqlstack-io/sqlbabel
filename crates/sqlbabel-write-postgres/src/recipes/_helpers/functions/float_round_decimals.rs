@@ -1,6 +1,7 @@
 //! `float_round_decimals`: PostgreSQL's SQL for rounding a floating-point number to decimals.
 
 use sqlbabel_tree::operations::main::sql::filled_numbers::filled_numbers;
+use sqlbabel_tree::operations::main::sql::first_decimal::first_decimal;
 use sqlbabel_tree::operations::models::{DecimalsRule, FloatWidth, Rounding, ZeroSign};
 use sqlbabel_tree::writing::models::Piece;
 
@@ -26,6 +27,11 @@ pub(crate) fn float_round_decimals(
         } else {
             None
         };
+    }
+    if rounding == Rounding::TowardZero {
+        let is_own =
+            (width, rule, zero) == (FloatWidth::Double, DecimalsRule::Exact, ZeroSign::Kept);
+        return if is_own { cut(decimals) } else { None };
     }
     if rounding != Rounding::HalfAwayFromZero {
         return None;
@@ -61,4 +67,15 @@ pub(crate) fn float_round_decimals(
         _ => return None,
     };
     Some(pieces)
+}
+
+/// The part after the point, `f`, times a power of ten is rounded to `k`. Its 32-bit number `g` and the rest of it each have few enough digits for an exact product, so the sign of what is left over says whether `k` is one too far from zero. The decimal is turned into floating point once.
+fn cut(decimals: u8) -> Option<Vec<Piece>> {
+    first_decimal(
+        decimals,
+        filled_numbers(
+            "(SELECT CAST(CAST(TRUNC(x) AS bigint) + CAST(k - CASE WHEN ((g * {1} - k) + (f - g) * {1}) * x < 0 THEN SIGN(x) ELSE 0 END AS bigint) * 1e-{0} AS float8) FROM (SELECT x, f, CAST(CAST(f AS real) AS float8) AS g, ROUND(f * {1}) AS k FROM (SELECT x, x - TRUNC(x) AS f FROM (SELECT # AS x) z) z) z)",
+            &[decimals.into(), 10_u128.pow(decimals.into())],
+        )?,
+    )
 }

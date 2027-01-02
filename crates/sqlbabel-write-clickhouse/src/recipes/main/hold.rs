@@ -11,7 +11,7 @@ pub fn hold(operands: usize, recipe: Vec<Piece>) -> Vec<Piece> {
         ("arrayMap((l, r) -> ", "])[1]")
     };
     let mut pieces = vec![Piece::Sql(open)];
-    pieces.extend(with_names(recipe, ["l", "r"]));
+    pieces.extend(with_names(recipe, ["l", "r"].map(Piece::Sql)));
     pieces.extend([Piece::Sql(", ["), Piece::Operand(0)]);
     if operands > 1 {
         pieces.extend([Piece::Sql("], ["), Piece::Operand(1)]);

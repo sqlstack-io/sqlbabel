@@ -23,6 +23,7 @@ from scripts.form_progress.constants import (
     BIGNUMERIC_LIMIT,
     BUCKET,
     CAST_DECIMAL,
+    CAST_FLOAT,
     CAST_WHOLE,
     CHECKED_NULL,
     COMMON,
@@ -95,6 +96,7 @@ from scripts.form_requirements._helpers.floats import float_of
 from scripts.form_requirements._helpers.rounded import sign_of, signed_rounded
 from scripts.form_requirements._helpers.wholes import holds, whole_limits, wrapped
 from scripts.form_requirements.constants import HALF_AWAY_FROM_ZERO
+from scripts.form_requirements.main.floats.text_as_decimal import text_as_decimal
 from scripts.form_requirements.main.roundings.rounded_into import rounded_into
 from scripts.form_requirements.models import (
     DecimalType,
@@ -194,10 +196,8 @@ def worked_out(
         kind := kind_of(operand=operand.operands[0], requirement=requirement), FloatType
     ):
         return _sign_of_float(step=operand, kind=kind, values=values, requirement=requirement)
-    if operand.operation == TRUTH_AS_NUMBER:
-        return _checked_column(step=operand, values=values, requirement=requirement)
-    if operand.operation == ROUND_TO_BIGINT:
-        return _rounded_column(step=operand, values=values, requirement=requirement)
+    if operand.operation in (TRUTH_AS_NUMBER, CAST_FLOAT, ROUND_TO_BIGINT):
+        return _of_column(step=operand, values=values, requirement=requirement)
     if operand.operation == ROUND_QUOTIENT:
         return _rounded_quotient(step=operand, values=values, requirement=requirement, twice=wraps)
     sides: list[Worked] = [
@@ -398,6 +398,15 @@ def _sign_of_float(
     return Worked(number=Fraction(sign_of(number)), too_large=False)
 
 
+def _of_column(*, step: Step, values: Values, requirement: Requirement) -> Worked:
+    """A step that turns a floating-point column into another kind of answer."""
+    if step.operation == TRUTH_AS_NUMBER:
+        return _checked_column(step=step, values=values, requirement=requirement)
+    if step.operation == CAST_FLOAT:
+        return _decimal_of_column(step=step, values=values, requirement=requirement)
+    return _rounded_column(step=step, values=values, requirement=requirement)
+
+
 def _rounded_column(*, step: Step, values: Values, requirement: Requirement) -> Worked:
     """A floating-point column rounded into a whole-number type. Nothing inside is worked out."""
     name: str | None = column_of(operand=step.operands[0], requirement=requirement)
@@ -411,6 +420,19 @@ def _rounded_column(*, step: Step, values: Values, requirement: Requirement) -> 
         value=float_of(text=text, kind=kind), rounding=step.settings[ROUNDING], kind=step.result
     )
     return Worked(number=Fraction(number), too_large=False)
+
+
+def _decimal_of_column(*, step: Step, values: Values, requirement: Requirement) -> Worked:
+    """A floating-point column cast to a decimal. NaN and infinity are as much past it as 1e300."""
+    name: str | None = column_of(operand=step.operands[0], requirement=requirement)
+    kind: NumberType | None = requirement.columns.get(name) if name else None
+    if name is None or kind != FloatType(64) or not isinstance(step.result, DecimalType):
+        raise UnsupportedColumnsError(requirement.sql)
+    text: str | None = values[name]
+    if text is None:
+        return Worked(number=None, too_large=False)
+    number: Fraction | None = text_as_decimal(value=float(text), scale=step.result.scale)
+    return Worked(number=number, too_large=number is None or not _fits(step=step, number=number))
 
 
 def _checked_column(*, step: Step, values: Values, requirement: Requirement) -> Worked:

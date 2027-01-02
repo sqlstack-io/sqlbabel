@@ -910,3 +910,16 @@ pub(crate) fn decimal_root(digits: RootDigits) -> Node {
         operands: vec![Node::Value(Value::Integer(2))],
     }
 }
+
+/// A cast of the column "Y", a name that Snowflake's SQL also gives to a part of its own.
+pub(crate) fn float_to_decimal(precision: u8) -> Node {
+    Node::Operation {
+        operation: Operation::FloatToDecimal {
+            result: DecimalType {
+                precision,
+                scale: 15,
+            },
+        },
+        operands: vec![plain_column("Y")],
+    }
+}

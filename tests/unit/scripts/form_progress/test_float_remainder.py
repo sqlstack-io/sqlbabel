@@ -8,11 +8,13 @@ from scripts.form_progress._helpers.read import parse_requirements
 from scripts.form_progress._helpers.trees import is_expected
 from scripts.form_progress.main.judging.float_row import float_row
 from scripts.form_progress.main.judging.true_to_tree import is_true_to_tree
+from scripts.form_progress.main.rows.required_rows import required_rows
 from scripts.form_progress.types import Answer, Row
 from tests.unit.scripts.form_progress._test_types import (
     FloatRowTestCase,
     NestedTestCase,
     OwnFloatTestCase,
+    QuotientRowTestCase,
 )
 
 _FILE: str = """
@@ -74,11 +76,50 @@ on_zero = "NaN"
 past = "never"
 constant_type = [9, 8]
 types = [{ a = "float32", as_float = { "2.00000001" = "nearest" }, result = "float32" }]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["pmod"]
+sql = "pmod(a, b)"
+operation = "remainder of floating-point numbers"
+operands = ["a", "b"]
+rule = "exact, plus the divisor below zero"
+on_zero = "error"
+past = "never"
+types = [{ a = "float64", b = "float64", result = "float64" }]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["positive"]
+sql = "positiveModulo(a, b)"
+operation = "remainder of floating-point numbers"
+operands = ["a", "b"]
+rule = "divided, plus the divisor's size below zero"
+on_zero = "NaN"
+past = "infinity or zero"
+types = [{ a = "float64", b = "float64", result = "float64" }]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["positive"]
+sql = "positiveModulo(z, l)"
+operation = "remainder of floating-point numbers"
+columns = ["z", "l"]
+operands = ["z", "l"]
+rule = "divided"
+on_zero = "NaN"
+past = "infinity or zero"
+types = [{ z = "uint64", l = "float64", as_float = { z = "nearest" }, result = "float64" }]
 """
-_EXACT, _DIVIDED, _BY_EIGHT, _SINGLE, _NEAR_TWO = parse_requirements(_FILE)
+_EXACT, _DIVIDED, _BY_EIGHT, _SINGLE, _NEAR_TWO, _PMOD, _POSITIVE, _UNSIGNED = parse_requirements(
+    _FILE
+)
 _LIMITS: list[str] = ["outside what floating point holds"]
 _OUT_OF_RANGE: Answer = {"error": "out of range"}
 _BY_ZERO: Answer = {"error": "division by zero"}
+_SIZE: str = "1.7976931348623157e308"
+_LOWEST: str = f"-{_SIZE}"
+_NEXT: str = "-1.7976931348623155e308"
 # 1e17 is 1 less than a multiple of 11. The quotient has no room for that, so the steps leave 16.
 _LONG_QUOTIENT: Row = ("1e17", "11")
 # The quotient is rounded up, and its multiple of the divisor is past the largest number.
@@ -106,6 +147,22 @@ _LARGE_MULTIPLE: Row = ("1.7976931348623157e308", "835.9293388159498")
         OwnFloatTestCase("0.1 in 32 bits", _SINGLE, ("1", "0.1"), "0.09999998658895493", True),
         OwnFloatTestCase("0.1 in 64", _SINGLE, ("1", "0.1"), "0.09999999999999995", False),
         OwnFloatTestCase("NULL over zero", _DIVIDED, (None, "0"), None, True),
+        OwnFloatTestCase("pmod moved up", _PMOD, ("-5", "3"), "1.0", True),
+        OwnFloatTestCase("pmod not moved up", _PMOD, ("-5", "3"), "-2.0", False),
+        OwnFloatTestCase("pmod by a divisor below zero", _PMOD, ("-5", "-3"), "-2.0", True),
+        OwnFloatTestCase("pmod by its size", _PMOD, ("-5", "-3"), "1.0", False),
+        OwnFloatTestCase("pmod whose sum is a multiple", _PMOD, ("-1", "-1e308"), "-0.0", True),
+        OwnFloatTestCase("pmod whose sum is too large", _PMOD, ("-1e308", "-1.7e308"), "nan", True),
+        OwnFloatTestCase("moved up by the size", _POSITIVE, ("-5", "-3"), "1.0", True),
+        OwnFloatTestCase("moved up by the divisor", _POSITIVE, ("-5", "-3"), "-5.0", False),
+        OwnFloatTestCase("far below zero", _POSITIVE, ("1e308", "1e-300"), "-inf", True),
+        OwnFloatTestCase("the lowest divisor", _POSITIVE, ("-1", _LOWEST), _OUT_OF_RANGE, True),
+        OwnFloatTestCase("an answer there", _POSITIVE, ("-1", _LOWEST), _SIZE, False),
+        OwnFloatTestCase("NULL there", _POSITIVE, ("-1", _LOWEST), None, False),
+        OwnFloatTestCase("zero over the lowest", _POSITIVE, ("0", _LOWEST), "0.0", True),
+        OwnFloatTestCase("itself over it", _POSITIVE, (_LOWEST, _LOWEST), "0.0", True),
+        OwnFloatTestCase("a failure above it", _POSITIVE, ("1", _LOWEST), _OUT_OF_RANGE, False),
+        OwnFloatTestCase("the next divisor", _POSITIVE, ("-1", _NEXT), _NEXT[1:], True),
     ),
     ids=lambda case: case.description,
 )
@@ -116,6 +173,21 @@ def test_given_a_remainder_when_checked_then_it_is_what_its_own_rule_gives(
         requirement=test_case.requirement, row=test_case.row, own=test_case.own
     )
     assert found is test_case.expected_match
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        QuotientRowTestCase("an answer just below zero, not moved up", ("77", "0.07")),
+        QuotientRowTestCase("the largest number the column holds", ("18446744073709551615", "7.5")),
+        QuotientRowTestCase("one past what floating point holds", ("9007199254740993", "2.5")),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_an_unsigned_dividend_under_another_name_when_tested_then_the_row_is_asked(
+    test_case: QuotientRowTestCase,
+) -> None:
+    assert test_case.expected_row in required_rows(_UNSIGNED)
 
 
 @pytest.mark.parametrize(
@@ -140,6 +212,24 @@ def test_given_a_remainder_when_checked_then_it_is_what_its_own_rule_gives(
             "-inf",
             _OUT_OF_RANGE,
             [],
+            "wrong",
+        ),
+        FloatRowTestCase(
+            "an answer where the lowest divisor must fail",
+            _POSITIVE,
+            ("-1", _LOWEST),
+            _OUT_OF_RANGE,
+            _SIZE,
+            _LIMITS,
+            "wrong",
+        ),
+        FloatRowTestCase(
+            "NULL where the lowest divisor must fail",
+            _POSITIVE,
+            ("-1", _LOWEST),
+            _OUT_OF_RANGE,
+            None,
+            _LIMITS,
             "wrong",
         ),
         FloatRowTestCase(

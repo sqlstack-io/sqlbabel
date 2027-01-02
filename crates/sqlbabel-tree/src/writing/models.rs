@@ -63,6 +63,8 @@ pub struct PowerWords {
 pub enum Piece {
     /// SQL text.
     Sql(&'static str),
+    /// A name the recipe gives an operand. It gets a number where an operand's SQL already has that name.
+    Name(&'static str),
     /// A number worked out from the operation's types, such as a precision or a power of ten.
     Number(u128),
     /// The operand at this position, from 0.

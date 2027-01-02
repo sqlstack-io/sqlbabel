@@ -179,6 +179,18 @@ types = [
 [[requirement]]
 warehouse = "databricks"
 features = ["db.functions.slashsign"]
+sql = "d / v"
+columns = ["d", "v"]
+operands = ["d", "v"]
+rounding = "half away from zero"
+on_zero = "error"
+types = [
+  { d = [10, 2], v = [38, 0], result = [38, 30] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.slashsign"]
 sql = "b / a"
 operands = ["b", "a"]
 rounding = "half away from zero"

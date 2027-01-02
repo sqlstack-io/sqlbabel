@@ -4,15 +4,19 @@
 form = "Truncate"
 
 [not_covered.columns]
-"a floating-point column rounded to decimals" = "BigQuery cuts the exact number, and PostgreSQL and Databricks have no short SQL for that; next"
+"a calculation inside BigQuery TRUNC(a, 2) of a floating-point number, or more than 9 decimals" = "not measured; only a column alone was, and up to 9 decimals"
 
 [[left_out]]
-claim = "a floating-point column rounded to decimals"
+claim = "a calculation inside BigQuery TRUNC(a, 2) of a floating-point number, or more than 9 decimals"
 warehouse = "bigquery"
 refused = [
-  { sql = "TRUNC(a, 2)", a = "float64" },
+  { sql = "TRUNC(a / 3, 2)", a = "float64" },
+  { sql = "TRUNC(-a, 2)", a = "float64" },
+  { sql = "TRUNC(TRUNC(a, 3), 2)", a = "float64" },
+  { sql = "TRUNC(a, 2)", a = "int64" },
+  { sql = "TRUNC(a, 10)", a = "float64" },
 ]
-read = { sql = "TRUNC(a)", a = "float64" }
+read = { sql = "TRUNC(a, 2)", a = "float64" }
 
 [[requirement]]
 warehouse = "snowflake"
@@ -2111,6 +2115,156 @@ features = ["bq.functions.mathematical.trunc"]
 sql = "IEEE_DIVIDE(1, TRUNC(a, -1))"
 operation = "divide floating-point numbers"
 operands = ["1", { operation = "round a floating-point number to tens", operands = ["a"], digits = -1, rounding = "toward zero", rule = "the exact number", zero = "keeps its sign" }]
+constant_type = "int64"
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", inner = "float64", as_float = { "1" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a, 1)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 1
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a, 2)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 2
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a, 3)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 3
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a, 4)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 4
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a, 5)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 5
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a, 6)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 6
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a, 7)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 7
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a, 8)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 8
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a, 9)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 9
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a, 2) * b"
+operation = "multiply floating-point numbers"
+operands = [{ operation = "round a floating-point number to decimals", operands = ["a"], digits = 2, rounding = "toward zero", rule = "the exact number", zero = "keeps its sign" }, "b"]
+past = "error or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "IEEE_DIVIDE(1, TRUNC(a, 2))"
+operation = "divide floating-point numbers"
+operands = ["1", { operation = "round a floating-point number to decimals", operands = ["a"], digits = 2, rounding = "toward zero", rule = "the exact number", zero = "keeps its sign" }]
 constant_type = "int64"
 on_zero = "infinity or NaN"
 past = "infinity or zero"

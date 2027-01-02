@@ -74,28 +74,33 @@ pub(crate) fn asked(expression: &Expression) -> Option<(Asked, Instead, [&Expres
     }
 }
 
-/// Between whole numbers `intDiv` answers in the dividend's size and a remainder in the divisor's. Where that makes ClickHouse answer with a wrong number, or fail depending on the rows beside it, it is not read. Nor are decimals it would divide without lining up their digits. `intDiv` first adds the divisor's decimals to both sides, which can go past their storage. `%` fails on every row where twice the decimals do not fit it.
+/// Between whole numbers `intDiv` answers in the dividend's size and a remainder in the divisor's. Where that makes ClickHouse answer with a wrong number, or fail depending on the rows beside it, it is not read. Nor are decimals it would divide without lining up their digits. `intDiv` first adds the divisor's decimals to both sides, which can go past their storage. `%` fails on every row where twice the decimals do not fit it. A remainder that never fails takes no decimal beside a floating-point number.
 pub(crate) fn whole_divide(
     (asked, instead): (Asked, Instead),
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),
     on_zero: OnZero,
 ) -> Result<(Node, Kind), Unread> {
+    let kinds = [left_kind, right_kind];
+    let has_float = kinds.iter().any(|kind| matches!(kind, Kind::Float(_)));
+    let has_decimal = kinds.iter().any(|kind| matches!(kind, Kind::Decimal(_)));
+    if has_float && has_decimal && instead != Instead::Fails {
+        return Err(Unread::UnsupportedTypes);
+    }
     let (instead, on_zero) = if instead != Instead::Fails && is_harmless(&right) {
         (Instead::Fails, OnZero::ErrorEvenIfDividendNull)
     } else {
         (instead, on_zero)
     };
-    let has_float = [left_kind, right_kind]
-        .iter()
-        .any(|kind| matches!(kind, Kind::Float(_)));
-    if has_float && asked == SIGNED {
+    if let Asked::Remainder(sign) = asked
+        && has_float
+    {
         let on_zero = if instead == Instead::Zero {
             OnZero::Error
         } else {
             on_zero
         };
-        return float_remainder((left, left_kind), (right, right_kind), on_zero);
+        return float_remainder((left, left_kind), (right, right_kind), sign, on_zero);
     }
     if let Some((left_type, right_type)) = whole_sides(left_kind, right_kind) {
         let is_minus_one = matches!(right, Node::Value(Value::Integer(-1)));

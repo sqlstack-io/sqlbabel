@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import tomllib
+from collections.abc import Iterable
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -12,6 +13,7 @@ from scripts.form_progress.constants import (
     AS_DECIMAL,
     AS_FLOAT,
     BY_VALUE,
+    COLUMN_NAMES,
     DEFAULTS,
     DIVIDE,
     FLOAT,
@@ -87,7 +89,9 @@ def parse_requirements(text: str) -> tuple[Requirement, ...]:
                     features=tuple(entry["features"]),
                     sql=entry["sql"],
                     asks=_asks(entry=entry, types=types, upper=upper),
-                    columns=_columns(types=types, upper=upper),
+                    columns=_columns(
+                        names=entry.get("columns", COLUMN_NAMES), types=types, upper=upper
+                    ),
                     constant_type=number_type(entry.get("constant_type")),
                     answer_type=answer_type(types.get("answer_type", types.get("result"))),
                 )
@@ -100,15 +104,17 @@ def _example(*, entry: dict[str, Any], one: dict[str, Any], is_refused: bool) ->
         claim=entry["claim"],
         warehouse=entry["warehouse"],
         sql=one["sql"],
-        columns=_columns(types=one, upper=entry["warehouse"] in UPPER_CASE_NAMES),
+        columns=_columns(
+            names=COLUMN_NAMES, types=one, upper=entry["warehouse"] in UPPER_CASE_NAMES
+        ),
         is_refused=is_refused,
     )
 
 
-def _columns(*, types: dict[str, Any], upper: bool) -> dict[str, NumberType]:
+def _columns(*, names: Iterable[str], types: dict[str, Any], upper: bool) -> dict[str, NumberType]:
     return {
         _stored(name=name, upper=upper): kind
-        for name in ("a", "b")
+        for name in names
         if (kind := number_type(types.get(name)))
     }
 

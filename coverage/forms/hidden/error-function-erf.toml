@@ -111,3 +111,27 @@ answers = "c1f12b7867fb495c09f7120d0b2c35eec9cb26a232d9fecc00b045ee0aad3fbe"
 source = "e7f271571564a8092f6e01dcd521dc6515dae346427d068b5fbdcad0a35fe60e"
 readers = { "postgres" = { read = 1 } }
 directions = { "postgres to snowflake" = { refused = 1 }, "postgres to databricks" = { refused = 1 }, "postgres to bigquery" = { refused = 1 }, "postgres to postgres" = { known_difference = 1 }, "postgres to clickhouse" = { known_difference = 1 }, "postgres to duckdb" = { refused = 1 } }
+
+[[entry]]
+kind = "result"
+sealed = "36070980a6d4e3961f1ab9453c3813d7267603a60fd907786ba6eb9ef6ef4d7d"
+head = "db5619a27a5c8483a1be44c97644f5cc0fce90b7"
+outcome = "passed"
+problems = 0
+made = "3fd9c9a7aa36d156b43a1f3eab8b2cbc0912707b1bf6e27a1e4578752ec38837"
+answers = "c1f12b7867fb495c09f7120d0b2c35eec9cb26a232d9fecc00b045ee0aad3fbe"
+source = "10ecabc9ec471d9289a921f2e822ce2f999c2fe0d7983590ddfecda7c67fa5f3"
+readers = { "postgres" = { read = 1 } }
+directions = { "postgres to snowflake" = { refused = 1 }, "postgres to databricks" = { refused = 1 }, "postgres to bigquery" = { refused = 1 }, "postgres to postgres" = { known_difference = 1 }, "postgres to clickhouse" = { known_difference = 1 }, "postgres to duckdb" = { refused = 1 } }
+
+[[entry]]
+kind = "result"
+sealed = "36070980a6d4e3961f1ab9453c3813d7267603a60fd907786ba6eb9ef6ef4d7d"
+head = "a8e1dec0e0804c09c47c222e8d5fd322f7e52d21"
+outcome = "passed"
+problems = 0
+made = "3fd9c9a7aa36d156b43a1f3eab8b2cbc0912707b1bf6e27a1e4578752ec38837"
+answers = "c1f12b7867fb495c09f7120d0b2c35eec9cb26a232d9fecc00b045ee0aad3fbe"
+source = "0c9b5e0ae51b43b03f5536b60461415a698541c51be56ab15edb5d014d7f4923"
+readers = { "postgres" = { read = 1 } }
+directions = { "postgres to snowflake" = { refused = 1 }, "postgres to databricks" = { refused = 1 }, "postgres to bigquery" = { refused = 1 }, "postgres to postgres" = { known_difference = 1 }, "postgres to clickhouse" = { known_difference = 1 }, "postgres to duckdb" = { refused = 1 } }

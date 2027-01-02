@@ -20,6 +20,7 @@ from scripts.form_progress.constants import (
     BUCKET,
     BUCKET_FLOAT,
     BY_VALUE,
+    CAST_FLOAT,
     CASTS,
     COUNT_BITS,
     DECIMAL_ROOT,
@@ -149,6 +150,7 @@ def _types(*, step: Step, requirement: Requirement) -> dict[str, Any]:
         *MATHS_LIMITS,
         REPLACE_FLOAT,
         TRUTH_AS_NUMBER,
+        CAST_FLOAT,
     ):
         return {"result": result}
     if step.operation in (

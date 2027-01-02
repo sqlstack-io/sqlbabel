@@ -4,17 +4,30 @@
 form = "Ceiling"
 
 [not_covered.columns]
-"a Databricks floating-point column given digits, such as ceil(a, 2)" = "a cast to a decimal comes first; next"
+"a Databricks 32-bit column given digits, such as ceil(a, 2)" = "it is cast to a decimal first, and that cast was not measured for 32 bits"
+"a calculation around or inside Databricks ceil(a, 2) of a floating-point column" = "not measured; only a column alone was"
 
 [[left_out]]
-claim = "a Databricks floating-point column given digits, such as ceil(a, 2)"
+claim = "a Databricks 32-bit column given digits, such as ceil(a, 2)"
 warehouse = "databricks"
 refused = [
-  { sql = "ceil(a, 0)", a = "float64" },
-  { sql = "ceil(a, 2)", a = "float64" },
-  { sql = "ceil(a, -1)", a = "float64" },
+  { sql = "ceil(a, 0)", a = "float32" },
+  { sql = "ceil(a, 2)", a = "float32" },
+  { sql = "ceil(a, -1)", a = "float32" },
 ]
-read = { sql = "ceil(a)", a = "float64" }
+read = { sql = "ceil(a, 2)", a = "float64" }
+
+[[left_out]]
+claim = "a calculation around or inside Databricks ceil(a, 2) of a floating-point column"
+warehouse = "databricks"
+refused = [
+  { sql = "ceil(a, 2) + 1", a = "float64" },
+  { sql = "-ceil(a, 2)", a = "float64" },
+  { sql = "ceil(ceil(a, 2), 1)", a = "float64" },
+  { sql = "ceil(a / 3, 2)", a = "float64" },
+  { sql = "ceil(-a, 2)", a = "float64" },
+]
+read = { sql = "ceil(a, 2)", a = "float64" }
 
 [[requirement]]
 warehouse = "snowflake"
@@ -1647,3 +1660,103 @@ constant_type = "int32"
 types = [
   { a = "float32", inner = "float32", innermost = "float32", result = "float32" },
 ]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.ceil"]
+sql = "ceil(a, 0)"
+operation = "round"
+operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }]
+digits = 0
+rounding = "up"
+types = [{ a = "float64", inner = [30, 15], result = [16, 0] }]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.ceil"]
+sql = "ceil(a, 1)"
+operation = "round"
+operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }]
+digits = 1
+rounding = "up"
+types = [{ a = "float64", inner = [30, 15], result = [17, 1] }]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.ceil"]
+sql = "ceil(a, 2)"
+operation = "round"
+operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }]
+digits = 2
+rounding = "up"
+types = [{ a = "float64", inner = [30, 15], result = [18, 2] }]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.ceil"]
+sql = "ceil(a, 5)"
+operation = "round"
+operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }]
+digits = 5
+rounding = "up"
+types = [{ a = "float64", inner = [30, 15], result = [21, 5] }]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.ceil"]
+sql = "ceil(a, 9)"
+operation = "round"
+operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }]
+digits = 9
+rounding = "up"
+types = [{ a = "float64", inner = [30, 15], result = [25, 9] }]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.ceil"]
+sql = "ceil(a, 15)"
+operation = "round"
+operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }]
+digits = 15
+rounding = "up"
+types = [{ a = "float64", inner = [30, 15], result = [31, 15] }]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.ceil"]
+sql = "ceil(a, 16)"
+operation = "round"
+operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }]
+digits = 16
+rounding = "up"
+types = [{ a = "float64", inner = [30, 15], result = [31, 15] }]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.ceil"]
+sql = "ceil(a, -1)"
+operation = "round"
+operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }]
+digits = -1
+rounding = "up"
+types = [{ a = "float64", inner = [30, 15], result = [16, 0] }]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.ceil"]
+sql = "ceil(a, -3)"
+operation = "round"
+operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }]
+digits = -3
+rounding = "up"
+types = [{ a = "float64", inner = [30, 15], result = [16, 0] }]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.ceil"]
+sql = "ceil(a, -15)"
+operation = "round"
+operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }]
+digits = -15
+rounding = "up"
+types = [{ a = "float64", inner = [30, 15], result = [16, 0] }]

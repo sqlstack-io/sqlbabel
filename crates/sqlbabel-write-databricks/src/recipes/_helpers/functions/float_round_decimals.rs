@@ -1,6 +1,7 @@
 //! `float_round_decimals`: Databricks's SQL for rounding a floating-point number to decimals.
 
 use sqlbabel_tree::operations::main::sql::filled_numbers::filled_numbers;
+use sqlbabel_tree::operations::main::sql::first_decimal::first_decimal;
 use sqlbabel_tree::operations::models::{DecimalsRule, FloatWidth, Rounding, ZeroSign};
 use sqlbabel_tree::writing::models::Piece;
 
@@ -28,6 +29,11 @@ pub(crate) fn float_round_decimals(
         } else {
             None
         };
+    }
+    if rounding == Rounding::TowardZero {
+        let is_own =
+            (width, rule, zero) == (FloatWidth::Double, DecimalsRule::Exact, ZeroSign::Kept);
+        return if is_own { cut(decimals) } else { None };
     }
     if rounding != Rounding::HalfAwayFromZero {
         return None;
@@ -98,4 +104,15 @@ pub(crate) fn float_round_decimals(
         _ => return None,
     };
     Some(pieces)
+}
+
+/// The part after the point times a power of ten is rounded. Its 32-bit number and the rest of it each have few enough digits for an exact product, so the sign of what is left over says whether that is one too far from zero. The decimal is turned into floating point once.
+fn cut(decimals: u8) -> Option<Vec<Piece>> {
+    first_decimal(
+        decimals,
+        filled_numbers(
+            "CAST(CAST(# AS BIGINT) + CAST(ROUND(# % 1 * {1}) - CASE WHEN ((CAST(CAST(# % 1 AS FLOAT) AS DOUBLE) * {1} - ROUND(# % 1 * {1})) + (# % 1 - CAST(CAST(# % 1 AS FLOAT) AS DOUBLE)) * {1}) * # < 0 THEN SIGN(#) ELSE 0 END AS DECIMAL(10, 0)) * CAST(1e-{0} AS DECIMAL({0}, {0})) AS DOUBLE)",
+            &[decimals.into(), 10_u128.pow(decimals.into())],
+        )?,
+    )
 }

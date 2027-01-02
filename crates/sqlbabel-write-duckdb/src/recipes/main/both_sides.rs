@@ -3,7 +3,7 @@
 use sqlbabel_tree::operations::models::{Nulls, Operation};
 use sqlbabel_tree::writing::models::Piece;
 
-/// DuckDB skips the second operand of a block of rows in which the first is always NULL. A list holds both before either is used. `GREATEST` and `LEAST` always work out both.
+/// DuckDB skips the second operand of a block of rows in which the first is always NULL. A list holds both before either is used. Without parentheses, `z.l` could be a column of a table called `z`. `GREATEST` and `LEAST` always work out both.
 pub fn both_sides(operation: Operation, recipe: Vec<Piece>) -> Option<Vec<Piece>> {
     if let Operation::Extreme {
         nulls: Nulls::Skipped,
@@ -23,8 +23,8 @@ pub fn both_sides(operation: Operation, recipe: Vec<Piece>) -> Option<Vec<Piece>
         Piece::Sql("}], lambda z: "),
     ];
     pieces.extend(recipe.into_iter().map(|piece| match piece {
-        Piece::Operand(0) => Piece::Sql("z.l"),
-        Piece::Operand(_) => Piece::Sql("z.r"),
+        Piece::Operand(0) => Piece::Sql("(z).l"),
+        Piece::Operand(_) => Piece::Sql("(z).r"),
         other => other,
     }));
     pieces.push(Piece::Sql(")[1]"));

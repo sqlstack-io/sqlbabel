@@ -217,6 +217,12 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   column and a decimal or whole number, which becomes a 32-bit number first. A ClickHouse number of 20 digits or more is refused
   elsewhere, because its last bit can differ there, and beside a multiple of the divisor that bit moves the answer by almost the
   whole divisor.
+  Two more rules move an answer below zero up, where one side is a 64-bit column and the other a column or a written divisor. `exact, plus the divisor below zero` is Databricks's
+  `pmod`: it adds the divisor and takes the exact remainder again, so -5 and 3 leave 1, but -5 and -3 leave -2. Only DuckDB can do
+  the same. `divided, plus the divisor's size below zero` is ClickHouse's `positiveModulo`: -5 and -3 leave 1. It fails where the
+  divisor is -1.7976931348623157e308 and the dividend is between that and zero, so the SQL for the others fails there on purpose.
+  Every signed whole and 32-bit type has such a lowest divisor, so only an unsigned or decimal one is read. An unsigned dividend is
+  never moved up, so 77 and 0.07 leave -1.42e-14: that is the `divided` rule.
 - `zero` of a `sign of a floating-point number`: whether -0 gives -0 or 0.
 - `rounding` and `zero` of a `round a floating-point number`, which gives a whole number: which way it rounds, as
   above, and the sign of an answer that is zero. -0.4 becomes -0 where `zero` is `keeps its sign`, and 0 where it
@@ -240,7 +246,13 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   says in `ends` whether the number can be NaN or past an end at all. It cannot, so `ends` is `never`, when it is the quotient of
   two whole numbers and the first has at most 32 bits or the second is written and is not 0, 1 or -1. The checker works that out from the
   types itself. The answers are compared as whole numbers, because floating point does not hold 9223372036854775807.
-- `digits`, `rounding`, `rule` and `zero` of a `round a floating-point number to decimals`. `rounding` is `half away from zero` or `half to even`. `rule` says
+- `cast a floating-point number to a decimal` has no settings. Databricks's `floor` and `ceil` with digits do it to a 64-bit column
+  before they round, into DECIMAL(30,15). It takes the shortest text that reads back as the number and rounds that once, halves away from
+  zero. So `ceil(5e-16, 0)` is 1, and `floor(999999999999999.9, 2)` ends in .90, where the exact number ends in .875. NaN, infinity and
+  numbers from 1e15 on fail. BigQuery and ClickHouse give the right number for some of those, which is "answer too large for its type".
+  A NULL there is wrong. On rows written in the query Databricks gives NULL for NaN and infinity itself, so its answers are saved from
+  rows that went through a shuffle, as stored ones do.
+- `digits`, `rounding`, `rule` and `zero` of a `round a floating-point number to decimals`. `rounding` is `half away from zero`, `half to even` or `toward zero`. `rule` says
   which number is rounded: `the exact number` that is stored, `the shortest text` that reads back as it, or `the product` with a
   power of ten, rounded to 64 bits, where a half goes the way the exact product lies. 2.675 to two decimals is 2.67,
   2.68 and 2.67. No answer is too large, and infinity and NaN stay as they are.
@@ -253,6 +265,8 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   Halves to even are Databricks's `bround`, which rounds the shortest text, and DuckDB's `round_even`, which rounds the product. Only a true
   half goes to the even digit. PostgreSQL, ClickHouse and DuckDB can round the text that way too, so `bround(a, 2)` is exact there. Snowflake and
   BigQuery round the exact number, and every warehouse but DuckDB needs the same known difference for `round_even(a, 2)`.
+  Toward zero is BigQuery's `TRUNC(a, 2)` of a column, which cuts the exact number, so 0.29, which is stored just below, is 0.28. Every
+  other warehouse has SQL that gives the same number.
 - `digits`, `rounding`, `rule` and `zero` of a `round a floating-point number to tens`. `digits` is below zero, from -1 to -9, and
   `rounding` is `half away from zero`, `half to even` or `toward zero`. BigQuery rounds `the exact number`, and turns a whole number into floating
   point first, so `ROUND(9007199254741005, -1)` is 9007199254741000. Databricks rounds `a text of the number`. Below 9007199254740992
@@ -368,7 +382,9 @@ Each entry of `types` holds the columns' digits and decimals, or a type's name s
 `"uint8"` or `"float64"`, and the answer's. `as_decimal` holds the decimal each whole number, or `inner`, is turned
 into beside another decimal, and `inner_as_decimal` the same inside `inner`. `result` is what the
 operation asks for, or `"by value"` when the values decide the decimals. `answer_type` is the
-warehouse's own type where that differs, or `"by value"` where it has none.
+warehouse's own type where that differs, or `"by value"` where it has none. The columns are called `a` and
+`b`, unless `columns` names them. Those names are ones the SQL we write uses itself, such as `l` and `z`, and it must
+still read the columns.
 
 `[not_covered.features]` names the features listed under the form that its requirements leave out, by
 their exact ids, and `[not_covered.columns]` the kinds of column, each with the reason. `progress.toml`
@@ -398,10 +414,12 @@ A greatest and a least are tested on equal numbers and the closest ones either s
 around the number written beside a column. Floating-point columns are tested on both zeros, both infinities, NaN, both ends of the
 type, answers halfway between two numbers and just past it, and answers just past both ends. Rounding one is tested
 on both signs of whole numbers, of halves and of the numbers next to them, near zero and where the numbers stop
-having halves. One that goes into a BIGINT is also tested on both ends of it and the
+having halves. One that becomes a decimal first is tested beside
+multiples of the last digit kept, where the texts have 15, 16 and 17 digits, and beside 5e-16 and 1e15. One that goes into a BIGINT is also tested on both ends of it and the
 next numbers either side, and on quotients of whole numbers that floating point makes a whole number of, such as 9007199254740995 and 3. A whole number that
 becomes floating point before it is rounded is tested on the first ones halfway between two, 9007199254740993 and 9007199254740995. Rounding to decimals or to tens, which scales by a power of ten, rounds and scales back, is tested on numbers whose scaled
-number is at and beside whole numbers and halves, such as `1.005`, `2.675` and `0.29`, and next to both ends of the type. Some of them tell a divide by 10
+number is at and beside whole numbers and halves, such as `1.005`, `2.675` and `0.29`, and next to both ends of the type. A cut to decimals is tested on the numbers nearest to written decimals of
+3 to 17 digits and those beside them, and on `1.1400000000000001` and `1.11805`, which rounding twice gets wrong. Some of them tell a divide by 10
 from a multiply by 0.1, which warehouses round differently. A square root is tested on whole roots, both ends, numbers just below zero and those whose exact
 roots come closest to the middle of two floating-point ones. A power is tested on every pair of special numbers, on numbers near 1 to huge
 powers, on both sides of the edge of `measured_max_ulps_near_one`, and on answers closest to the middle of two floating-point ones. The other maths functions are tested on special numbers, both ends of

@@ -6,7 +6,7 @@ use sqlbabel_tree::writing::models::Piece;
 /// Names the operands in a sub-select.
 pub fn hold(operands: usize, recipe: Vec<Piece>) -> Vec<Piece> {
     let mut pieces = vec![Piece::Sql("(SELECT ")];
-    pieces.extend(with_names(recipe, ["l", "r"]));
+    pieces.extend(with_names(recipe, ["l", "r"].map(Piece::Sql)));
     pieces.extend([
         Piece::Sql(" FROM (SELECT "),
         Piece::Operand(0),

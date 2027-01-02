@@ -150,6 +150,18 @@ types = [
 ]
 
 [[requirement]]
+warehouse = "databricks"
+features = ["db.functions.try-divide"]
+sql = "try_divide(v, n)"
+columns = ["v", "n"]
+operands = ["v", "n"]
+rounding = "half away from zero"
+on_zero = "NULL, also when too large"
+types = [
+  { v = [38, 0], n = [10, 5], result = [38, 6] },
+]
+
+[[requirement]]
 warehouse = "bigquery"
 features = ["bq.functions.mathematical.safe-divide"]
 sql = "SAFE_DIVIDE(a, b)"

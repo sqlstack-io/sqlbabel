@@ -117,3 +117,33 @@ answers = "eda4d868c6c050ac696e0224f60db16acfff8f7e93519267d4d71a0ba9a4c61c"
 source = "44c27bed8a7f085411fbf8440ff908d705671171414af69f2662b93ba5a8043a"
 readers = { "snowflake" = { read = 1 } }
 directions = { "snowflake to snowflake" = { exact = 1 }, "snowflake to databricks" = { exact = 1 }, "snowflake to bigquery" = { exact = 1 }, "snowflake to postgres" = { exact = 1 }, "snowflake to clickhouse" = { exact = 1 }, "snowflake to duckdb" = { exact = 1 } }
+
+[[entry]]
+kind = "attempt"
+sealed = "e003f9f79c62469b67539ce71e08f641500827209bb63c71d0c2145583ed5e40"
+head = "db5619a27a5c8483a1be44c97644f5cc0fce90b7"
+source = "e860d5f0c0b7165da1c2d299ae73113391b8c8166777fd562a7e191a2975dfc4"
+
+[[entry]]
+kind = "result"
+sealed = "e003f9f79c62469b67539ce71e08f641500827209bb63c71d0c2145583ed5e40"
+head = "db5619a27a5c8483a1be44c97644f5cc0fce90b7"
+outcome = "passed"
+problems = 0
+made = "95bb1e3c566d69b675a401b77097ccc26a7e65900a1536b8b884f6ffb40a5d81"
+answers = "22496ee97d7c26ed9ed96fce93dff08cb32fc10c66856035d3277349217f3cd1"
+source = "e860d5f0c0b7165da1c2d299ae73113391b8c8166777fd562a7e191a2975dfc4"
+readers = { "snowflake" = { read = 1 } }
+directions = { "snowflake to snowflake" = { exact = 1 }, "snowflake to databricks" = { exact = 1 }, "snowflake to bigquery" = { exact = 1 }, "snowflake to postgres" = { exact = 1 }, "snowflake to clickhouse" = { exact = 1 }, "snowflake to duckdb" = { exact = 1 } }
+
+[[entry]]
+kind = "result"
+sealed = "e003f9f79c62469b67539ce71e08f641500827209bb63c71d0c2145583ed5e40"
+head = "a8e1dec0e0804c09c47c222e8d5fd322f7e52d21"
+outcome = "passed"
+problems = 0
+made = "95bb1e3c566d69b675a401b77097ccc26a7e65900a1536b8b884f6ffb40a5d81"
+answers = "22496ee97d7c26ed9ed96fce93dff08cb32fc10c66856035d3277349217f3cd1"
+source = "bcf7cdf84ea23408b329b1a26b450774dc912dfc0f460bcf7b3b6c6cd6fcc6e2"
+readers = { "snowflake" = { read = 1 } }
+directions = { "snowflake to snowflake" = { exact = 1 }, "snowflake to databricks" = { exact = 1 }, "snowflake to bigquery" = { exact = 1 }, "snowflake to postgres" = { exact = 1 }, "snowflake to clickhouse" = { exact = 1 }, "snowflake to duckdb" = { exact = 1 } }

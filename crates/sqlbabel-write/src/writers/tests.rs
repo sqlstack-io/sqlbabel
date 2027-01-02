@@ -6,6 +6,8 @@ mod test_decimal_root;
 mod test_float_remainder;
 #[path = "tests/test_float_to_bigint.rs"]
 mod test_float_to_bigint;
+#[path = "tests/test_float_to_decimal.rs"]
+mod test_float_to_decimal;
 #[path = "tests/test_hidden_limits.rs"]
 mod test_hidden_limits;
 #[path = "tests/test_missed_quotient.rs"]

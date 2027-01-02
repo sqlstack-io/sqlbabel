@@ -28,11 +28,15 @@ DATABRICKS: str = "databricks"
 BIGQUERY: str = "bigquery"
 POSTGRES: str = "postgres"
 CLICKHOUSE: str = "clickhouse"
+DUCKDB: str = "duckdb"
 WHOLE_COLUMN_BITS: dict[str, tuple[int, ...]] = {
     DATABRICKS: (8, 16, 32, 64),
     BIGQUERY: (64,),
     "postgres": (16, 32, 64),
 }
+COLUMN_NAMES: tuple[str, ...] = ("a", "b")
+QUOTED: str = r"""'(?:[^']|'')*'|"(?:[^"]|"")*\""""
+BARE_FIELD: str = r"(?<![\w).])[A-Za-z_]\w*\.[A-Za-z_]"
 UPPER_CASE_NAMES: frozenset[str] = frozenset({"snowflake"})
 FORM_DIRECTORY: str = "coverage/forms"
 REQUIREMENTS_DIRECTORY: str = "coverage/forms/requirements"
@@ -650,6 +654,7 @@ FEWEST_LIMITED_BITS: int = 64
 CAST_WHOLE: str = "cast to a whole number"
 CAST_DECIMAL: str = "cast to a decimal"
 CASTS: tuple[str, ...] = (CAST_WHOLE, CAST_DECIMAL)
+CAST_FLOAT: str = "cast a floating-point number to a decimal"
 LIST_LENGTH: str = "length of a list as a vector"
 LIST_PRODUCT: str = "product of a list in order"
 LIST_ANSWERS: tuple[str, ...] = (LIST_LENGTH, LIST_PRODUCT)
@@ -697,6 +702,8 @@ FLOAT_OPERATIONS: dict[str, str] = {
 FLOAT_REMAINDER: str = "remainder of floating-point numbers"
 FLOAT_DIVIDES: tuple[str, ...] = (FLOAT_DIVIDE, FLOAT_REMAINDER)
 EXACT_RULE: str = "exact"
+EXACT_PLUS_DIVISOR: str = "exact, plus the divisor below zero"
+DIVIDED_PLUS_SIZE: str = "divided, plus the divisor's size below zero"
 DIVISOR_EXPONENT: str = "divisor_exponent"
 HARD_REMAINDERS: tuple[tuple[float, float], ...] = (
     (1e17, 11.0),
@@ -711,6 +718,54 @@ HARD_REMAINDERS: tuple[tuple[float, float], ...] = (
     (1.0, 5e-324),
     (5e-324, 2.0),
     (9007199254740993.0, 2.0),
+)
+LOWEST_FLOAT: str = "-1.7976931348623157e+308"
+NEXT_LOWEST_FLOAT: str = "-1.7976931348623155e+308"
+MOVED_REMAINDERS: tuple[tuple[str | None, str | None], ...] = (
+    *((left, LOWEST_FLOAT) for left in ("-1", "-5e-324", "-1e308", LOWEST_FLOAT, "1")),
+    *((left, LOWEST_FLOAT) for left in ("0", "-0.0", None, "nan", "-inf")),
+    *((left, NEXT_LOWEST_FLOAT) for left in ("-1", "-5e-324", LOWEST_FLOAT)),
+    ("1e308", "1e-300"),
+    ("-1e308", "1e-300"),
+    ("-5", "3"),
+    ("-5", "-3"),
+    ("-6", "3"),
+    ("-6", "-3"),
+    ("-1", "-1e308"),
+    ("-1e308", "-1.7e308"),
+    *((left, "0") for left in ("nan", "inf", "-inf", "-1", None)),
+    *((left, "-0.0") for left in ("nan", "inf", "-inf", "-1", None)),
+)
+MIXED_REMAINDERS: tuple[tuple[str, str], ...] = (
+    ("77", "0.07"),
+    ("-77", "0.07"),
+    ("193", "1e-20"),
+    ("-193", "1e-20"),
+    ("9007199254740993", "2.5"),
+    ("-9007199254740993", "2.5"),
+    ("9007199254740991", "-2.5"),
+    ("16777217", "0.1"),
+    ("-16777217", "0.1"),
+    ("16777216", "-0.1"),
+    ("-16777216", "-0.1"),
+    ("18446744073709551615", "7.5"),
+    ("0.07", "18446744073709551615"),
+    ("-0.07", "18446744073709551615"),
+    ("-0.3", "77"),
+    ("-5", "7"),
+)
+REMAINDER_DIVISORS: tuple[str | None, ...] = (
+    "0.07",
+    "1e-20",
+    "-1e-20",
+    "3",
+    "-3",
+    "0",
+    "-0.0",
+    "inf",
+    "nan",
+    None,
+    LOWEST_FLOAT,
 )
 WHOLE_FROM: tuple[int, int] = (2**52, 2**53)
 BESIDE_REMAINDER: str = repr(2.0**127)
@@ -833,6 +888,7 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     **dict.fromkeys(COMMON, (PAST, FAILS)),
     CAST_WHOLE: (PAST, CHECKED_NULL),
     CAST_DECIMAL: (CHECKED_NULL,),
+    CAST_FLOAT: (),
     SEEDED: (SEEDED_FUNCTION,),
     LIST_LENGTH: (LENGTH_OF, PAST, LIST_NULLS),
     LIST_PRODUCT: (EMPTY_PRODUCT, PAST, LIST_NULLS),

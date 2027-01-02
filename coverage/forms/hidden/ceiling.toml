@@ -111,3 +111,39 @@ answers = "b418a82359d02b708d25ac0cc8f304eba12a5179e84a2e3fb07a77c09651b4c1"
 source = "a6791bb0dd3d4e0403f1264054253a934b4a57d2f8a55ce36ac0166b246137b4"
 readers = { "duckdb" = { read = 1 } }
 directions = { "duckdb to snowflake" = { exact = 1 }, "duckdb to databricks" = { exact = 1 }, "duckdb to bigquery" = { exact = 1 }, "duckdb to postgres" = { exact = 1 }, "duckdb to clickhouse" = { exact = 1 }, "duckdb to duckdb" = { exact = 1 } }
+
+[[entry]]
+kind = "result"
+sealed = "aa0084309d02c5cf5fbe1b03ae7e549423c38204a918bce8b1de3779e9ddfd91"
+head = "db5619a27a5c8483a1be44c97644f5cc0fce90b7"
+outcome = "passed"
+problems = 0
+made = "6341b7d5981e2dbd84d251240fd034ccd96dd8b23ec3fcc5542296e1019249f2"
+answers = "b418a82359d02b708d25ac0cc8f304eba12a5179e84a2e3fb07a77c09651b4c1"
+source = "d11de1df6c32435b65ba4f7c1e6775fa44a82deb18ff52c798b5b865ab614201"
+readers = { "duckdb" = { read = 1 } }
+directions = { "duckdb to snowflake" = { exact = 1 }, "duckdb to databricks" = { exact = 1 }, "duckdb to bigquery" = { exact = 1 }, "duckdb to postgres" = { exact = 1 }, "duckdb to clickhouse" = { exact = 1 }, "duckdb to duckdb" = { exact = 1 } }
+
+[[entry]]
+kind = "attempt"
+sealed = "fe4521b5c400a01d440f728aaface00b77b35b9dede504343dd2a32c2bb3869b"
+head = "a8e1dec0e0804c09c47c222e8d5fd322f7e52d21"
+source = "be079a2a8e8fccda103208ba94aaef46044efaf97ad97db6b2700ab1d1412819"
+
+[[entry]]
+kind = "attempt"
+sealed = "6ba164c565676c4cd3edf940456c6f97c34e83fddc49196a921c158793b51700"
+head = "a8e1dec0e0804c09c47c222e8d5fd322f7e52d21"
+source = "be079a2a8e8fccda103208ba94aaef46044efaf97ad97db6b2700ab1d1412819"
+
+[[entry]]
+kind = "result"
+sealed = "6ba164c565676c4cd3edf940456c6f97c34e83fddc49196a921c158793b51700"
+head = "a8e1dec0e0804c09c47c222e8d5fd322f7e52d21"
+outcome = "passed"
+problems = 0
+made = "ee90d787291be76d7f999fea68b818258344da0e550ed66801e6478e4bf7d832"
+answers = "f5f44f2b7af154d60e3638b42ddf35b966fc108c27c031c80a597114d54dd571"
+source = "be079a2a8e8fccda103208ba94aaef46044efaf97ad97db6b2700ab1d1412819"
+readers = { "databricks" = { read = 1 }, "duckdb" = { read = 1 } }
+directions = { "databricks to snowflake" = { exact = 1 }, "databricks to databricks" = { exact = 1 }, "databricks to bigquery" = { overflow_differs = 1 }, "databricks to postgres" = { exact = 1 }, "databricks to clickhouse" = { overflow_differs = 1 }, "databricks to duckdb" = { exact = 1 }, "duckdb to snowflake" = { exact = 1 }, "duckdb to databricks" = { exact = 1 }, "duckdb to bigquery" = { exact = 1 }, "duckdb to postgres" = { exact = 1 }, "duckdb to clickhouse" = { exact = 1 }, "duckdb to duckdb" = { exact = 1 } }

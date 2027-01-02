@@ -271,6 +271,13 @@ fn with_all_limits(operation: Operation) -> Vec<Operation> {
             rule: FloatRemainderRule::Divided(past),
             on_zero,
         }),
+        Operation::FloatRemainder {
+            rule: FloatRemainderRule::DividedPlusSize(_),
+            on_zero,
+        } => Some(Operation::FloatRemainder {
+            rule: FloatRemainderRule::DividedPlusSize(past),
+            on_zero,
+        }),
         Operation::Power(rules) => Some(Operation::Power(PowerRules { past, ..rules })),
         Operation::Maths(rules) => Some(Operation::Maths(MathsRules { past, ..rules })),
         Operation::ListLength { of, nulls, .. } => Some(Operation::ListLength { of, past, nulls }),
