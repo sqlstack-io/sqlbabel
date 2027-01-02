@@ -25,6 +25,7 @@ from scripts.form_progress.constants import (
     CAST_WHOLE,
     COMMON,
     COUNT_BITS,
+    DECIMAL_POWER,
     DECIMAL_ROOT,
     DIVIDE,
     EXTREMES,
@@ -97,7 +98,7 @@ def required_rows(requirement: Requirement) -> tuple[Row, ...]:
             rows += width_rows(requirement=requirement, step=step)
         if step.operation in COMMON:
             rows += common_rows(requirement=requirement, step=step)
-        if step.operation == POWER:
+        if step.operation in (POWER, DECIMAL_POWER):
             rows += power_rows(requirement=requirement, step=step)
         if step.operation in HARD_NUMBERS:
             rows += maths_rows(requirement=requirement, step=step)

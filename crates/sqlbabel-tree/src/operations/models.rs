@@ -284,6 +284,13 @@ pub enum Operation {
         /// What a number below zero gives.
         below_zero: BelowZero,
     },
+    /// A decimal to a power from 2 to 4, as PostgreSQL gives it: the exact power, rounded half away from zero to 16 decimals less the digits before its point, and never to fewer decimals than the value has.
+    DecimalPower {
+        /// The type of the value.
+        value: DecimalType,
+        /// The power.
+        exponent: u8,
+    },
     /// The first 64-bit floating-point number to the power of the second. No warehouse promises the last digits, so the answer is only near the exact one, as `measured_max_ulps` says. Where the rules say nothing, C's `pow` does: anything to the power of 0 is 1, and a zero or an infinity below zero keeps its sign only to an odd power.
     Power(PowerRules),
     /// A maths function of 64-bit floating-point numbers. As for a power, the answer is only near the exact one.

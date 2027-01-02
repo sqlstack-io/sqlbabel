@@ -149,6 +149,9 @@ fn operation_shape(operation: Operation) -> Json {
             },
             "below_zero": below_zero_name(below_zero),
         }),
+        Operation::DecimalPower { value, exponent } => {
+            json!({"value": decimal(value), "exponent": exponent})
+        }
         Operation::Power(rules) => power_shape(rules),
         Operation::Maths(rules) => maths_shape(rules),
         Operation::ListLength { of, past, nulls } => json!({

@@ -617,6 +617,7 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
         | Operation::FloatAbsolute(_)
         | Operation::SquareRoot(_)
         | Operation::DecimalRoot { .. }
+        | Operation::DecimalPower { .. }
         | Operation::Power(_)
         | Operation::Maths(_)
         | Operation::ListLength { .. }
@@ -710,6 +711,7 @@ pub(crate) fn written_type(node: &Node) -> Option<DecimalType> {
         | Operation::FloatAbsolute(_)
         | Operation::SquareRoot(_)
         | Operation::DecimalRoot { .. }
+        | Operation::DecimalPower { .. }
         | Operation::Power(_)
         | Operation::Maths(_)
         | Operation::ListLength { .. }

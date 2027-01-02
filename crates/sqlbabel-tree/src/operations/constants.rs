@@ -12,3 +12,5 @@ pub(crate) const WITHOUT_LIMIT: i16 = 971;
 pub(crate) const LONGEST_PLAIN: u16 = 64;
 /// How the SQL of a divide that answers zero starts.
 pub(crate) const ZERO_CASE: Piece = Piece::Sql("CASE WHEN (");
+/// The digits of a decimal's power that PostgreSQL never drops.
+pub(crate) const SURE_POWER_DIGITS: u8 = 16;

@@ -83,6 +83,9 @@ SQUARE_ROOT: str = "square root"
 BELOW_ZERO: str = "below_zero"
 DECIMAL_ROOT: str = "square root of a decimal"
 KEEPS: str = "keeps"
+DECIMAL_POWER: str = "whole power of a decimal"
+EXPONENT: str = "exponent"
+SURE_POWER_DIGITS: int = 16
 NINE_DECIMALS: str = "9"
 NINE_IN_BINARY: str = "9, in binary"
 MOST_SURE_WHOLE: int = 8
@@ -854,6 +857,7 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     SIGN_FLOAT: (ZERO,),
     SQUARE_ROOT: (BELOW_ZERO,),
     DECIMAL_ROOT: (KEEPS, BELOW_ZERO),
+    DECIMAL_POWER: (EXPONENT,),
     **dict.fromkeys(FLOAT_CHECKS, (CHECKED_NULL,)),
     TRUTH_AS_NUMBER: (),
     REPLACE_FLOAT: (REPLACES, WORKED_OUT),
@@ -919,6 +923,7 @@ NUMBER_BELOW_ZERO: str = "number below zero"
 ZERO_POWER: str = "zero to a negative power"
 INVALID_POWER: str = "invalid power of a negative base"
 POWER_DIGITS: str = "last digits of a power"
+DROPPED_POWER_DIGITS: str = "PostgreSQL drops last digits of a power"
 MATHS_DIGITS: str = "last digits of a maths function"
 LENGTH_DIGITS: str = "last digits of a vector's length"
 LAST_DIGITS: dict[str, str] = {

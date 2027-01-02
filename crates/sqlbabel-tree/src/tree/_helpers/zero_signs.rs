@@ -198,6 +198,7 @@ fn given(operation: Operation, operands: &[Node]) -> ZeroSigns {
         | Operation::WholeToDecimal { .. }
         | Operation::ToDecimal { .. }
         | Operation::DecimalRoot { .. }
+        | Operation::DecimalPower { .. }
         | Operation::FloatCheck { .. }
         | Operation::TruthAsNumber(_)
         | Operation::FloatToBigint { .. }

@@ -10,6 +10,7 @@ pub mod exact_whole;
 pub mod holds_whole;
 pub mod passed_ends;
 pub mod passes_digits;
+pub mod power_is_exact;
 pub mod quotient_can_pass;
 pub mod quotient_once;
 pub mod rounds_past;

@@ -13,6 +13,7 @@ from scripts.form_progress.constants import (
     CAST_FLOAT,
     CAST_OF_NULL,
     CASTS,
+    DECIMAL_POWER,
     DECIMAL_ROOT,
     FAILS,
     FAILURE_NAMES,
@@ -37,6 +38,7 @@ from scripts.form_progress.main.judging.counts_too_large import counts_too_large
 from scripts.form_progress.main.judging.last_steps import last_steps
 from scripts.form_progress.main.judging.must_fail import must_fail
 from scripts.form_progress.main.judging.text_answer import text_answer
+from scripts.form_progress.main.powers.is_decimal_power import is_decimal_power
 from scripts.form_progress.main.roots.decimal_root import is_decimal_root
 from scripts.form_progress.main.seeded.is_seeded_number import is_seeded_number
 from scripts.form_progress.main.zeros.with_right_zero import with_right_zero
@@ -65,6 +67,14 @@ def is_true_to_tree(
         return False
     if isinstance(requirement.asks, Step) and requirement.asks.operation == DECIMAL_ROOT:
         return is_decimal_root(
+            requirement=requirement,
+            step=requirement.asks,
+            row=row,
+            answer=own,
+            warehouse=requirement.warehouse,
+        )
+    if isinstance(requirement.asks, Step) and requirement.asks.operation == DECIMAL_POWER:
+        return is_decimal_power(
             requirement=requirement,
             step=requirement.asks,
             row=row,

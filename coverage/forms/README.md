@@ -87,6 +87,14 @@ as:
   answer. Each side then has to be exactly its own number, even where both are equal. Where the dividend needs at most 16
   digits, once its point is moved by the divisor's decimals and `digits`, both ways give the same; `digits` below zero move it no less than 0 does. That is an
   `exact divide` rounded as asked, or for `floor`, `ceil` and `digits` below zero one that keeps enough decimals inside a `round`.
+- `exponent` of a `whole power of a decimal`: 2, 3 or 4, as written. This is PostgreSQL's power of a decimal column. It is the
+  exact power, rounded half away from zero to 16 decimals, less the whole part of the power's base-10 logarithm, and never to fewer
+  decimals than the column has. The checker works that number out from the column's own value, as `power_var_int` in PostgreSQL's
+  numeric.c does, and the answer has to show exactly that many. A power of a whole number, and one of at most 16 digits, loses
+  nothing. Any other gets the known difference "PostgreSQL drops last digits of a power", which strict refuses. Every other
+  warehouse multiplies and must give the exact power. BigQuery's `POWER(a, 2)` is a multiply, so it is read as one. Its cube and 4th
+  power are read as multiplies only where the types prove its last decimal right: at most 9 decimals in the power, and at most 9
+  digits before the point of a column that is cubed, or 6 to the 4th.
 - `keeps` of a `square root of a decimal`: `9`, `9, in binary` or `by value`. Only BigQuery and PostgreSQL answer with a decimal. Other
   warehouses give a 64-bit floating-point root, which is the known difference "digits of a decimal's square root", and only where no
   other operation uses the answer. Each side then has to be exactly its own number, even where both are equal.

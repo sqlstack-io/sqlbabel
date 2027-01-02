@@ -44,6 +44,13 @@ pub const ROOT_DIGITS: KnownDifference = KnownDifference {
     largest_gap: "from BigQuery to PostgreSQL 0.000000001; elsewhere 0.0000000000000002 of the root, plus 0.0000000015 from BigQuery or half a step of the last decimal from PostgreSQL",
 };
 
+/// PostgreSQL picks the decimals of a decimal's power from the value.
+pub const DROPPED_POWER_DIGITS: KnownDifference = KnownDifference {
+    name: "PostgreSQL drops last digits of a power",
+    reason: "PostgreSQL rounds a power of a decimal to about 16 digits, and never to fewer decimals than the column has. 99999999.99 squared is 9999999998000000.0001, and PostgreSQL gives 9999999998000000.00. The SQL here keeps every digit.",
+    largest_gap: "0.0000000000000005 of the power",
+};
+
 /// ClickHouse works out 38-digit adds, subtracts and multiplies in 128 bits without checking every step.
 pub const WRAPPED: KnownDifference = KnownDifference {
     name: "ClickHouse answer that wrapped round",

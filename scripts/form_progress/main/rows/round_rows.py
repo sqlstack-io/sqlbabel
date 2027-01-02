@@ -22,6 +22,7 @@ from scripts.form_progress.constants import (
     SUBTRACT,
 )
 from scripts.form_progress.exceptions import UnsupportedColumnsError
+from scripts.form_progress.main.powers.square_rows import square_rows
 from scripts.form_progress.main.rows.bigint_rows import bigint_rows
 from scripts.form_progress.main.rows.cast_float_rows import cast_float_rows
 from scripts.form_progress.main.rows.product_over_column import product_over_column
@@ -70,6 +71,8 @@ def round_rows(*, requirement: Requirement, step: Step) -> list[Row]:
         return [("1",) * before + (text,) + ("1",) * after for text in texts]
     if isinstance(column, WholeType):
         raise UnsupportedColumnsError(requirement.sql)
+    if operand.operation == MULTIPLY and len(set(operand.operands)) == 1:
+        return square_rows(requirement=requirement, square=operand, digits=digits)
     if all(one in requirement.columns for one in operand.operands):
         return _of_two_columns(requirement=requirement, inner=operand, digits=digits)
     if len(requirement.columns) > 1:

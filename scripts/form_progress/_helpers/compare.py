@@ -64,8 +64,7 @@ from scripts.form_progress.main.judging.missed_failure import missed_failure
 from scripts.form_progress.main.judging.null_when_large import is_null_when_large
 from scripts.form_progress.main.judging.text_answer import text_answer
 from scripts.form_progress.main.judging.too_large_elsewhere import is_too_large_elsewhere
-from scripts.form_progress.main.roots.judge_decimal_root import judge_decimal_root
-from scripts.form_progress.main.roundings.judge_rounded_twice import judge_rounded_twice
+from scripts.form_progress.main.rules.judge_own_rule import judge_own_rule
 from scripts.form_progress.main.seeded.seeded_outcome import seeded_outcome
 from scripts.form_progress.main.zeros.with_right_zeros import with_right_zeros
 from scripts.form_progress.main.zeros.zero_sign_names import zero_sign_names
@@ -132,27 +131,13 @@ def direction_outcome(
     is_float: bool = is_float_answer(operand=requirement.asks, requirement=requirement)
     for row, pair in pairs.items():
         if requirement.warehouse != target:
-            is_right: bool | None = judge_cast_row(
+            is_right: bool | None = judge_own_rule(
                 requirement=requirement,
                 row=row,
                 pair=pair,
                 differences=differences,
+                target=target,
             )
-            if is_right is None:
-                is_right = judge_rounded_twice(
-                    requirement=requirement,
-                    row=row,
-                    pair=pair,
-                    differences=differences,
-                )
-            if is_right is None:
-                is_right = judge_decimal_root(
-                    requirement=requirement,
-                    row=row,
-                    pair=pair,
-                    differences=differences,
-                    target=target,
-                )
             if is_right is False:
                 return WRONG
             if is_right:

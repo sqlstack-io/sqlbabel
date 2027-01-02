@@ -5,6 +5,7 @@ use sqlbabel_tree::operations::main::exact::exact_decimal::exact_decimal;
 use sqlbabel_tree::operations::main::exact::exact_whole::exact_whole;
 use sqlbabel_tree::operations::main::exact::holds_whole::holds_whole;
 use sqlbabel_tree::operations::main::exact::passes_digits::passes_digits;
+use sqlbabel_tree::operations::main::exact::power_is_exact::power_is_exact;
 use sqlbabel_tree::operations::main::exact::quotient_can_pass::quotient_can_pass;
 use sqlbabel_tree::operations::main::exact::quotient_once::quotient_once;
 use sqlbabel_tree::operations::main::exact::rounds_past::rounds_past;
@@ -19,6 +20,7 @@ use sqlbabel_tree::tree::main::failures::can_overflow::can_overflow;
 use sqlbabel_tree::tree::main::failures::overflows_after_null::overflows_after_null;
 use sqlbabel_tree::tree::main::failures::overflows_beside_zero::overflows_beside_zero;
 use sqlbabel_tree::tree::main::numbers::changed_by_zero_sign::changed_by_zero_sign;
+use sqlbabel_tree::tree::main::numbers::exact_power::exact_power;
 use sqlbabel_tree::tree::main::numbers::is_nonzero_number::is_nonzero_number;
 use sqlbabel_tree::tree::main::numbers::is_written_number::is_written_number;
 use sqlbabel_tree::tree::main::numbers::loses_zero_sign::loses_zero_sign;
@@ -48,13 +50,14 @@ use crate::writers::_helpers::power::is_inexact;
 use crate::writers::_helpers::replacement::fails_unneeded;
 use crate::writers::_helpers::within_type::within_type;
 use crate::writers::constants::{
-    CAST_NULL, COMMON_FAILS, FEWEST_DECIMALS, FLOAT_LIMITS, HIDDEN_LIMITS, LARGEST_WHOLE,
-    LAST_BIT_INSIDE, LENGTH_DIGITS, LONG_DIGITS, MATHS_DIGITS, MAX_PRECISION, MISSED_LARGE,
-    MISSED_ROOT, MISSED_ZERO, MOST_DECIMALS, MOST_DIGITS, NULL_OVER_ZERO, NULL_PAST_LIMITS,
-    NULL_SKIPPED, NULL_WHEN_LARGE, OVER_NULL, POWER_DIGITS, POWER_INSIDE, QUOTIENT_DECIMALS,
-    REGROUPED, REMAINDER_FAILS, REMAINDER_FAILS_INSIDE, ROOT_DIGITS, ROOT_PAST_LIMITS,
-    ROUNDED_DOWN, ROUNDED_TWICE, TOO_LARGE, TOO_LARGE_ELSEWHERE, UNNOTICED_INSIDE, WRAPPED,
-    WRAPPED_INSIDE, WRAPPED_PMOD, WRAPPED_ROUNDING, ZERO_SIGN, ZERO_SIGN_INSIDE,
+    CAST_NULL, COMMON_FAILS, DROPPED_POWER_DIGITS, FEWEST_DECIMALS, FLOAT_LIMITS, HIDDEN_LIMITS,
+    LARGEST_WHOLE, LAST_BIT_INSIDE, LENGTH_DIGITS, LONG_DIGITS, MATHS_DIGITS, MAX_PRECISION,
+    MISSED_LARGE, MISSED_ROOT, MISSED_ZERO, MOST_DECIMALS, MOST_DIGITS, NULL_OVER_ZERO,
+    NULL_PAST_LIMITS, NULL_SKIPPED, NULL_WHEN_LARGE, OVER_NULL, POWER_DIGITS, POWER_INSIDE,
+    QUOTIENT_DECIMALS, REGROUPED, REMAINDER_FAILS, REMAINDER_FAILS_INSIDE, ROOT_DIGITS,
+    ROOT_PAST_LIMITS, ROUNDED_DOWN, ROUNDED_TWICE, TOO_LARGE, TOO_LARGE_ELSEWHERE,
+    UNNOTICED_INSIDE, WRAPPED, WRAPPED_INSIDE, WRAPPED_PMOD, WRAPPED_ROUNDING, ZERO_SIGN,
+    ZERO_SIGN_INSIDE,
 };
 use crate::writers::models::{Differences, KnownDifference, Target};
 
@@ -106,6 +109,24 @@ fn settle_expression(node: &Node, target: Target) -> Result<(Node, Vec<KnownDiff
             operation: operation @ Operation::DecimalRoot { .. },
             operands,
         } if (target.recipe)(*operation).is_none() => root_elsewhere(*operation, operands, target),
+        Node::Operation {
+            operation: operation @ Operation::DecimalPower { value, exponent },
+            operands,
+        } if (target.recipe)(*operation).is_none() => {
+            let product = operands
+                .first()
+                .and_then(|base| exact_power(base, *value, *exponent));
+            let (product, _) = product.ok_or(Refusal::NoRecipe {
+                operation: operation_name(*operation),
+            })?;
+            let (node, used) = settle_inside(&product, target, None, false)?;
+            let used = if power_is_exact(*value, *exponent) {
+                used
+            } else {
+                with_difference(used, DROPPED_POWER_DIGITS, *operation, target)?
+            };
+            Ok((node, used))
+        }
         _ => settle_inside(node, target, None, false),
     }
 }
@@ -1245,6 +1266,7 @@ pub(crate) fn can_be_too_large(operation: Operation) -> bool {
         | Operation::FloatAbsolute(_)
         | Operation::SquareRoot(_)
         | Operation::DecimalRoot { .. }
+        | Operation::DecimalPower { .. }
         | Operation::Power(_)
         | Operation::Maths(_)
         | Operation::ListLength { .. }

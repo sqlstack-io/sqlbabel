@@ -9,7 +9,9 @@ form = "Power"
 [not_covered.columns]
 "intExp2 and intExp10 of a floating-point column or a calculation on ClickHouse, or a calculation around one" = "it cuts the fraction off and fails on NaN; and the next step would work on the largest number, not on the power"
 "a power or a maths function inside SAFE.POWER on BigQuery" = "no writer calculates with a power or a maths function, because its last digits differ"
-"a decimal column without a floating-point one on BigQuery or PostgreSQL" = "the power is a decimal there, and was not measured"
+"a decimal column on BigQuery, beside another column or to a power that is not written as 2, 3 or 4, and a cube or a 4th power that can be wrong" = "BigQuery works it out in binary, with 94 digits after the point, so its last decimal can be wrong, with no error"
+"a decimal column on PostgreSQL, beside another column or to a power that is not written as 2, 3 or 4, and one that can lose more than 6 decimals" = "PostgreSQL works it out with few spare digits, so how it rounds a longer one is not known"
+"a calculation around a power of a decimal on PostgreSQL" = "the decimals it is stored with are not those of its type, and a later divide or root depends on them"
 "a whole number of more than 64 bits on ClickHouse" = "ClickHouse takes no power of one"
 
 [[left_out]]
@@ -41,25 +43,47 @@ refused = [
 read = { sql = "SAFE.POWER(a, b)", a = "float64", b = "float64" }
 
 [[left_out]]
-claim = "a decimal column without a floating-point one on BigQuery or PostgreSQL"
+claim = "a decimal column on BigQuery, beside another column or to a power that is not written as 2, 3 or 4, and a cube or a 4th power that can be wrong"
 warehouse = "bigquery"
 refused = [
   { sql = "POWER(a, b)", a = [10, 2], b = [10, 2] },
-  { sql = "POWER(a, b)", a = [38, 20], b = "int64" },
-  { sql = "POWER(a, 2)", a = [10, 2] },
+  { sql = "POWER(a, b)", a = [10, 2], b = "int64" },
+  { sql = "POWER(a, 2)", a = [38, 20] },
+  { sql = "POWER(a, 5)", a = [5, 1] },
+  { sql = "POWER(a, -1)", a = [10, 2] },
+  { sql = "POWER(a, 0.5)", a = [10, 2] },
+  { sql = "POWER(a, 3)", a = [12, 2] },
+  { sql = "POWER(a, 4)", a = [9, 2] },
+  { sql = "POWER(a, 3)", a = [9, 4] },
+  { sql = "POWER(a + a, 2)", a = [10, 2] },
+  { sql = "SAFE.POWER(a, 2)", a = [10, 2] },
 ]
-read = { sql = "POWER(a, b)", a = [10, 2], b = "float64" }
+read = { sql = "POWER(a, 3)", a = [11, 2] }
 
 [[left_out]]
-claim = "a decimal column without a floating-point one on BigQuery or PostgreSQL"
+claim = "a decimal column on PostgreSQL, beside another column or to a power that is not written as 2, 3 or 4, and one that can lose more than 6 decimals"
 warehouse = "postgres"
 refused = [
   { sql = "power(a, b)", a = [10, 2], b = [10, 2] },
   { sql = "power(a, b)", a = "int64", b = [5, 2] },
-  { sql = "a ^ 2", a = [10, 2] },
   { sql = "power(a, 0.5)", a = "int64" },
+  { sql = "power(a, 5)", a = [5, 1] },
+  { sql = "power(a, -1)", a = [10, 2] },
+  { sql = "a ^ 2", a = [18, 7] },
+  { sql = "power(a, 4)", a = [10, 3] },
+  { sql = "power(a + a, 2)", a = [10, 2] },
 ]
-read = { sql = "power(a, b)", a = [10, 2], b = "float64" }
+read = { sql = "a ^ 2", a = [18, 6] }
+
+[[left_out]]
+claim = "a calculation around a power of a decimal on PostgreSQL"
+warehouse = "postgres"
+refused = [
+  { sql = "power(a, 2) + 1", a = [5, 2] },
+  { sql = "round(power(a, 2), 2)", a = [10, 2] },
+  { sql = "sqrt(power(a, 2))", a = [5, 2] },
+]
+read = { sql = "power(a, 2)", a = [5, 2] }
 
 [[left_out]]
 claim = "a whole number of more than 64 bits on ClickHouse"
@@ -1789,4 +1813,121 @@ types = [
   { a = "uint32", result = "uint64" },
   { a = "int64", result = "uint64" },
   { a = "uint64", result = "uint64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.power"]
+sql = "POWER(a, 2)"
+operation = "multiply"
+operands = ["a", "a"]
+types = [
+  { a = [1, 0], result = [38, 9] },
+  { a = [10, 2], result = [38, 9] },
+  { a = [18, 4], result = [38, 9] },
+  { a = [15, 0], result = [38, 9] },
+  { a = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.pow"]
+sql = "POW(a, 2)"
+operation = "multiply"
+operands = ["a", "a"]
+types = [
+  { a = [10, 2], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.power"]
+sql = "POWER(a, 3)"
+operation = "multiply"
+operands = [{ operation = "multiply", operands = ["a", "a"] }, "a"]
+types = [
+  { a = [3, 3], inner = [6, 6], result = [9, 9], answer_type = [38, 9] },
+  { a = [9, 0], inner = [18, 0], result = [27, 0], answer_type = [38, 9] },
+  { a = [10, 2], inner = [20, 4], result = [30, 6], answer_type = [38, 9] },
+  { a = [12, 3], inner = [24, 6], result = [36, 9], answer_type = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.pow"]
+sql = "POW(a, 4)"
+operation = "multiply"
+operands = [{ operation = "multiply", operands = [{ operation = "multiply", operands = ["a", "a"] }, "a"] }, "a"]
+types = [
+  { a = [6, 0], innermost = [12, 0], inner = [18, 0], result = [24, 0], answer_type = [38, 9] },
+  { a = [8, 2], innermost = [16, 4], inner = [24, 6], result = [32, 8], answer_type = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.power"]
+sql = "ROUND(POWER(a, 2), 2)"
+operation = "round"
+operands = [{ operation = "multiply", operands = ["a", "a"] }]
+digits = 2
+rounding = "half away from zero"
+types = [
+  { a = [10, 2], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.power"]
+sql = "power(a, 2)"
+operation = "whole power of a decimal"
+operands = ["a"]
+exponent = 2
+types = [
+  { a = [1, 0], result = "by value" },
+  { a = [5, 2], result = "by value" },
+  { a = [8, 8], result = "by value" },
+  { a = [10, 2], result = "by value" },
+  { a = [18, 4], result = "by value" },
+  { a = [18, 6], result = "by value" },
+  { a = [19, 0], result = "by value" },
+  { a = [19, 2], result = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-caret"]
+sql = "a ^ 2"
+operation = "whole power of a decimal"
+operands = ["a"]
+exponent = 2
+types = [
+  { a = [10, 2], result = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.power"]
+sql = "power(a, 3)"
+operation = "whole power of a decimal"
+operands = ["a"]
+exponent = 3
+types = [
+  { a = [5, 5], result = "by value" },
+  { a = [10, 2], result = "by value" },
+  { a = [12, 0], result = "by value" },
+  { a = [12, 3], result = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.power"]
+sql = "pow(a, 4)"
+operation = "whole power of a decimal"
+operands = ["a"]
+exponent = 4
+types = [
+  { a = [4, 4], result = "by value" },
+  { a = [8, 2], result = "by value" },
+  { a = [9, 0], result = "by value" },
+  { a = [9, 2], result = "by value" },
 ]

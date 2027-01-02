@@ -45,6 +45,13 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             result,
             steps: Steps::Exact | Steps::HeldIn128,
         } => arithmetic(operator, left, right, result),
+        Operation::DecimalPower { exponent, .. } => Some(vec![
+            Piece::Sql("power("),
+            Piece::Operand(0),
+            Piece::Sql(", "),
+            Piece::Number(exponent.into()),
+            Piece::Sql(")"),
+        ]),
         Operation::Round { .. }
         | Operation::RoundQuotient { .. }
         | Operation::DecimalRoot { .. } => round_decimal(operation),

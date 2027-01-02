@@ -29,6 +29,7 @@ pub(crate) fn operand_count(operation: Operation) -> usize {
         | Operation::FloatAbsolute(_)
         | Operation::SquareRoot(_)
         | Operation::DecimalRoot { .. }
+        | Operation::DecimalPower { .. }
         | Operation::Maths(_)
         | Operation::ListLength { .. }
         | Operation::ListProduct { .. }

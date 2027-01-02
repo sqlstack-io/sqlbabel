@@ -896,6 +896,17 @@ pub(crate) fn largest_size(nulls: ListNulls) -> Node {
     }
 }
 
+/// PostgreSQL's square of a decimal.
+pub(crate) fn decimal_square(precision: u8, scale: u8) -> Node {
+    Node::Operation {
+        operation: Operation::DecimalPower {
+            value: DecimalType { precision, scale },
+            exponent: 2,
+        },
+        operands: vec![Node::Value(Value::Integer(2))],
+    }
+}
+
 /// The square root of 2 as a decimal.
 pub(crate) fn decimal_root(digits: RootDigits) -> Node {
     Node::Operation {
