@@ -736,6 +736,37 @@ MOVED_REMAINDERS: tuple[tuple[str | None, str | None], ...] = (
     *((left, "0") for left in ("nan", "inf", "-inf", "-1", None)),
     *((left, "-0.0") for left in ("nan", "inf", "-inf", "-1", None)),
 )
+MIXED_REMAINDERS: tuple[tuple[str, str], ...] = (
+    ("77", "0.07"),
+    ("-77", "0.07"),
+    ("193", "1e-20"),
+    ("-193", "1e-20"),
+    ("9007199254740993", "2.5"),
+    ("-9007199254740993", "2.5"),
+    ("9007199254740991", "-2.5"),
+    ("16777217", "0.1"),
+    ("-16777217", "0.1"),
+    ("16777216", "-0.1"),
+    ("-16777216", "-0.1"),
+    ("18446744073709551615", "7.5"),
+    ("0.07", "18446744073709551615"),
+    ("-0.07", "18446744073709551615"),
+    ("-0.3", "77"),
+    ("-5", "7"),
+)
+REMAINDER_DIVISORS: tuple[str | None, ...] = (
+    "0.07",
+    "1e-20",
+    "-1e-20",
+    "3",
+    "-3",
+    "0",
+    "-0.0",
+    "inf",
+    "nan",
+    None,
+    LOWEST_FLOAT,
+)
 WHOLE_FROM: tuple[int, int] = (2**52, 2**53)
 BESIDE_REMAINDER: str = repr(2.0**127)
 NEGATE_FLOAT: str = "negate a floating-point number"

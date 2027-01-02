@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from decimal import Decimal
 from fractions import Fraction
 from itertools import product
@@ -496,6 +497,34 @@ def _is_held(*, kind: NumberType, value: str) -> bool:
     if isinstance(kind, DecimalType):
         return abs(Fraction(value)) < 10 ** (kind.precision - kind.scale)
     return holds(kind=kind, number=int(value))
+
+
+def held_rows(
+    *, rows: tuple[tuple[str | None, str | None], ...], kinds: tuple[NumberType, NumberType]
+) -> list[Row]:
+    """The rows that both columns hold exactly, each number written as its column's type does."""
+    first, second = kinds
+    return [
+        row
+        for left, right in rows
+        if len(row := (*_held(value=left, kind=first), *_held(value=right, kind=second)))
+        == len(kinds)
+    ]
+
+
+def _held(*, value: str | None, kind: NumberType) -> tuple[str | None, ...]:
+    """The number as this type writes it, and nothing where the type does not hold it."""
+    if value is None or isinstance(kind, FloatType):
+        return (value,)
+    number: float = float(value)
+    if not math.isfinite(number) or (not number and value.startswith("-")):
+        return ()
+    steps: Fraction = Fraction(value) * (10**kind.scale if isinstance(kind, DecimalType) else 1)
+    if steps.denominator != 1:
+        return ()
+    if isinstance(kind, DecimalType):
+        return (decimal_text(steps=int(steps), kind=kind),)
+    return (str(int(steps)),)
 
 
 def cut_pairs(

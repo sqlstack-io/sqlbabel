@@ -6,6 +6,7 @@ use sqlbabel_tree::operations::models::{
     FloatSource, FloatWidth, NumberType, OnZero, Operation, Operator, PastFloat, RemainderSign,
     Replaces, Rounding, ToFloatRule, WholeType, WorkedOut, ZeroSign,
 };
+use sqlbabel_tree::tree::main::numbers::is_nonzero_number::is_nonzero_number;
 use sqlbabel_tree::tree::main::shapes::float_remainder as remainder_node;
 use sqlbabel_tree::tree::main::shapes::single_round_digits::single_round_digits;
 use sqlbabel_tree::tree::models::{Node, Unread, Value};
@@ -100,7 +101,7 @@ pub(crate) fn nanvl(
     Ok((node, Kind::Float(width)))
 }
 
-/// `%`, which is exact. Two 32-bit sides answer in 32 bits. Otherwise each side becomes a 64-bit number first. `pmod` is read between two 64-bit columns.
+/// `%`, which is exact. Two 32-bit sides answer in 32 bits. Otherwise each side becomes a 64-bit number first. `pmod` is read between a 64-bit column and another column, or a written divisor.
 pub(crate) fn float_remainder(
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),
@@ -112,11 +113,15 @@ pub(crate) fn float_remainder(
     } else {
         FloatWidth::Double
     };
-    let are_columns = [left_kind, right_kind] == [Kind::Float(FloatWidth::Double); 2]
-        && matches!([&left, &right], [Node::Column(_), Node::Column(_)]);
+    let double = Kind::Float(FloatWidth::Double);
+    let is_measured = match (&left, &right) {
+        (Node::Column(_), Node::Column(_)) => left_kind == double || right_kind == double,
+        (Node::Column(_), Node::Value(_)) => left_kind == double && is_nonzero_number(&right),
+        _ => false,
+    };
     let rule = match sign {
         RemainderSign::Dividend => FloatRemainderRule::Exact(width, FloatDivisor::Any),
-        _ if are_columns => FloatRemainderRule::ExactPlusDivisor,
+        _ if is_measured => FloatRemainderRule::ExactPlusDivisor,
         _ => return Err(Unread::UnsupportedTypes),
     };
     let node = remainder_node::float_remainder(

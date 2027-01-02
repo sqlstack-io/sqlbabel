@@ -8,11 +8,13 @@ from scripts.form_progress._helpers.read import parse_requirements
 from scripts.form_progress._helpers.trees import is_expected
 from scripts.form_progress.main.judging.float_row import float_row
 from scripts.form_progress.main.judging.true_to_tree import is_true_to_tree
+from scripts.form_progress.main.rows.required_rows import required_rows
 from scripts.form_progress.types import Answer, Row
 from tests.unit.scripts.form_progress._test_types import (
     FloatRowTestCase,
     NestedTestCase,
     OwnFloatTestCase,
+    QuotientRowTestCase,
 )
 
 _FILE: str = """
@@ -96,8 +98,22 @@ rule = "divided, plus the divisor's size below zero"
 on_zero = "NaN"
 past = "infinity or zero"
 types = [{ a = "float64", b = "float64", result = "float64" }]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["positive"]
+sql = "positiveModulo(z, l)"
+operation = "remainder of floating-point numbers"
+columns = ["z", "l"]
+operands = ["z", "l"]
+rule = "divided"
+on_zero = "NaN"
+past = "infinity or zero"
+types = [{ z = "uint64", l = "float64", as_float = { z = "nearest" }, result = "float64" }]
 """
-_EXACT, _DIVIDED, _BY_EIGHT, _SINGLE, _NEAR_TWO, _PMOD, _POSITIVE = parse_requirements(_FILE)
+_EXACT, _DIVIDED, _BY_EIGHT, _SINGLE, _NEAR_TWO, _PMOD, _POSITIVE, _UNSIGNED = parse_requirements(
+    _FILE
+)
 _LIMITS: list[str] = ["outside what floating point holds"]
 _OUT_OF_RANGE: Answer = {"error": "out of range"}
 _BY_ZERO: Answer = {"error": "division by zero"}
@@ -157,6 +173,21 @@ def test_given_a_remainder_when_checked_then_it_is_what_its_own_rule_gives(
         requirement=test_case.requirement, row=test_case.row, own=test_case.own
     )
     assert found is test_case.expected_match
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        QuotientRowTestCase("an answer just below zero, not moved up", ("77", "0.07")),
+        QuotientRowTestCase("the largest number the column holds", ("18446744073709551615", "7.5")),
+        QuotientRowTestCase("one past what floating point holds", ("9007199254740993", "2.5")),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_an_unsigned_dividend_under_another_name_when_tested_then_the_row_is_asked(
+    test_case: QuotientRowTestCase,
+) -> None:
+    assert test_case.expected_row in required_rows(_UNSIGNED)
 
 
 @pytest.mark.parametrize(
