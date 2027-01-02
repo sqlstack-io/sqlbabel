@@ -1923,7 +1923,8 @@ impl Parser {
         }
 
         if self.is_snowflake() && metrics.is_none() && dimensions.is_none() && facts.is_none() {
-            return Err(self.parse_error("SEMANTIC_VIEW needs METRICS, DIMENSIONS or FACTS"));
+            let message = "SEMANTIC_VIEW needs METRICS, DIMENSIONS or FACTS";
+            return Err(self.error_at_cursor(message, self.check(TokenType::RParen)));
         }
         Ok(Expression::SemanticView(Box::new(SemanticView {
             this: Box::new(this),
