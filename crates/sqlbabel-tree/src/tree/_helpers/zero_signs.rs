@@ -217,21 +217,23 @@ fn can_be_odd(exponent: &Node) -> bool {
 
 /// Whether it can be one below zero.
 fn can_be_odd_below_zero(exponent: &Node) -> bool {
-    written(exponent).is_none_or(|number| number < 0.0) && can_be_odd(exponent)
+    written(exponent).is_none_or(f64::is_sign_negative) && can_be_odd(exponent)
 }
 
 /// The floating-point number that one written in the query becomes, so 3.00000000000000001 is 3.
 fn written(node: &Node) -> Option<f64> {
-    match node {
-        Node::Value(Value::Integer(number)) => number.to_string().parse::<f64>().ok(),
-        Node::Value(Value::Decimal(number)) => format!("{}e-{}", number.unscaled, number.scale)
-            .parse::<f64>()
-            .ok(),
-        Node::Value(Value::Double(number)) => Some(f64::from_bits(number.bits)),
+    let text = match node {
+        Node::Value(Value::Integer(number)) => number.to_string(),
+        Node::Value(Value::Decimal(number)) => format!("{}e-{}", number.unscaled, number.scale),
+        Node::Value(Value::Double(number)) => return Some(f64::from_bits(number.bits)),
         Node::Operation {
             operation: Operation::ToFloat { .. },
             operands,
-        } => operands.first().and_then(written),
-        _ => None,
-    }
+        } => return operands.first().and_then(written),
+        _ => return None,
+    };
+    let Ok(number) = text.parse::<f64>() else {
+        return None;
+    };
+    Some(number)
 }

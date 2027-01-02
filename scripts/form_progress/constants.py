@@ -641,6 +641,7 @@ ANY_OTHER: str = "any other warehouse"
 PLUS: str = "plus"
 MINUS: str = "minus"
 BOTH_ZEROS: frozenset[str] = frozenset({PLUS, MINUS})
+MINUS_ZEROS: frozenset[str] = frozenset({"-0", "-0.0", "-0.0e0"})
 WHOLE_OPERATIONS: dict[str, str] = {
     "add whole numbers": ADD,
     "subtract whole numbers": SUBTRACT,
