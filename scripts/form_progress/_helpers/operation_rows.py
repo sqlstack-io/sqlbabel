@@ -202,11 +202,22 @@ def _halfway_rows(*, requirement: Requirement, step: Step, place: int | None) ->
         beside: str = "1" if operators & {MULTIPLY, QUOTIENT} else "0"
         for one in steps_of(requirement.asks):
             if one.operation in FLOAT_EXTREMES:
-                beside = "-inf" if one.operation == GREATEST_FLOAT else "inf"
+                other: NumberType = tuple(requirement.columns.values())[1 - place]
+                beside = _losing_end(kind=other, is_greatest=one.operation == GREATEST_FLOAT)
             if one.operation == FLOAT_REMAINDER:
                 beside = BESIDE_REMAINDER
         rows = [(value, beside) if place == 0 else (beside, value) for value in values]
     return [row for row in rows if are_held(requirement=requirement, row=row)]
+
+
+def _losing_end(*, kind: NumberType, is_greatest: bool) -> str:
+    """The end of the other column's type that is never the greatest, or never the least."""
+    if isinstance(kind, WholeType):
+        return str(whole_limits(kind)[0 if is_greatest else 1])
+    if isinstance(kind, DecimalType):
+        steps: int = largest_steps(kind)
+        return decimal_text(steps=-steps if is_greatest else steps, kind=kind)
+    return "-inf" if is_greatest else "inf"
 
 
 def rows_between_columns(*, requirement: Requirement, step: Step) -> list[Row]:

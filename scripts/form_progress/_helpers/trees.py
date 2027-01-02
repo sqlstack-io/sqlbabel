@@ -60,6 +60,7 @@ from scripts.form_progress.constants import (
 from scripts.form_progress.main.roundings.bigint_ends import bigint_ends
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Operand
+from scripts.form_requirements._helpers.floats import float_of
 from scripts.form_requirements.models import FloatType
 
 
@@ -172,9 +173,12 @@ def _types(*, step: Step, requirement: Requirement) -> dict[str, Any]:
 def _exponent_of(*, step: Step, requirement: Requirement) -> int | None:
     """What an exact remainder must say: the k of a written divisor whose size is 2 to the k."""
     written: str | None = constant_of(step.operands[1])
-    if step.settings[RULE] != EXACT_RULE or written is None or written in requirement.columns:
+    if written is None or written in requirement.columns or not isinstance(step.result, FloatType):
         return None
-    digits, power = math.frexp(abs(float(written)))
+    if step.settings[RULE] != EXACT_RULE:
+        return None
+    number: float = float_of(text=written, kind=step.result)
+    digits, power = math.frexp(abs(number))
     return power - 1 if digits == float(Fraction(1, 2)) else None
 
 

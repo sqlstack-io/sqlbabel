@@ -264,15 +264,19 @@ fn operation_shape(operation: Operation) -> Json {
             "past": past_float(past),
         }),
         Operation::FloatRemainder { rule, on_zero } => {
-            let (rule, divisor, past) = match rule {
-                FloatRemainderRule::Exact(FloatDivisor::Any) => ("exact", None, "never"),
-                FloatRemainderRule::Exact(FloatDivisor::PowerOfTwo(exponent)) => {
-                    ("exact", Some(exponent), "never")
+            let (width, rule, divisor, past) = match rule {
+                FloatRemainderRule::Exact(width, FloatDivisor::Any) => {
+                    (width, "exact", None, "never")
                 }
-                FloatRemainderRule::Divided(past) => ("divided", None, past_float(past)),
+                FloatRemainderRule::Exact(width, FloatDivisor::PowerOfTwo(exponent)) => {
+                    (width, "exact", Some(exponent), "never")
+                }
+                FloatRemainderRule::Divided(past) => {
+                    (FloatWidth::Double, "divided", None, past_float(past))
+                }
             };
             json!({
-                "result": float(FloatWidth::Double),
+                "result": float(width),
                 "rule": rule,
                 "divisor_exponent": divisor,
                 "on_zero": match on_zero {
@@ -470,6 +474,7 @@ fn operation_shape(operation: Operation) -> Json {
                     "nan": match nan {
                         NanBeside::Wins => "wins",
                         NanBeside::Skipped => "skipped",
+                        NanBeside::First => "gives the first side",
                     },
                     "result": float(width),
                 }),

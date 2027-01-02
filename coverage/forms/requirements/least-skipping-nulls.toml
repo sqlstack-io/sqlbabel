@@ -4,7 +4,6 @@ form = "Least, skipping NULLs"
 
 [not_covered.features]
 "bq.functions.mathematical.least" = "takes a sub-select over an array, which comes with their own forms"
-"ch.functions.arithmetic.min2" = "gives NULL if either is NULL, so it belongs to the other form"
 "ch.functions.conditional.clamp" = "what it does with a NULL limit was not measured"
 "dd.functions.date.least" = "of dates; comes with their own forms"
 "dd.functions.text.least" = "of text; comes with their own forms"
@@ -23,14 +22,6 @@ refused = [
   { sql = "(SELECT MIN(v) FROM UNNEST([a, b]) v)", a = [10, 2], b = [10, 2] },
 ]
 read = { sql = "LEAST(a, b)", a = [10, 2], b = [10, 2] }
-
-[[left_out]]
-claim = "ch.functions.arithmetic.min2"
-warehouse = "clickhouse"
-refused = [
-  { sql = "min2(a, b)", a = "int32", b = "int32" },
-]
-read = { sql = "least(a, b)", a = "int32", b = "int32" }
 
 [[left_out]]
 claim = "ch.functions.conditional.clamp"

@@ -93,18 +93,19 @@ pub(crate) fn nanvl(
     Ok((node, Kind::Float(width)))
 }
 
-/// `%` in 64 bits, which is exact. Each side becomes a 64-bit number first. Two 32-bit sides answer in 32 bits, which is not read.
+/// `%`, which is exact. Two 32-bit sides answer in 32 bits. Otherwise each side becomes a 64-bit number first.
 pub(crate) fn float_remainder(
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),
     on_zero: OnZero,
 ) -> Result<(Node, Kind), Unread> {
-    let width = FloatWidth::Double;
-    if [left_kind, right_kind] == [Kind::Float(FloatWidth::Single); 2] {
-        return Err(Unread::UnsupportedTypes);
-    }
+    let width = if [left_kind, right_kind] == [Kind::Float(FloatWidth::Single); 2] {
+        FloatWidth::Single
+    } else {
+        FloatWidth::Double
+    };
     let node = remainder_node::float_remainder(
-        true,
+        Some(width),
         float_on_zero(on_zero, FloatOnZero::Error),
         to_float(left, left_kind, width)?,
         to_float(right, right_kind, width)?,

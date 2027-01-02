@@ -3,19 +3,8 @@
 # its hold every digit. A change here needs a reviewer's approval.
 form = "Floor"
 
-[not_covered.features]
-"dd.functions.numeric.fdiv" = "divides in floating point and rounds down; waits for floating-point columns"
-
 [not_covered.columns]
 "a Databricks floating-point column given digits, such as floor(a, 2)" = "a cast to a decimal comes first; next"
-
-[[left_out]]
-claim = "dd.functions.numeric.fdiv"
-warehouse = "duckdb"
-refused = [
-  { sql = "fdiv(a, b)", a = "float64", b = "float64" },
-]
-read = { sql = "floor(a / b)", a = "float64", b = "float64" }
 
 [[left_out]]
 claim = "a Databricks floating-point column given digits, such as floor(a, 2)"
@@ -1536,4 +1525,31 @@ rounding = "down"
 constant_type = "int32"
 types = [
   { a = "int64", inner = "float64", inner_as_float = { a = "nearest", "1" = "nearest" }, result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.fdiv"]
+sql = "fdiv(a, b)"
+operation = "round a floating-point number"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "infinity or NaN", past = "infinity or zero" }]
+rounding = "down"
+zero = "keeps its sign"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+  { a = "float32", b = "float32", inner = "float32", result = "float32" },
+  { a = "int64", b = "int64", inner = "float64", inner_as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+  { a = [10, 2], b = [10, 2], inner = "float64", inner_as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.fdiv"]
+sql = "fdiv(a, nullif(b, 0))"
+operation = "round a floating-point number"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "NULL", past = "infinity or zero" }]
+rounding = "down"
+zero = "keeps its sign"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
 ]

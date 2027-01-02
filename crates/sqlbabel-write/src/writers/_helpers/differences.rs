@@ -277,7 +277,11 @@ fn settle_inside(
         ..
     } = source
     {
-        let usual = (pick == Pick::Greatest) == (nan == NanBeside::Wins);
+        let usual = match nan {
+            NanBeside::Wins => pick == Pick::Greatest,
+            NanBeside::Skipped => pick == Pick::Least,
+            NanBeside::First => false,
+        };
         extreme_without_conversions(operands, usual, target.warehouse)
     } else if let Some(difference) = last_digits(source) {
         used = with_difference(used, difference, source, target)?;
@@ -554,11 +558,18 @@ fn never_around_difference(operation: Operation, used: &[KnownDifference]) -> Op
     }
 }
 
-/// `operation`, without looking for NULL in a number written in the query.
+/// `operation`, without looking for NULL in a number written in the query. Where a NaN gives the first side, one comparison already looks at both.
 fn without_needless_null(operation: Operation, operands: &[Node]) -> Operation {
     let mut other = operation;
-    if let Operation::Extreme { nulls, .. } = &mut other
+    if let Operation::Extreme { nulls, value, .. } = &mut other
         && *nulls == Nulls::NullIfAny
+        && !matches!(
+            value,
+            ExtremeOf::Float {
+                nan: NanBeside::First,
+                ..
+            }
+        )
         && let [first, second] = operands
     {
         if is_written_number(second) {

@@ -1,6 +1,7 @@
 //! `extreme`: BigQuery's SQL for the greatest or the least of two values.
 
 use sqlbabel_tree::operations::main::sql::extreme_sql::extreme_sql;
+use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::models::{
     ExtremeFunctions, ExtremeOf, NanBeside, Nulls, NumberType, Operation, Pick,
 };
@@ -16,7 +17,7 @@ pub(crate) fn extreme(operation: Operation) -> Option<Vec<Piece>> {
         return None;
     };
     if let ExtremeOf::Float { nan, .. } = value {
-        return Some(float_extreme(pick, nulls, nan));
+        return float_extreme(pick, nulls, nan);
     }
     let (greatest, least, close) = match nulls {
         Nulls::Skipped => (
@@ -43,10 +44,19 @@ pub(crate) fn extreme(operation: Operation) -> Option<Vec<Piece>> {
     )
 }
 
-/// NaN is the answer of every one of its functions. Skipping it takes the numbers that are not NaN first, and `MAX` gives the NaN when there is no other.
-fn float_extreme(pick: Pick, nulls: Nulls, nan: NanBeside) -> Vec<Piece> {
+/// NaN is the answer of every one of its functions. Skipping it takes the numbers that are not NaN first, and `MAX` gives the NaN when there is no other. No comparison with a NaN holds, so one that gives the first side needs no check.
+fn float_extreme(pick: Pick, nulls: Nulls, nan: NanBeside) -> Option<Vec<Piece>> {
+    if nan == NanBeside::First && nulls != Nulls::NullIfAny {
+        return None;
+    }
     let skipped = nulls == Nulls::Skipped;
     let (open, close) = match (pick, skipped, nan) {
+        (Pick::Greatest, _, NanBeside::First) => {
+            return Some(filled("IF(@ > # OR @ IS NULL, @, #)"));
+        }
+        (Pick::Least, _, NanBeside::First) => {
+            return Some(filled("IF(@ < # OR @ IS NULL, @, #)"));
+        }
         (Pick::Greatest, false, NanBeside::Wins) => ("GREATEST(", ")"),
         (Pick::Least, false, NanBeside::Wins) => ("LEAST(", ")"),
         (Pick::Greatest, true, NanBeside::Wins) => ("(SELECT MAX(v) FROM UNNEST([", "]) v)"),
@@ -68,11 +78,11 @@ fn float_extreme(pick: Pick, nulls: Nulls, nan: NanBeside) -> Vec<Piece> {
             "]) v)",
         ),
     };
-    vec![
+    Some(vec![
         Piece::Sql(open),
         Piece::Operand(0),
         Piece::Sql(", "),
         Piece::Operand(1),
         Piece::Sql(close),
-    ]
+    ])
 }

@@ -1,6 +1,7 @@
 //! `extreme`: ClickHouse's SQL for the greatest or the least of two values.
 
 use sqlbabel_tree::operations::main::sql::extreme_sql::extreme_sql;
+use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::models::{
     ExtremeFunctions, ExtremeOf, FloatWidth, NanBeside, Nulls, NumberType, Operation, Pick,
     WholeType,
@@ -15,11 +16,22 @@ const MAX_PRECISION: u8 = 76;
 /// The most bits of a whole number that ClickHouse casts to a decimal with decimals.
 const LARGEST_CAST: u16 = 64;
 
-/// `greatest` and `least` skip NULL and NaN. Its `nan` has 64 bits.
+/// `greatest` and `least` skip NULL and NaN. Its `nan` has 64 bits. `max2` and `min2` give NULL beside a NULL and otherwise the second side beside a NaN, always in 64 bits.
 pub(crate) fn extreme(operation: Operation) -> Option<Vec<Piece>> {
     let Operation::Extreme { pick, nulls, value } = operation else {
         return None;
     };
+    if let ExtremeOf::Float {
+        width,
+        nan: NanBeside::First,
+    } = value
+    {
+        let pieces = filled(match pick {
+            Pick::Greatest => "max2(@, #)",
+            Pick::Least => "min2(@, #)",
+        });
+        return (nulls == Nulls::NullIfAny && width == FloatWidth::Double).then_some(pieces);
+    }
     if let ExtremeOf::Float { width, nan } = value {
         let mut pieces = float_extreme(pick, nulls, nan);
         if width == FloatWidth::Single && nan == NanBeside::Wins {

@@ -32,7 +32,7 @@ use crate::expressions::_helpers::reading::names::column;
 use crate::expressions::models::Kind;
 
 /// The functions read here whose names ClickHouse takes in any letter case. It tells capitals from small letters in the others.
-const IN_ANY_CASE: [&str; 30] = [
+const IN_ANY_CASE: [&str; 32] = [
     "abs",
     "bin",
     "ceil",
@@ -43,6 +43,8 @@ const IN_ANY_CASE: [&str; 30] = [
     "hypot",
     "least",
     "lower",
+    "max2",
+    "min2",
     "mod",
     "modOrNull",
     "normL1",
@@ -88,6 +90,9 @@ pub(crate) fn typed(
             .map(|argument| typed(argument, columns))
             .collect::<Result<Vec<_>, _>>()?;
         return extreme::extreme(asked, sides);
+    }
+    if let Some((pick, [left, right])) = extreme::asked_of_two(expression) {
+        return extreme::of_two(pick, typed(left, columns)?, typed(right, columns)?);
     }
     if let Some((is, value)) = float_check::asked(expression) {
         return float_check::float_check(is, typed(value, columns)?);

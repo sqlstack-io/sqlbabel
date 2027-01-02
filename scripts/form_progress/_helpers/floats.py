@@ -36,6 +36,7 @@ from scripts.form_progress.constants import (
     FLOAT_OPERATIONS,
     FLOAT_REMAINDER,
     GAMMA,
+    GIVES_FIRST,
     GREATEST_FLOAT,
     INFINITY_OR_ZERO,
     KEEPS_SIGN,
@@ -479,6 +480,8 @@ def _answers_beside_null(*, step: Step, sides: list[WorkedFloat]) -> bool:
 
 def _first_extreme(*, step: Step, numbers: list[float]) -> float | None:
     """The first of the greatest or least numbers, so 0 beside -0 keeps the sign it comes with."""
+    if step.settings[NAN] == GIVES_FIRST and any(math.isnan(number) for number in numbers):
+        return numbers[0]
     ordered: list[float] = [number for number in numbers if not math.isnan(number)]
     if len(ordered) < len(numbers) and (step.settings[NAN] == WINS or not ordered):
         return math.nan

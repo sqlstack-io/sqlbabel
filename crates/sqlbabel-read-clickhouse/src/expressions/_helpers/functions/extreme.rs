@@ -1,4 +1,4 @@
-//! `greatest` and `least`.
+//! `greatest` and `least`, and `max2` and `min2`.
 
 use sqlbabel_syntax::Expression;
 use sqlbabel_tree::operations::main::exact::digits_of_whole::digits_of_whole;
@@ -35,6 +35,54 @@ pub(crate) fn asked(expression: &Expression) -> Option<(Pick, &[Expression])> {
         return None;
     };
     Some((pick, call.args.as_slice()))
+}
+
+/// What `expression` asks for and of which two, when it is `max2` or `min2`.
+pub(crate) fn asked_of_two(expression: &Expression) -> Option<(Pick, [&Expression; 2])> {
+    let Expression::Function(call) = expression else {
+        return None;
+    };
+    let pick = if is_plain(call, "max2") {
+        Pick::Greatest
+    } else if is_plain(call, "min2") {
+        Pick::Least
+    } else {
+        return None;
+    };
+    match call.args.as_slice() {
+        [left, right] => Some((pick, [left, right])),
+        _ => None,
+    }
+}
+
+/// `max2` and `min2` turn both sides into 64-bit floating-point numbers, and give NULL beside a NULL. Of 0 and -0, and beside a NaN on either side, they give the second, so the sides change places here.
+pub(crate) fn of_two(
+    pick: Pick,
+    (left, left_kind): (Node, Kind),
+    (right, right_kind): (Node, Kind),
+) -> Result<(Node, Kind), Unread> {
+    let is_taken = |kind: Kind| match kind {
+        Kind::Whole(whole) | Kind::WholeNumber(_, whole) => whole.bits <= LARGEST_SMALL,
+        _ => true,
+    };
+    if !is_taken(left_kind) || !is_taken(right_kind) {
+        return Err(Unread::UnsupportedTypes);
+    }
+    let width = FloatWidth::Double;
+    let operation = Operation::Extreme {
+        pick,
+        nulls: Nulls::NullIfAny,
+        value: ExtremeOf::Float {
+            width,
+            nan: NanBeside::First,
+        },
+    };
+    let node = both(
+        operation,
+        to_float(right, right_kind, width)?,
+        to_float(left, left_kind, width)?,
+    );
+    Ok((node, Kind::Float(width)))
 }
 
 /// Whole numbers take the smallest type that holds every side, and decimals the largest storage with the most decimals. A side that storage does not hold fails, even when it is not the answer.

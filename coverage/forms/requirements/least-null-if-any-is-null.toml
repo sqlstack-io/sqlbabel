@@ -333,3 +333,60 @@ nulls = "NULL if any"
 types = [
   { a = [5, 2], b = [10, 2], inner = [38, 9], result = [38, 9] },
 ]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.min2"]
+sql = "min2(a, b)"
+operation = "least floating-point number"
+operands = ["b", "a"]
+nulls = "NULL if any"
+nan = "gives the first side"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+  { a = "float32", b = "float32", as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+  { a = "int64", b = "int64", as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+  { a = "uint64", b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = [10, 2], b = [10, 2], as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+  { a = [18, 6], b = "float64", as_float = { a = "digits, then divide" }, result = "float64" },
+  { a = "float64", b = [38, 10], as_float = { b = "digits to 64 bits, then divide" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.min2"]
+sql = "MIN2(b, a)"
+operation = "least floating-point number"
+operands = ["a", "b"]
+nulls = "NULL if any"
+nan = "gives the first side"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.min2"]
+sql = "min2(a, 0)"
+operation = "least floating-point number"
+operands = ["0", "a"]
+nulls = "NULL if any"
+nan = "gives the first side"
+constant_type = "uint8"
+types = [
+  { a = "float64", as_float = { "0" = "nearest" }, result = "float64" },
+  { a = [10, 2], as_float = { "0" = "nearest", a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.min2"]
+sql = "min2(1.5, a)"
+operation = "least floating-point number"
+operands = ["a", "1.5"]
+nulls = "NULL if any"
+nan = "gives the first side"
+constant_type = "float64"
+types = [
+  { a = "float64", result = "float64" },
+]

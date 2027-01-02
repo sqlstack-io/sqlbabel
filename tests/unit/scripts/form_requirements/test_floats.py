@@ -134,6 +134,17 @@ def test_given_a_float_type_when_rounding_is_tested_then_every_kind_of_half_is_t
             },
         ),
         FloatRoundedPairTestCase(
+            "the numbers beside 2.5 and 0 in 32 bits",
+            "divide",
+            _SINGLE,
+            {
+                ("4.999999523162842", "2.0"),
+                ("5.000000476837158", "2.0"),
+                ("1.401298464324817e-45", "2.0"),
+                ("-1.401298464324817e-45", "2.0"),
+            },
+        ),
+        FloatRoundedPairTestCase(
             "2.5 over a large divisor, one last decimal either way",
             "divide",
             DecimalType(10, 2),

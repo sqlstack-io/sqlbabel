@@ -207,8 +207,10 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   and the tree has to name the same one. `on_zero` is `NaN`, `error` or `NULL`. An exact one is never too large, so its `past` is
   `never`. The steps of a divided one can be: 1 and 5e-324 give minus infinity, where PostgreSQL fails. BigQuery's divide does not
   fail there, but its multiply can. Both are the known difference "outside what floating point holds". A side of another type
-  becomes a 64-bit number first. A ClickHouse number of 20 digits or more is refused elsewhere, because its last bit can differ
-  there, and beside a multiple of the divisor that bit moves the answer by almost the whole divisor.
+  becomes a 64-bit number first. An `exact` one answers in 32 bits between two 32-bit columns, and on DuckDB also between a 32-bit
+  column and a decimal or whole number, which becomes a 32-bit number first. A ClickHouse number of 20 digits or more is refused
+  elsewhere, because its last bit can differ there, and beside a multiple of the divisor that bit moves the answer by almost the
+  whole divisor.
 - `zero` of a `sign of a floating-point number`: whether -0 gives -0 or 0.
 - `rounding` and `zero` of a `round a floating-point number`, which gives a whole number: which way it rounds, as
   above, and the sign of an answer that is zero. -0.4 becomes -0 where `zero` is `keeps its sign`, and 0 where it
@@ -309,7 +311,8 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   difference "ClickHouse gcd or lcm that fails". The checker works out which rows fail, and any other failure is wrong. A multiple that
   does not fit 64 bits or more has `past = "wraps"` as well, which is a difference of its own.
 - `nan` of a `greatest floating-point number` or a `least floating-point number`: `wins` when one NaN makes the answer NaN,
-  or `skipped` when only NaNs do. Of 0 and -0, the first is the answer.
+  `skipped` when only NaNs do, or `gives the first side` when a NaN on either side makes the first one the answer, as in
+  ClickHouse's `max2` and `min2` with their sides the other way round. Of 0 and -0, the first is the answer.
 - `as_float` in `types`: how each side that is another type becomes floating point first. `nearest` rounds
   it once. ClickHouse has two more. `digits, then divide` rounds its digits as a whole number, then their
   quotient by a power of ten. `digits to 64 bits, then divide` rounds those digits to 64 binary digits

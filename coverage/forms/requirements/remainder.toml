@@ -8,7 +8,6 @@ form = "Remainder"
 
 [not_covered.columns]
 "a function that can fail inside SAFE.MOD" = "a failure of its own, such as the root of a negative number, was not measured inside"
-"a floating-point remainder that answers in 32 bits" = "two 32-bit columns on Databricks and DuckDB, and on DuckDB also one beside a decimal or whole column; the operation has no 32-bit answer yet"
 "a signed ClickHouse column over a written -1, or a written number below zero over one" = "whether % fails on the smallest number depends on the column's size there, and no rule was written for it"
 "decimals that need more than 38 digits once lined up" = "Snowflake fails and DuckDB answers in floating point"
 "ClickHouse decimals of which twice the decimals do not fit their storage" = "fails on every row"
@@ -29,23 +28,6 @@ refused = [
   { sql = "fmod(a, b)", a = [10, 2], b = [5, 2] },
 ]
 read = { sql = "a % b", a = [10, 2], b = [5, 2] }
-
-[[left_out]]
-claim = "a floating-point remainder that answers in 32 bits"
-warehouse = "databricks"
-refused = [
-  { sql = "a % b", a = "float32", b = "float32" },
-]
-read = { sql = "a % b", a = "float32", b = "float64" }
-
-[[left_out]]
-claim = "a floating-point remainder that answers in 32 bits"
-warehouse = "duckdb"
-refused = [
-  { sql = "a % b", a = "float32", b = "float32" },
-  { sql = "a % b", a = [10, 2], b = "float32" },
-]
-read = { sql = "a % b", a = "float32", b = "float64" }
 
 [[left_out]]
 claim = "a signed ClickHouse column over a written -1, or a written number below zero over one"
@@ -773,6 +755,7 @@ types = [
   { a = "int64", b = "float64", as_float = { a = "nearest" }, result = "float64" },
   { a = "float32", b = "int64", as_float = { a = "nearest", b = "nearest" }, result = "float64" },
   { a = [10, 2], b = "float32", as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+  { a = "float32", b = "float32", result = "float32" },
 ]
 
 [[requirement]]
@@ -788,6 +771,7 @@ types = [
   { a = "float64", b = "float64", result = "float64" },
   { a = "float64", b = [10, 2], as_float = { b = "nearest" }, result = "float64" },
   { a = "float32", b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float32", b = "float32", result = "float32" },
 ]
 
 [[requirement]]
@@ -801,6 +785,7 @@ on_zero = "error"
 past = "never"
 types = [
   { a = "float64", b = "float64", inner = "float64", result = "float64" },
+  { a = "float32", b = "float32", inner = "float32", result = "float32" },
 ]
 
 [[requirement]]
@@ -856,6 +841,7 @@ on_zero = "error"
 past = "never"
 types = [
   { a = "float64", b = "float64", result = "float64" },
+  { a = "float32", b = "float32", result = "float32" },
 ]
 
 [[requirement]]
@@ -877,6 +863,11 @@ types = [
   { a = "float64", b = "float32", as_float = { b = "nearest" }, result = "float64" },
   { a = "float64", b = "int64", as_float = { b = "nearest" }, result = "float64" },
   { a = "int64", b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float32", b = "float32", result = "float32" },
+  { a = "float32", b = [10, 2], as_float = { b = "nearest" }, result = "float32" },
+  { a = [10, 2], b = "float32", as_float = { a = "nearest" }, result = "float32" },
+  { a = "float32", b = "int64", as_float = { b = "nearest" }, result = "float32" },
+  { a = "int64", b = "float32", as_float = { a = "nearest" }, result = "float32" },
 ]
 
 [[requirement]]
@@ -892,6 +883,8 @@ types = [
   { a = "float64", b = "float64", result = "float64" },
   { a = "float64", b = [10, 2], as_float = { b = "nearest" }, result = "float64" },
   { a = "float32", b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float32", b = "float32", result = "float32" },
+  { a = "float32", b = [10, 2], as_float = { b = "nearest" }, result = "float32" },
 ]
 
 [[requirement]]
@@ -905,6 +898,7 @@ on_zero = "NaN"
 past = "never"
 types = [
   { a = "float64", b = "float64", inner = "float64", result = "float64" },
+  { a = "float32", b = "float32", inner = "float32", result = "float32" },
 ]
 
 [[requirement]]
@@ -919,6 +913,7 @@ past = "never"
 constant_type = "int32"
 types = [
   { a = "float64", as_float = { "2" = "nearest" }, result = "float64" },
+  { a = "float32", as_float = { "2" = "nearest" }, result = "float32" },
 ]
 
 [[requirement]]
@@ -933,6 +928,22 @@ past = "never"
 constant_type = [2, 1]
 types = [
   { a = "float64", as_float = { "0.1" = "nearest" }, result = "float64" },
+  { a = "float32", as_float = { "0.1" = "nearest" }, result = "float32" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-percent"]
+sql = "a % 2.00000001"
+operation = "remainder of floating-point numbers"
+operands = ["a", "2.00000001"]
+rule = "exact"
+on_zero = "NaN"
+past = "never"
+constant_type = [9, 8]
+types = [
+  { a = "float64", as_float = { "2.00000001" = "nearest" }, result = "float64" },
+  { a = "float32", as_float = { "2.00000001" = "nearest" }, result = "float32" },
 ]
 
 [[requirement]]

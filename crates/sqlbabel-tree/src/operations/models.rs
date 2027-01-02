@@ -239,7 +239,7 @@ pub enum Operation {
         /// What an answer the width cannot hold does.
         past: PastFloat,
     },
-    /// What is left of the first 64-bit floating-point number once the second is taken away from it a whole number of times. NULL on either side gives NULL.
+    /// What is left of the first floating-point number once the second is taken away from it a whole number of times. NULL on either side gives NULL.
     FloatRemainder {
         /// How it is worked out.
         rule: FloatRemainderRule,
@@ -486,6 +486,8 @@ pub enum NanBeside {
     Wins,
     /// The number.
     Skipped,
+    /// The first side, whichever of the two is NaN.
+    First,
 }
 
 /// A warehouse's own functions for `Extreme`.
@@ -625,9 +627,9 @@ pub enum FloatOnZero {
 /// How `FloatRemainder` is worked out. The two agree only on some numbers: 1e17 and 11 leave 10 or 16.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum FloatRemainderRule {
-    /// Exactly, as C's `fmod` does. The answer has the dividend's sign, zero included, and an infinite divisor leaves a finite dividend as it is.
-    Exact(FloatDivisor),
-    /// As `a - b * trunc(a / b)`, with every step rounded to 64 bits. An infinite divisor gives NaN, and a zero has the sign those steps give it. A step too large or too small does what this says.
+    /// Exactly, as C's `fmod` does. The answer has the dividend's sign, zero included, and an infinite divisor leaves a finite dividend as it is. Both sides and the answer have this width, which always holds the answer.
+    Exact(FloatWidth, FloatDivisor),
+    /// As `a - b * trunc(a / b)` between 64-bit numbers, with every step rounded to 64 bits. An infinite divisor gives NaN, and a zero has the sign those steps give it. A step too large or too small does what this says.
     Divided(PastFloat),
 }
 

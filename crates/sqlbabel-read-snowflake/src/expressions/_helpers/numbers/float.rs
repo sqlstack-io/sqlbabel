@@ -67,7 +67,7 @@ pub(crate) fn float_remainder(
 ) -> Result<(Node, Kind), Unread> {
     let width = FloatWidth::Double;
     let node = remainder_node::float_remainder(
-        false,
+        None,
         float_on_zero(on_zero, FloatOnZero::Error),
         to_float(left, left_kind, width)?,
         to_float(right, right_kind, width)?,

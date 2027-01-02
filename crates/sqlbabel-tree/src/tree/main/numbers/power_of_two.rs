@@ -4,7 +4,7 @@ use crate::operations::models::{FloatSource, FloatWidth, Operation, ToFloatRule}
 use crate::tree::constants::{EXPONENT_BIAS, FRACTION_BITS, LEAST_EXPONENT};
 use crate::tree::models::{Node, Value};
 
-/// The exponent, when `node` is a number written in the query that is 2 to a whole power once its sign is dropped and it is rounded to 64 bits. It is told from the number's bits. `None` for every other node, and for a number rounded in any way but to the nearest.
+/// The exponent, when `node` is a number written in the query that is 2 to a whole power once its sign is dropped and it is rounded to the width it is used in. It is told from the number's bits. `None` for every other node, and for a number rounded in any way but to the nearest.
 #[must_use]
 pub fn power_of_two(node: &Node) -> Option<i16> {
     let bits = match node {
@@ -13,14 +13,14 @@ pub fn power_of_two(node: &Node) -> Option<i16> {
             operation:
                 Operation::ToFloat {
                     value: FloatSource::Exact(_),
-                    width: FloatWidth::Double,
+                    width,
                     rule: ToFloatRule::Nearest,
                 },
             operands,
         } => match operands.as_slice() {
-            [Node::Value(Value::Integer(number))] => nearest(&number.to_string())?,
+            [Node::Value(Value::Integer(number))] => nearest(&number.to_string(), *width)?,
             [Node::Value(Value::Decimal(number))] => {
-                nearest(&format!("{}e-{}", number.unscaled, number.scale))?
+                nearest(&format!("{}e-{}", number.unscaled, number.scale), *width)?
             }
             _ => return None,
         },
@@ -41,9 +41,13 @@ pub fn power_of_two(node: &Node) -> Option<i16> {
     }
 }
 
-/// The bits of the 64-bit number nearest to `text`.
-fn nearest(text: &str) -> Option<u64> {
-    let Ok(number) = text.parse::<f64>() else {
+/// The bits, as a 64-bit number, of the number of this width nearest to `text`.
+fn nearest(text: &str, width: FloatWidth) -> Option<u64> {
+    let number = match width {
+        FloatWidth::Single => text.parse::<f32>().map(f64::from),
+        FloatWidth::Double => text.parse::<f64>(),
+    };
+    let Ok(number) = number else {
         return None;
     };
     Some(number.to_bits())

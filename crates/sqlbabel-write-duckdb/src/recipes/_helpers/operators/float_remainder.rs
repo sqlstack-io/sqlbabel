@@ -10,8 +10,8 @@ pub(crate) fn float_remainder(
     on_zero: FloatOnZero,
 ) -> Option<Vec<Piece>> {
     Some(filled(match (rule, on_zero) {
-        (FloatRemainderRule::Exact(_), FloatOnZero::InfinityOrNan) => "# % @",
-        (FloatRemainderRule::Exact(_), FloatOnZero::Error) => {
+        (FloatRemainderRule::Exact(..), FloatOnZero::InfinityOrNan) => "# % @",
+        (FloatRemainderRule::Exact(..), FloatOnZero::Error) => {
             "CASE WHEN @ = 0 AND # IS NOT NULL THEN error('division by zero') ELSE # % @ END"
         }
         (FloatRemainderRule::Divided(PastFloat::InfinityOrZero), FloatOnZero::InfinityOrNan) => {

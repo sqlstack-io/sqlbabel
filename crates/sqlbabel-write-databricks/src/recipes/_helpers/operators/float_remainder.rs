@@ -1,7 +1,7 @@
 //! `float_remainder`: Databricks's SQL for a remainder of floating-point numbers.
 
 use sqlbabel_tree::operations::main::sql::filled::filled;
-use sqlbabel_tree::operations::models::{FloatOnZero, FloatRemainderRule, PastFloat};
+use sqlbabel_tree::operations::models::{FloatOnZero, FloatRemainderRule, FloatWidth, PastFloat};
 use sqlbabel_tree::writing::models::Piece;
 
 /// `%` is exact and fails on zero. In a divided remainder the cast cuts a quotient below 2^52, and a larger one is whole already. Adding 0 takes the sign off a zero, as the warehouses that divide do.
@@ -10,8 +10,11 @@ pub(crate) fn float_remainder(
     on_zero: FloatOnZero,
 ) -> Option<Vec<Piece>> {
     Some(filled(match (rule, on_zero) {
-        (FloatRemainderRule::Exact(_), FloatOnZero::Error) => "# % @",
-        (FloatRemainderRule::Exact(_), FloatOnZero::InfinityOrNan) => {
+        (FloatRemainderRule::Exact(..), FloatOnZero::Error) => "# % @",
+        (FloatRemainderRule::Exact(FloatWidth::Single, _), FloatOnZero::InfinityOrNan) => {
+            "CASE WHEN @ = 0 THEN # * FLOAT('NaN') ELSE # % @ END"
+        }
+        (FloatRemainderRule::Exact(FloatWidth::Double, _), FloatOnZero::InfinityOrNan) => {
             "CASE WHEN @ = 0 THEN # * DOUBLE('NaN') ELSE # % @ END"
         }
         (FloatRemainderRule::Divided(PastFloat::InfinityOrZero), FloatOnZero::Error) => {

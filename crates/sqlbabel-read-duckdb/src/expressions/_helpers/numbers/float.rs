@@ -63,18 +63,26 @@ pub(crate) fn float_divide(
     Ok((node, Kind::Float(width)))
 }
 
-/// `%` with a 64-bit number on either side, which is exact. The other side becomes one first. Without one the answer has 32 bits, which is not read.
+/// `fdiv`, which DuckDB writes out as `floor(left / right)`.
+pub(crate) fn float_divide_down(
+    left: (Node, Kind),
+    right: (Node, Kind),
+    on_zero: OnZero,
+) -> Result<(Node, Kind), Unread> {
+    let width = width(left.1, right.1);
+    let (quotient, _) = float_divide(left, right, on_zero)?;
+    float_round(quotient, width, Rounding::Down)
+}
+
+/// `%`, which is exact. It works and answers in 32 bits when a side has them and neither has 64.
 pub(crate) fn float_remainder(
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),
     on_zero: OnZero,
 ) -> Result<(Node, Kind), Unread> {
-    let width = FloatWidth::Double;
-    if ![left_kind, right_kind].contains(&Kind::Float(width)) {
-        return Err(Unread::UnsupportedTypes);
-    }
+    let width = width(left_kind, right_kind);
     let node = remainder_node::float_remainder(
-        true,
+        Some(width),
         float_on_zero(on_zero, FloatOnZero::InfinityOrNan),
         to_float(left, left_kind, width)?,
         to_float(right, right_kind, width)?,

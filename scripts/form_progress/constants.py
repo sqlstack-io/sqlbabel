@@ -569,6 +569,7 @@ FLOAT_EXTREMES: tuple[str, ...] = (GREATEST_FLOAT, LEAST_FLOAT)
 NULLS: str = "nulls"
 SKIPPED: str = "skipped"
 WINS: str = "wins"
+GIVES_FIRST: str = "gives the first side"
 NAN: str = "nan"
 NO_NAN: str = "none"
 ROUND: str = "round"

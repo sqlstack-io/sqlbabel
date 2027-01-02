@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-import math
-
 from scripts.form_requirements._helpers.decimals import decimal_text
+from scripts.form_requirements._helpers.floats import float_beside
 from scripts.form_requirements.constants import ADD, HALVES_TESTED, QUOTIENT
 from scripts.form_requirements.models import DecimalType, FloatType
 from scripts.form_requirements.types import NumberType
@@ -25,11 +24,9 @@ def _quotients(kind: NumberType) -> list[tuple[str, str]]:
     pairs: list[tuple[str, str]] = []
     for twice in range(HALVES_TESTED):
         if isinstance(kind, FloatType):
-            near: list[float] = [
-                math.nextafter(twice, -math.inf),
-                float(twice),
-                math.nextafter(twice, math.inf),
-            ]
+            above: float = float_beside(number=twice, steps=1, kind=kind)
+            below: float = float_beside(number=twice, steps=-1, kind=kind) if twice else -above
+            near: list[float] = [below, float(twice), above]
             for number in near:
                 pairs += [(repr(number), "2.0"), (repr(-number), "2.0")]
         elif isinstance(kind, DecimalType):
@@ -50,8 +47,8 @@ def _sums(kind: NumberType) -> list[tuple[str, str]]:
     pairs: list[tuple[str, str]] = []
     for twice in range(1, HALVES_TESTED):
         half: float = twice / 2
-        below: float = math.nextafter(half, 0)
-        above: float = math.nextafter(half, math.inf)
+        below: float = float_beside(number=half, steps=-1, kind=kind)
+        above: float = float_beside(number=half, steps=1, kind=kind)
         for one, other in (
             (half, 0.0),
             (below, 0.0),
