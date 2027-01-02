@@ -156,6 +156,7 @@ fn operation_shape(operation: Operation) -> Json {
             "of": match of {
                 LengthOf::Sizes => "sum of the sizes",
                 LengthOf::Squares => "root of the sum of the squares",
+                LengthOf::SquaresSum => "sum of the squares",
                 LengthOf::Largest => "largest size",
             },
             "past": past_float(past),

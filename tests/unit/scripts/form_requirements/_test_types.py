@@ -165,7 +165,7 @@ class ListProductTestCase:
 class ListStepsTestCase:
     description: str
     of: str
-    count: int
+    numbers: list[float]
     expected_steps: int
 
 

@@ -436,7 +436,7 @@ fn last_digits(operation: Operation) -> Option<KnownDifference> {
         Operation::Power(_) => Some(POWER_DIGITS),
         Operation::Maths(_) => Some(MATHS_DIGITS),
         Operation::ListLength {
-            of: LengthOf::Sizes | LengthOf::Squares,
+            of: LengthOf::Sizes | LengthOf::Squares | LengthOf::SquaresSum,
             ..
         } => Some(LENGTH_DIGITS),
         _ => None,

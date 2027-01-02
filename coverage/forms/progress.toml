@@ -1279,8 +1279,6 @@ duckdb = { read = 47 }
 
 [length-of-a-vector-norm.not_covered]
 "db.functions.vector-norm" = "it takes 32-bit numbers and answers in 32 bits, which is not read yet"
-"ch.functions.distance.l2squarednorm" = "the square of the length, without the root, is not read yet"
-"ch.functions.distance.norml2squared" = "another name of `L2SquaredNorm`"
 "ch.functions.distance.normlp" = "another name of `LpNorm`"
 "ch.functions.distance.lpnorm" = "a length with any other power is a power of every number, which was not measured"
 "a list of 32-bit numbers" = "ClickHouse adds them in 32 bits and Databricks in more, so they are not the same length"
@@ -1290,7 +1288,7 @@ snowflake = {}
 databricks = {}
 bigquery = { read = 5 }
 postgres = {}
-clickhouse = { read = 6 }
+clickhouse = { read = 8 }
 duckdb = {}
 
 [length-of-a-vector-norm.directions]
@@ -1318,12 +1316,12 @@ duckdb = {}
 "postgres to postgres" = {}
 "postgres to clickhouse" = {}
 "postgres to duckdb" = {}
-"clickhouse to snowflake" = { exact = 2, known_difference = 4 }
-"clickhouse to databricks" = { exact = 2, known_difference = 4 }
-"clickhouse to bigquery" = { exact = 2, known_difference = 4 }
-"clickhouse to postgres" = { exact = 2, known_difference = 4 }
-"clickhouse to clickhouse" = { exact = 2, known_difference = 4 }
-"clickhouse to duckdb" = { exact = 2, known_difference = 4 }
+"clickhouse to snowflake" = { exact = 2, known_difference = 6 }
+"clickhouse to databricks" = { exact = 2, known_difference = 6 }
+"clickhouse to bigquery" = { exact = 2, known_difference = 6 }
+"clickhouse to postgres" = { exact = 2, known_difference = 6 }
+"clickhouse to clickhouse" = { exact = 2, known_difference = 6 }
+"clickhouse to duckdb" = { exact = 2, known_difference = 6 }
 "duckdb to snowflake" = {}
 "duckdb to databricks" = {}
 "duckdb to bigquery" = {}
@@ -1531,7 +1529,6 @@ duckdb = { read = 5 }
 "duckdb to duckdb" = { exact = 5 }
 
 [multiply.not_covered]
-"ch.functions.distance.l2squarednorm" = "writes a vector length elsewhere with a multiply; waits for vectors"
 "a ClickHouse multiplyDecimal of more than 38 digits, with more decimals than the product has, of a calculation, or inside one" = "its 76 digits do not fit the other warehouses"
 
 [multiply.readers]
@@ -1539,7 +1536,7 @@ snowflake = { read = 58 }
 databricks = { read = 79 }
 bigquery = { read = 63 }
 postgres = { read = 58 }
-clickhouse = { read = 97 }
+clickhouse = { read = 98 }
 duckdb = { read = 84 }
 
 [multiply.directions]
@@ -1567,12 +1564,12 @@ duckdb = { read = 84 }
 "postgres to postgres" = { exact = 53, known_difference = 5 }
 "postgres to clickhouse" = { exact = 36, known_difference = 20, refused = 2 }
 "postgres to duckdb" = { exact = 30, known_difference = 20, overflow_differs = 6, refused = 2 }
-"clickhouse to snowflake" = { exact = 54, known_difference = 23, overflow_differs = 12, refused = 8 }
-"clickhouse to databricks" = { exact = 55, known_difference = 17, overflow_differs = 11, known_difference_and_overflow_differs = 7, refused = 7 }
-"clickhouse to bigquery" = { exact = 30, known_difference = 48, overflow_differs = 13, known_difference_and_overflow_differs = 2, refused = 4 }
-"clickhouse to postgres" = { exact = 32, known_difference = 45, overflow_differs = 11, known_difference_and_overflow_differs = 9 }
-"clickhouse to clickhouse" = { exact = 97 }
-"clickhouse to duckdb" = { exact = 54, known_difference = 19, overflow_differs = 12, known_difference_and_overflow_differs = 8, refused = 4 }
+"clickhouse to snowflake" = { exact = 54, known_difference = 24, overflow_differs = 12, refused = 8 }
+"clickhouse to databricks" = { exact = 55, known_difference = 18, overflow_differs = 11, known_difference_and_overflow_differs = 7, refused = 7 }
+"clickhouse to bigquery" = { exact = 30, known_difference = 49, overflow_differs = 13, known_difference_and_overflow_differs = 2, refused = 4 }
+"clickhouse to postgres" = { exact = 32, known_difference = 46, overflow_differs = 11, known_difference_and_overflow_differs = 9 }
+"clickhouse to clickhouse" = { exact = 97, known_difference = 1 }
+"clickhouse to duckdb" = { exact = 54, known_difference = 20, overflow_differs = 12, known_difference_and_overflow_differs = 8, refused = 4 }
 "duckdb to snowflake" = { exact = 54, known_difference = 4, overflow_differs = 19, refused = 7 }
 "duckdb to databricks" = { exact = 76, known_difference = 4, overflow_differs = 4 }
 "duckdb to bigquery" = { exact = 30, known_difference = 19, overflow_differs = 28, known_difference_and_overflow_differs = 1, refused = 6 }

@@ -7,12 +7,12 @@ from fractions import Fraction
 from itertools import accumulate
 
 from scripts.form_requirements._helpers.floats import nearest_float
-from scripts.form_requirements.constants import LARGEST_SIZE, SUM_OF_SIZES
+from scripts.form_requirements.constants import LARGEST_SIZE, SUM_OF_SIZES, SUM_OF_SQUARES
 from scripts.form_requirements.models import FloatResult, FloatType
 
 
 def list_length(*, of: str, numbers: list[float]) -> FloatResult:
-    """The sum of the rounded squares is exact, but it is `past` only if adding them in order is."""
+    """Exact sums, of rounded squares under a root. `past` only if adding in order is too large."""
     double: FloatType = FloatType(64)
     sizes: list[float] = [abs(number) for number in numbers]
     if of == LARGEST_SIZE:
@@ -28,9 +28,11 @@ def list_length(*, of: str, numbers: list[float]) -> FloatResult:
     if first < len(terms):
         return FloatResult(number=math.inf, past=overflows)
     total: Fraction = sum(map(Fraction, terms), Fraction(0))
+    if of == SUM_OF_SQUARES and total:
+        total = sum((Fraction(size) ** 2 for size in sizes), Fraction(0))
     if math.isinf(nearest_float(value=total, kind=double)):
         return FloatResult(number=math.inf, past=overflows)
-    if of == SUM_OF_SIZES:
+    if of in (SUM_OF_SIZES, SUM_OF_SQUARES):
         return FloatResult(number=nearest_float(value=total, kind=double), past=False)
     return FloatResult(number=_root(total), past=False)
 

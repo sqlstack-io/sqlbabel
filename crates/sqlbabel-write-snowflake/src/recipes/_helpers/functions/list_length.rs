@@ -13,6 +13,9 @@ pub(crate) fn list_length(of: LengthOf, past: PastFloat) -> Option<Vec<Piece>> {
         LengthOf::Squares => {
             "CASE WHEN ARRAY_SIZE(ARRAY_COMPACT(#)) < ARRAY_SIZE(#) THEN CAST('NULL in a list' AS FLOAT) ELSE SQRT(REDUCE(#, 0::FLOAT, (s, x) -> s + x::FLOAT * x::FLOAT)) END"
         }
+        LengthOf::SquaresSum => {
+            "CASE WHEN ARRAY_SIZE(ARRAY_COMPACT(#)) < ARRAY_SIZE(#) THEN CAST('NULL in a list' AS FLOAT) ELSE REDUCE(#, 0::FLOAT, (s, x) -> s + x::FLOAT * x::FLOAT) END"
+        }
         LengthOf::Largest => {
             "CASE WHEN ARRAY_SIZE(ARRAY_COMPACT(#)) < ARRAY_SIZE(#) THEN CAST('NULL in a list' AS FLOAT) ELSE REDUCE(#, 0::FLOAT, (s, x) -> CASE WHEN x::FLOAT = 'NaN'::FLOAT THEN s ELSE GREATEST(s, ABS(x::FLOAT)) END) END"
         }

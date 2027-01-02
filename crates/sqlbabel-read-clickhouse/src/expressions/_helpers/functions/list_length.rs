@@ -1,4 +1,4 @@
-//! `L1Norm`, `L2Norm` and `LinfNorm`.
+//! `L1Norm`, `L2Norm`, `L2SquaredNorm` and `LinfNorm`.
 
 use sqlbabel_syntax::Expression;
 use sqlbabel_tree::operations::models::{FloatWidth, LengthOf, ListNulls, Operation, PastFloat};
@@ -8,11 +8,13 @@ use crate::expressions::_helpers::reading::typed::is_plain;
 use crate::expressions::models::Kind;
 
 /// Each function by its names, and what it measures.
-const FUNCTIONS: [(&str, LengthOf); 6] = [
+const FUNCTIONS: [(&str, LengthOf); 8] = [
     ("L1Norm", LengthOf::Sizes),
     ("normL1", LengthOf::Sizes),
     ("L2Norm", LengthOf::Squares),
     ("normL2", LengthOf::Squares),
+    ("L2SquaredNorm", LengthOf::SquaresSum),
+    ("normL2Squared", LengthOf::SquaresSum),
     ("LinfNorm", LengthOf::Largest),
     ("normLinf", LengthOf::Largest),
 ];

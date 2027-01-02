@@ -1,6 +1,6 @@
 {
 "engine":"26.12.1.1",
-"recorded":"2027-01-01",
+"recorded":"2027-01-02",
 "statement":"SELECT i, toString({sql}) AS answer FROM (SELECT tupleElement(z,1) AS i, CAST(tupleElement(z,2), 'Nullable(Decimal(10,2))') AS `a` FROM (SELECT arrayJoin([tuple(toInt32(0),CAST('1','Nullable(String)'))]) AS z)) AS t",
 "inputs":[
 [[null],["0"],["1"],["-1"],["127"],["126"],["-128"],["-127"],["-119"],["-102"],["-85"],["-68"],["-51"],["-34"],["-17"],["-16"],["-15"],["15"],["16"],["17"],["34"],["51"],["68"],["85"],["102"],["119"]],

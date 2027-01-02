@@ -13,6 +13,9 @@ pub(crate) fn list_length(of: LengthOf, past: PastFloat) -> Option<Vec<Piece>> {
         LengthOf::Squares => {
             "CASE WHEN exists(#, x -> x IS NULL) THEN CAST(RAISE_ERROR('NULL in a list') AS DOUBLE) ELSE sqrt(aggregate(#, 0D, (s, x) -> s + x * x)) END"
         }
+        LengthOf::SquaresSum => {
+            "CASE WHEN exists(#, x -> x IS NULL) THEN CAST(RAISE_ERROR('NULL in a list') AS DOUBLE) ELSE aggregate(#, 0D, (s, x) -> s + x * x) END"
+        }
         LengthOf::Largest => {
             "CASE WHEN exists(#, x -> x IS NULL) THEN CAST(RAISE_ERROR('NULL in a list') AS DOUBLE) ELSE aggregate(#, 0D, (s, x) -> CASE WHEN isnan(x) THEN s ELSE greatest(s, abs(x)) END) END"
         }

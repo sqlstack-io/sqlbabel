@@ -160,7 +160,7 @@ pub const MATHS_DIGITS: KnownDifference = KnownDifference {
 pub const LENGTH_DIGITS: KnownDifference = KnownDifference {
     name: "last digits of a vector's length",
     reason: "The length of a list is a sum, and its last digits depend on the order the numbers are added in, which differs between warehouses. The longer the list, the more of them can differ. 0, infinity, NaN, NULL and errors are the same.",
-    largest_gap: "for a list of n numbers, about 2n neighbouring 64-bit floating-point numbers for the sum of sizes, and n for the root of the squares: for 1,000 numbers, about the 13th digit",
+    largest_gap: "for a list of n numbers, about 2n neighbouring 64-bit floating-point numbers for the sum of sizes or of squares, and n for the root of the squares: for 1,000 numbers, about the 13th digit. A sum of squares can be up to n more off where squares are below 2.3e-308",
 };
 
 /// What is refused where a calculation uses a power or a maths function, whose last digits it could make larger.

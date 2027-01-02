@@ -300,12 +300,13 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
 - `function` of a `random number from a seed`: `databricks rand`, `databricks random`, `databricks randn` or `snowflake random`. Its operand
   is the seed, a written whole number of 64 bits. It is read only as the whole expression. No other function gives the same
   numbers, so every other warehouse refuses it.
-- `of`, `past` and `list_nulls` of a `length of a list as a vector`. `of` is `sum of the sizes`, `root of the sum of the squares` or
-  `largest size`. Each square is rounded to 64 bits before it is added. A NULL list gives NULL, an empty one 0, and a NULL inside one fails
-  with "NULL in a list". NaN wins in the two sums and is skipped for the largest. Numbers may be added in any order, so a sum may be off by
-  a number of last digits that is proven from the length of the list, which is the known difference "last digits of a vector's length". The
-  largest has no such room. PostgreSQL fails where finite numbers make a sum too large, but not because infinity is in the list. Calculating
-  with a length is refused.
+- `of`, `past` and `list_nulls` of a `length of a list as a vector`. `of` is `sum of the sizes`, `root of the sum of the squares`, `sum of
+  the squares` or `largest size`. Each square is rounded to 64 bits before it is added, or as it is added. A NULL list gives NULL, an
+  empty one 0, and a NULL inside one fails with "NULL in a list". NaN wins in the sums and is skipped for the largest. Numbers may be
+  added in any order, so a sum may be off by a number of last digits that is proven from the length of the list. For the sum of the
+  squares it also grows with how many squares are below the smallest normal number, and the sum is 0 only where every square rounds to 0.
+  That is the known difference "last digits of a vector's length". The largest has no such room. PostgreSQL fails where finite numbers
+  make a sum too large, but not because infinity is in the list. Calculating with a length is refused.
   `list_nulls` is `never` for ClickHouse, whose lists cannot be NULL or hold one, and `possible` elsewhere. ClickHouse refuses a length
   where it is `possible`. A stored BigQuery column never holds such a NULL either, but a column made by a query can, and both have the same type.
 - `empty`, `past` and `list_nulls` of a `product of a list in order`. It starts at 1, multiplies from the first number to the last and

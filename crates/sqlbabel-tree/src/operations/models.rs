@@ -527,6 +527,8 @@ pub enum LengthOf {
     Sizes,
     /// The square root of the sum of the squares, each rounded to 64 bits first. So a square can be infinity or 0 where the length itself would not be. NaN gives NaN.
     Squares,
+    /// The sum of the squares itself, 0 only where every square rounds to 0. NaN gives NaN.
+    SquaresSum,
     /// The largest number without its sign. NaN is skipped, and a list of nothing else gives 0.
     Largest,
 }
