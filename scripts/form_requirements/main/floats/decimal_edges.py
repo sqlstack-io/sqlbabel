@@ -2,24 +2,23 @@
 
 from __future__ import annotations
 
-import math
 from fractions import Fraction
 
-from scripts.form_requirements.constants import (
-    BESIDE_TEXT_DECIMALS,
-    EDGE_TIMES,
-    TEXT_DECIMAL_LIMIT,
-)
+from scripts.form_requirements._helpers.floats import float_beside, nearest_float
+from scripts.form_requirements.constants import EDGE_TIMES, TEXT_DECIMALS
+from scripts.form_requirements.models import FloatType
 
 
-def decimal_edges(*, digits: int) -> tuple[str, ...]:
-    """Each number and its two neighbours, whose texts have 15, 16 or 17 digits, in both signs."""
+def decimal_edges(*, digits: int, kind: FloatType) -> tuple[str, ...]:
+    """Each number and its two neighbours of that width, as 64-bit texts, in both signs."""
+    beside, limit = TEXT_DECIMALS[kind.bits]
     step: Fraction = Fraction(10) ** -digits
-    numbers: list[float] = [float(text) for text in BESIDE_TEXT_DECIMALS]
-    numbers += [float(times * step) for times in EDGE_TIMES if times * step < TEXT_DECIMAL_LIMIT]
+    numbers: list[Fraction] = [Fraction(text) for text in beside]
+    numbers += [times * step for times in EDGE_TIMES if times * step < limit]
     found: list[float] = []
-    for number in numbers:
-        found += [number, math.nextafter(number, 0), math.nextafter(number, math.inf)]
+    for exact in numbers:
+        number: float = nearest_float(value=exact, kind=kind)
+        found += [number, *(float_beside(number=number, steps=one, kind=kind) for one in (-1, 1))]
     signed: list[str] = []
     for number in dict.fromkeys(found):
         signed += [repr(number), repr(-number)]

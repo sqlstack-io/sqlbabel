@@ -32,8 +32,18 @@ operands = [{ operation = "cast a floating-point number to a decimal", operands 
 digits = 0
 rounding = "up"
 types = [{ a = "float64", inner = [30, 15], result = [16, 0] }]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["floor"]
+sql = "floor(a, 1)"
+operation = "round"
+operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }]
+digits = 1
+rounding = "down"
+types = [{ a = "float32", inner = [14, 7], result = [9, 1] }]
 """
-_FLOOR, _CEIL = parse_requirements(_FILE)
+_FLOOR, _CEIL, _SINGLE = parse_requirements(_FILE)
 _FAILED: Answer = {"error": "out of range"}
 _TOO_LARGE: str = "answer too large for its type"
 # The exact number is ...999.875, its shortest text ...999.9, and 15 digits of it are 1e15.
@@ -58,6 +68,9 @@ _NAN: Row = ("nan",)
         OwnFloatTestCase("NULL for NaN", _FLOOR, _NAN, None, False),
         OwnFloatTestCase("NULL for infinity", _FLOOR, ("inf",), None, False),
         OwnFloatTestCase("NULL", _FLOOR, (None,), None, True),
+        OwnFloatTestCase("a 32-bit number as 64 bits", _SINGLE, ("6.2",), "6.1", True),
+        OwnFloatTestCase("its own shorter text", _SINGLE, ("6.2",), "6.2", False),
+        OwnFloatTestCase("a 32-bit number of 1e7", _SINGLE, ("10000000.0",), _FAILED, True),
     ),
     ids=lambda case: case.description,
 )

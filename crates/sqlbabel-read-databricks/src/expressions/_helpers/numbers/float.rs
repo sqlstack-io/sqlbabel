@@ -19,10 +19,15 @@ pub(crate) const BIGINT: WholeType = WholeType {
     bits: 64,
     signed: true,
 };
-/// What `floor` and `ceil` with digits turn a floating-point number into before they round it.
-const FLOAT_DECIMAL: DecimalType = DecimalType {
+/// What `floor` and `ceil` with digits turn a 64-bit number into before they round it.
+const DOUBLE_DECIMAL: DecimalType = DecimalType {
     precision: 30,
     scale: 15,
+};
+/// What they turn a 32-bit number into.
+const SINGLE_DECIMAL: DecimalType = DecimalType {
+    precision: 14,
+    scale: 7,
 };
 /// The bits of an INT. No quotient of one by another whole number is near an end of a BIGINT.
 const SMALL_BITS: u16 = 32;
@@ -245,18 +250,23 @@ pub(crate) fn float_to_bigint(
     Ok((node, Kind::Whole(BIGINT)))
 }
 
-/// The decimal in which `floor` and `ceil` with digits round a 64-bit number. Only a column was measured.
-pub(crate) fn float_to_decimal(value: Node) -> Result<(Node, DecimalType), Unread> {
+/// The decimal in which `floor` and `ceil` with digits round a floating-point number. Only a column was measured.
+pub(crate) fn float_to_decimal(
+    value: Node,
+    width: FloatWidth,
+) -> Result<(Node, DecimalType), Unread> {
     if !matches!(value, Node::Column(_)) {
         return Err(Unread::Unsupported);
     }
+    let result = match width {
+        FloatWidth::Single => SINGLE_DECIMAL,
+        FloatWidth::Double => DOUBLE_DECIMAL,
+    };
     let node = Node::Operation {
-        operation: Operation::FloatToDecimal {
-            result: FLOAT_DECIMAL,
-        },
+        operation: Operation::FloatToDecimal { result },
         operands: vec![value],
     };
-    Ok((node, FLOAT_DECIMAL))
+    Ok((node, result))
 }
 
 /// A quotient of two whole numbers stays inside a BIGINT when the first has at most 32 bits, or is signed with at most 64 and the second is written and not 0, 1 or -1. Half the largest unsigned number is already past the end as floating point.

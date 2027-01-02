@@ -4,18 +4,17 @@
 form = "Ceiling"
 
 [not_covered.columns]
-"a Databricks 32-bit column given digits, such as ceil(a, 2)" = "it is cast to a decimal first, and that cast was not measured for 32 bits"
+"a Databricks 32-bit column given more digits before the point than it has, such as ceil(a, -8)" = "the answer is 0 or a number longer than the column holds, and decimals refuse it too"
 "a calculation around or inside Databricks ceil(a, 2) of a floating-point column" = "not measured; only a column alone was"
 
 [[left_out]]
-claim = "a Databricks 32-bit column given digits, such as ceil(a, 2)"
+claim = "a Databricks 32-bit column given more digits before the point than it has, such as ceil(a, -8)"
 warehouse = "databricks"
 refused = [
-  { sql = "ceil(a, 0)", a = "float32" },
-  { sql = "ceil(a, 2)", a = "float32" },
-  { sql = "ceil(a, -1)", a = "float32" },
+  { sql = "ceil(a, -8)", a = "float32" },
+  { sql = "ceil(a, -9)", a = "float32" },
 ]
-read = { sql = "ceil(a, 2)", a = "float64" }
+read = { sql = "ceil(a, -7)", a = "float32" }
 
 [[left_out]]
 claim = "a calculation around or inside Databricks ceil(a, 2) of a floating-point column"
@@ -23,6 +22,8 @@ warehouse = "databricks"
 refused = [
   { sql = "ceil(a, 2) + 1", a = "float64" },
   { sql = "-ceil(a, 2)", a = "float64" },
+  { sql = "ceil(a, 2) + 1", a = "float32" },
+  { sql = "ceil(a / 3, 2)", a = "float32" },
   { sql = "ceil(ceil(a, 2), 1)", a = "float64" },
   { sql = "ceil(a / 3, 2)", a = "float64" },
   { sql = "ceil(-a, 2)", a = "float64" },
@@ -1669,7 +1670,10 @@ operation = "round"
 operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }]
 digits = 0
 rounding = "up"
-types = [{ a = "float64", inner = [30, 15], result = [16, 0] }]
+types = [
+  { a = "float64", inner = [30, 15], result = [16, 0] },
+  { a = "float32", inner = [14, 7], result = [8, 0] },
+]
 
 [[requirement]]
 warehouse = "databricks"
@@ -1679,7 +1683,10 @@ operation = "round"
 operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }]
 digits = 1
 rounding = "up"
-types = [{ a = "float64", inner = [30, 15], result = [17, 1] }]
+types = [
+  { a = "float64", inner = [30, 15], result = [17, 1] },
+  { a = "float32", inner = [14, 7], result = [9, 1] },
+]
 
 [[requirement]]
 warehouse = "databricks"
@@ -1689,7 +1696,10 @@ operation = "round"
 operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }]
 digits = 2
 rounding = "up"
-types = [{ a = "float64", inner = [30, 15], result = [18, 2] }]
+types = [
+  { a = "float64", inner = [30, 15], result = [18, 2] },
+  { a = "float32", inner = [14, 7], result = [10, 2] },
+]
 
 [[requirement]]
 warehouse = "databricks"
@@ -1699,7 +1709,10 @@ operation = "round"
 operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }]
 digits = 5
 rounding = "up"
-types = [{ a = "float64", inner = [30, 15], result = [21, 5] }]
+types = [
+  { a = "float64", inner = [30, 15], result = [21, 5] },
+  { a = "float32", inner = [14, 7], result = [13, 5] },
+]
 
 [[requirement]]
 warehouse = "databricks"
@@ -1709,7 +1722,10 @@ operation = "round"
 operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }]
 digits = 9
 rounding = "up"
-types = [{ a = "float64", inner = [30, 15], result = [25, 9] }]
+types = [
+  { a = "float64", inner = [30, 15], result = [25, 9] },
+  { a = "float32", inner = [14, 7], result = [15, 7] },
+]
 
 [[requirement]]
 warehouse = "databricks"
@@ -1719,7 +1735,10 @@ operation = "round"
 operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }]
 digits = 15
 rounding = "up"
-types = [{ a = "float64", inner = [30, 15], result = [31, 15] }]
+types = [
+  { a = "float64", inner = [30, 15], result = [31, 15] },
+  { a = "float32", inner = [14, 7], result = [15, 7] },
+]
 
 [[requirement]]
 warehouse = "databricks"
@@ -1729,7 +1748,10 @@ operation = "round"
 operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }]
 digits = 16
 rounding = "up"
-types = [{ a = "float64", inner = [30, 15], result = [31, 15] }]
+types = [
+  { a = "float64", inner = [30, 15], result = [31, 15] },
+  { a = "float32", inner = [14, 7], result = [15, 7] },
+]
 
 [[requirement]]
 warehouse = "databricks"
@@ -1739,7 +1761,10 @@ operation = "round"
 operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }]
 digits = -1
 rounding = "up"
-types = [{ a = "float64", inner = [30, 15], result = [16, 0] }]
+types = [
+  { a = "float64", inner = [30, 15], result = [16, 0] },
+  { a = "float32", inner = [14, 7], result = [8, 0] },
+]
 
 [[requirement]]
 warehouse = "databricks"
@@ -1749,7 +1774,10 @@ operation = "round"
 operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }]
 digits = -3
 rounding = "up"
-types = [{ a = "float64", inner = [30, 15], result = [16, 0] }]
+types = [
+  { a = "float64", inner = [30, 15], result = [16, 0] },
+  { a = "float32", inner = [14, 7], result = [8, 0] },
+]
 
 [[requirement]]
 warehouse = "databricks"
@@ -1760,3 +1788,33 @@ operands = [{ operation = "cast a floating-point number to a decimal", operands 
 digits = -15
 rounding = "up"
 types = [{ a = "float64", inner = [30, 15], result = [16, 0] }]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.ceil"]
+sql = "ceil(a, 7)"
+operation = "round"
+operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }]
+digits = 7
+rounding = "up"
+types = [{ a = "float32", inner = [14, 7], result = [15, 7] }]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.ceil"]
+sql = "ceil(a, 8)"
+operation = "round"
+operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }]
+digits = 8
+rounding = "up"
+types = [{ a = "float32", inner = [14, 7], result = [15, 7] }]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.ceil"]
+sql = "ceil(a, -7)"
+operation = "round"
+operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }]
+digits = -7
+rounding = "up"
+types = [{ a = "float32", inner = [14, 7], result = [8, 0] }]

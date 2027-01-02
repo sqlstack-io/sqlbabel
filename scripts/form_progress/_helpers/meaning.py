@@ -426,12 +426,14 @@ def _decimal_of_column(*, step: Step, values: Values, requirement: Requirement) 
     """A floating-point column cast to a decimal. NaN and infinity are as much past it as 1e300."""
     name: str | None = column_of(operand=step.operands[0], requirement=requirement)
     kind: NumberType | None = requirement.columns.get(name) if name else None
-    if name is None or kind != FloatType(64) or not isinstance(step.result, DecimalType):
+    if name is None or not isinstance(kind, FloatType) or not isinstance(step.result, DecimalType):
         raise UnsupportedColumnsError(requirement.sql)
     text: str | None = values[name]
     if text is None:
         return Worked(number=None, too_large=False)
-    number: Fraction | None = text_as_decimal(value=float(text), scale=step.result.scale)
+    number: Fraction | None = text_as_decimal(
+        value=float_of(text=text, kind=kind), scale=step.result.scale
+    )
     return Worked(number=number, too_large=number is None or not _fits(step=step, number=number))
 
 

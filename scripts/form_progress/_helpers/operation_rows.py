@@ -122,7 +122,8 @@ def float_rows(*, requirement: Requirement, step: Step) -> list[Row]:
     if step.operation == AS_FLOAT:
         return _halfway_rows(requirement=requirement, step=step, place=places[0])
     if step.operation == ROUND and CAST_FLOAT in [one.operation for one in steps_of(step)]:
-        return [(value,) for value in decimal_edges(digits=step.settings[DIGITS])]
+        (kind,) = (one for one in requirement.columns.values() if isinstance(one, FloatType))
+        return [(value,) for value in decimal_edges(digits=step.settings[DIGITS], kind=kind)]
     if step.operation == ROUND_DECIMALS:
         return _decimals_rows(requirement=requirement, step=step)
     if step.operation == ROUND_TENS:

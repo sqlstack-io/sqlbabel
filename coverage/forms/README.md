@@ -246,10 +246,12 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   says in `ends` whether the number can be NaN or past an end at all. It cannot, so `ends` is `never`, when it is the quotient of
   two whole numbers and the first has at most 32 bits or the second is written and is not 0, 1 or -1. The checker works that out from the
   types itself. The answers are compared as whole numbers, because floating point does not hold 9223372036854775807.
-- `cast a floating-point number to a decimal` has no settings. Databricks's `floor` and `ceil` with digits do it to a 64-bit column
-  before they round, into DECIMAL(30,15). It takes the shortest text that reads back as the number and rounds that once, halves away from
-  zero. So `ceil(5e-16, 0)` is 1, and `floor(999999999999999.9, 2)` ends in .90, where the exact number ends in .875. NaN, infinity and
-  numbers from 1e15 on fail. BigQuery and ClickHouse give the right number for some of those, which is "answer too large for its type".
+- `cast a floating-point number to a decimal` has no settings. Databricks's `floor` and `ceil` with digits do it to a column
+  before they round, into DECIMAL(30,15) for a 64-bit one and DECIMAL(14,7) for a 32-bit one. It takes the shortest text that reads back as
+  the number, as a 64-bit number at either width, and rounds that once, halves away from zero. So `ceil(5e-16, 0)` is 1, and
+  `floor(999999999999999.9, 2)` ends in .90, where the exact number ends in .875. In a 32-bit column `floor(6.2, 1)` is 6.1, because the
+  column holds 6.199999809265137. For 32 bits the exact number gives the same decimal as the text. NaN, infinity and numbers from 1e15 on,
+  or from 1e7 on, fail. BigQuery and ClickHouse give the right number for some of those, which is "answer too large for its type".
   A NULL there is wrong. On rows written in the query Databricks gives NULL for NaN and infinity itself, so its answers are saved from
   rows that went through a shuffle, as stored ones do.
 - `digits`, `rounding`, `rule` and `zero` of a `round a floating-point number to decimals`. `rounding` is `half away from zero`, `half to even` or `toward zero`. `rule` says

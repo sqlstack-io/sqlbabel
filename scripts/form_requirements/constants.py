@@ -312,3 +312,18 @@ BESIDE_TEXT_DECIMALS: tuple[str, ...] = (
     "999999999999999.9",
     "1e15",
 )
+BESIDE_SINGLE_DECIMALS: tuple[str, ...] = (
+    "1e-45",
+    "5e-8",
+    "0.00390625",
+    "6.2",
+    "32767.99609375",
+    "9999999",
+    "1e7",
+    "922337148928",
+    "3.4028234663852886e38",
+)
+TEXT_DECIMALS: dict[int, tuple[tuple[str, ...], int]] = {
+    32: (BESIDE_SINGLE_DECIMALS, 10**7),
+    64: (BESIDE_TEXT_DECIMALS, TEXT_DECIMAL_LIMIT),
+}

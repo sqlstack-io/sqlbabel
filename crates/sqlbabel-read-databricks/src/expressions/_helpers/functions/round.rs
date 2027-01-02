@@ -80,7 +80,7 @@ pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, K
         Kind::Float(width) if !floors => {
             return float_round_decimals(node, width, digits, rounding);
         }
-        Kind::Float(FloatWidth::Double) if floors => float_to_decimal(node)?,
+        Kind::Float(width) => float_to_decimal(node, width)?,
         _ => return Err(Unread::UnsupportedTypes),
     };
     exact_rounded(decimal, digits, rounding).ok_or(Unread::Unsupported)?;
