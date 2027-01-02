@@ -421,12 +421,13 @@ fn operation_shape(operation: Operation) -> Json {
             },
         }),
         Operation::FloatRoundDecimals {
+            width,
             decimals,
             rule,
             zero,
         } => json!({
             "digits": decimals,
-            "result": float(FloatWidth::Double),
+            "result": float(width),
             "rule": match rule {
                 DecimalsRule::Exact => "the exact number",
                 DecimalsRule::ShortestText => "the shortest text",
@@ -439,6 +440,7 @@ fn operation_shape(operation: Operation) -> Json {
             "value": match value {
                 FloatSource::Exact(kind) => exact(kind),
                 FloatSource::Single => float(FloatWidth::Single),
+                FloatSource::Double => float(FloatWidth::Double),
             },
             "result": float(width),
             "rule": match rule {
