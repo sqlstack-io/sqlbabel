@@ -19,9 +19,8 @@ pub fn quotient_once(
     else {
         return None;
     };
-    let at_once = u8::try_from(digits)
-        .ok()
-        .filter(|_| !matches!(rounding, Rounding::Down | Rounding::Up));
+    let at_once = (digits >= 0 && !matches!(rounding, Rounding::Down | Rounding::Up))
+        .then_some(digits.unsigned_abs());
     let (scale, first) = if let Some(digits) = at_once {
         (digits, rounding)
     } else {

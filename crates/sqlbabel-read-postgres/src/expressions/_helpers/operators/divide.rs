@@ -83,7 +83,8 @@ pub(crate) fn rounded_quotient(
         return None;
     };
     let (steps, result) = quotient_once(*divide, digits, rounding)?;
-    let is_exact = result.precision <= MAX_PRECISION && is_sure(*divide, u8::try_from(digits).unwrap_or(0));
+    let is_exact =
+        result.precision <= MAX_PRECISION && is_sure(*divide, u8::try_from(digits).unwrap_or(0));
     let (steps, operands) = if is_exact {
         (steps, operands.clone())
     } else {
