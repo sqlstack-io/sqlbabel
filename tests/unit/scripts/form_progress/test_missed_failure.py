@@ -40,6 +40,23 @@ on_zero = "error"
 past = "error or zero"
 types = [{ a = "float64", b = "float64", inner = "float64", result = "float64" }]
 """
+_WHOLE_ENTRY: str = """
+[[requirement]]
+warehouse = "bigquery"
+features = ["divide"]
+sql = "SAFE.DIV({name}(a, -1), b)"
+operation = "whole-number divide"
+operands = [{{ operation = "{operation}", operands = ["a", "-1"], on_zero = "error"{sign} }}, "b"]
+on_zero = "NULL, also when too large"
+constant_type = "int64"
+hides = "beside NULL, not beside zero"
+types = [{{ a = "int64", b = "int64", inner = "int64", result = "int64" }}]
+"""
+_OF_DIV, _OF_MOD = parse_requirements(
+    'form = "Divide"\n'
+    + _WHOLE_ENTRY.format(name="DIV", operation="whole-number divide", sign="")
+    + _WHOLE_ENTRY.format(name="MOD", operation="remainder", sign=', sign = "the dividend\'s"')
+)
 _MARKED, _PLAIN, _BESIDE_NULL, _FLOAT, _SAFE, _OF_ROOT, _OF_PLAIN_ROOT = parse_requirements(
     'form = "Multiply"\n'
     + _ENTRY
@@ -56,6 +73,9 @@ _MARKED, _PLAIN, _BESIDE_NULL, _FLOAT, _SAFE, _OF_ROOT, _OF_PLAIN_ROOT = parse_r
 )
 _BY_ZERO: Answer = {"error": "division by zero"}
 _NEGATIVE: Answer = {"error": "square root of a negative number"}
+_TOO_LARGE: Answer = {"error": "out of range"}
+_SMALLEST: str = "-9223372036854775808"
+_LARGE: str = "number too large that went unnoticed"
 _ZERO: str = "divide by zero that went unnoticed"
 _ROOT: str = "square root of a negative number that went unnoticed"
 
@@ -83,6 +103,11 @@ _ROOT: str = "square root of a negative number that went unnoticed"
         MissedFailureTestCase("another failure", _OF_ROOT, (None, "-1"), None, _BY_ZERO, None),
         MissedFailureTestCase("no mark", _OF_PLAIN_ROOT, (None, "-1"), None, _NEGATIVE, None),
         MissedFailureTestCase("the root of NULL", _OF_ROOT, ("1", None), None, _NEGATIVE, None),
+        MissedFailureTestCase("DIV", _OF_DIV, (_SMALLEST, None), None, _TOO_LARGE, _LARGE),
+        MissedFailureTestCase("DIV over 0", _OF_DIV, (_SMALLEST, "0"), None, _TOO_LARGE, None),
+        MissedFailureTestCase("DIV that fits", _OF_DIV, ("7", None), None, _TOO_LARGE, None),
+        MissedFailureTestCase("DIV by -1", _OF_DIV, (_SMALLEST, None), None, _BY_ZERO, None),
+        MissedFailureTestCase("MOD", _OF_MOD, (_SMALLEST, None), None, _TOO_LARGE, None),
         MissedFailureTestCase("it fails too", _OF_ROOT, (None, "-1"), _NEGATIVE, None, None),
     ),
     ids=lambda case: case.description,

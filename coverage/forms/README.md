@@ -85,8 +85,8 @@ as:
   whole number can become it first: `floor(1999999999999999999::numeric / 1000000000000000000)` is 2 there. Other warehouses round
   the exact quotient once, which is the known difference "PostgreSQL divide rounded twice", and only where no other operation uses the
   answer. Each side then has to be exactly its own number, even where both are equal. Where the dividend needs at most 16
-  digits, once its point is moved by the divisor's decimals and `digits`, both ways give the same. That is an
-  `exact divide` rounded as asked, or for `floor` and `ceil` one that keeps enough decimals inside a `round`.
+  digits, once its point is moved by the divisor's decimals and `digits`, both ways give the same; `digits` below zero move it no less than 0 does. That is an
+  `exact divide` rounded as asked, or for `floor`, `ceil` and `digits` below zero one that keeps enough decimals inside a `round`.
 - `keeps` of a `square root of a decimal`: `9`, `9, in binary` or `by value`. Only BigQuery and PostgreSQL answer with a decimal. Other
   warehouses give a 64-bit floating-point root, which is the known difference "digits of a decimal's square root", and only where no
   other operation uses the answer. Each side then has to be exactly its own number, even where both are equal.
@@ -139,7 +139,13 @@ as:
   beside a zero. `DIV0NULL` always notices its left side, and `SAFE.POWER` its base, so neither has the mark for that side.
   Databricks's `try_divide` misses its left side beside 0 too, and keeps `"beside NULL"`. All of them were missed only on a row written in the query or
   in a stored table of one row, never with two rows. Only what was measured may stand inside: adding, subtracting, multiplying,
-  dividing, changing the sign or the type, and a rounding or `ABS` that cannot be too large.
+  dividing, changing the sign or the type, and a rounding or `ABS` that cannot be too large. One side may also be `SQRT` or a whole
+  number's `ABS` of a column alone, where the other side is a column or a written number: both in `SAFE_DIVIDE` and `try_divide`, only
+  `ABS` in `SAFE.DIV` and `SAFE.MOD`, and only `SQRT` in `SAFE.POWER`, `SAFE.CSC`, `DIV0` and `DIV0NULL`. A negative root missed beside
+  NULL is the known difference "square root of a negative number that went unnoticed". Databricks's root is NaN and never fails.
+  In `SAFE.DIV` and `SAFE.MOD` one side may also be a `DIV` or `MOD` of two columns beside a third column, all INT64 or all plain
+  NUMERIC, or beside a written number where they are INT64. An inner divide by zero may be missed in both, and a quotient too large
+  only in an inner `DIV`. `SAFE.DIV` missed its left side only on a row written in the query, and never on a stored one.
 - `SAFE.` before a BigQuery function makes the function's own failure NULL, and no failure inside an argument. `SAFE.DIV` has
   `on_zero = "NULL, also when too large"`. `SAFE.ROUND`, `SAFE.CEIL` and `SAFE.FLOOR` have `past = "NULL"` where the types allow an
   answer too large, and are the plain function where they do not. Elsewhere such an answer fails or is the right number, which is the known
@@ -189,8 +195,8 @@ Between floating-point numbers the operations are `add floating-point numbers` a
 floating-point numbers`, `negate a floating-point number`, `absolute value of a floating-point number`, `sign of a
 floating-point number`, whose answer is floating point too and NaN for NaN, `remainder of floating-point numbers`, `greatest floating-point number`, `least
 floating-point number`, `square root`, `power`, `long side of a right triangle`, `logarithm of 1 plus a number`, `secant`, `cosecant`, `error function`,
-`1 less the error function`, `gamma`, `logarithm of gamma` and
-`round a floating-point number`. Each one's answer but that of a power and of the eight after it is
+`1 less the error function`, `gamma`, `logarithm of gamma`, `2 to the power of a number` and
+`round a floating-point number`. Each one's answer but that of a power and of the nine after it is
 rounded once, to the width `result` says, and of two numbers as near, to the one whose last bit is 0. They have:
 
 - `past`: what an answer too large for the width, or rounded to zero from another number, becomes:
@@ -206,7 +212,11 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   is refused there, except by a power of two written in the query. The checker works that power out from the written number itself,
   and the tree has to name the same one. `on_zero` is `NaN`, `error` or `NULL`. An exact one is never too large, so its `past` is
   `never`. The steps of a divided one can be: 1 and 5e-324 give minus infinity, where PostgreSQL fails. BigQuery's divide does not
-  fail there, but its multiply can. Both are the known difference "outside what floating point holds".
+  fail there, but its multiply can. Both are the known difference "outside what floating point holds". A side of another type
+  becomes a 64-bit number first. An `exact` one answers in 32 bits between two 32-bit columns, and on DuckDB also between a 32-bit
+  column and a decimal or whole number, which becomes a 32-bit number first. A ClickHouse number of 20 digits or more is refused
+  elsewhere, because its last bit can differ there, and beside a multiple of the divisor that bit moves the answer by almost the
+  whole divisor.
 - `zero` of a `sign of a floating-point number`: whether -0 gives -0 or 0.
 - `rounding` and `zero` of a `round a floating-point number`, which gives a whole number: which way it rounds, as
   above, and the sign of an answer that is zero. -0.4 becomes -0 where `zero` is `keeps its sign`, and 0 where it
@@ -230,13 +240,31 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   says in `ends` whether the number can be NaN or past an end at all. It cannot, so `ends` is `never`, when it is the quotient of
   two whole numbers and the first has at most 32 bits or the second is written and is not 0, 1 or -1. The checker works that out from the
   types itself. The answers are compared as whole numbers, because floating point does not hold 9223372036854775807.
-- `digits`, `rule` and `zero` of a `round a floating-point number to decimals`, whose halves go away from zero. `rule` says
+- `digits`, `rounding`, `rule` and `zero` of a `round a floating-point number to decimals`. `rounding` is `half away from zero` or `half to even`. `rule` says
   which number is rounded: `the exact number` that is stored, `the shortest text` that reads back as it, or `the product` with a
-  power of ten, rounded to 64 bits, where a half that the exact product is below goes toward zero. 2.675 to two decimals is 2.67,
+  power of ten, rounded to 64 bits, where a half goes the way the exact product lies. 2.675 to two decimals is 2.67,
   2.68 and 2.67. No answer is too large, and infinity and NaN stay as they are.
+  A 32-bit column always has `the exact number`, as Databricks and DuckDB do there, and the answer is rounded once to 32 bits. Their
+  rounding to tens, halves to even and `trunc` are written as steps in 64 bits with one cast back to 32. ClickHouse takes every step in
+  32 bits, so 1.15, which is stored just below a half, is 1.2 there and 1.1 on the other two. Snowflake and BigQuery have no 32-bit numbers.
   Where the target has no short SQL for the source's rule, it rounds by its own, which is the known difference "halves of a
   floating-point number rounded to decimals", and only where the rounding is the last step. Each side then has to be what its own
   rule gives, on every row. Snowflake's own is `the nearest product`, which does not look at the exact one.
+  Halves to even are Databricks's `bround`, which rounds the shortest text, and DuckDB's `round_even`, which rounds the product. Only a true
+  half goes to the even digit. PostgreSQL, ClickHouse and DuckDB can round the text that way too, so `bround(a, 2)` is exact there. Snowflake and
+  BigQuery round the exact number, and every warehouse but DuckDB needs the same known difference for `round_even(a, 2)`.
+- `digits`, `rounding`, `rule` and `zero` of a `round a floating-point number to tens`. `digits` is below zero, from -1 to -9, and
+  `rounding` is `half away from zero`, `half to even` or `toward zero`. BigQuery rounds `the exact number`, and turns a whole number into floating
+  point first, so `ROUND(9007199254741005, -1)` is 9007199254741000. Databricks rounds `a text of the number`. Below 9007199254740992
+  the two always agree, and to the nearest ten they agree for every number, so Databricks's `round(a, -1)` is read as `the exact number`.
+  Further out a text can sit on a half that the number is beside, and Databricks has no one text there. Of a stored row it takes the
+  shortest, so `round(4.935945191598065e16, -2)` is 4.93594519159807e16. Of a row written in the query it mostly takes the exact number,
+  which gives 4.93594519159806e16. So every other warehouse gets the known difference "halves of a floating-point number rounded to
+  decimals", even where the two answers are equal, strict refuses it, and nothing may stand around it. DuckDB and ClickHouse round the
+  shortest text, and BigQuery, PostgreSQL and Snowflake the exact number. With halves to even, PostgreSQL rounds the text too. The checker holds each side to its own rule on every row. Databricks's
+  saved answers to these are those of stored rows: their rows go through `REPARTITION(1)`, which gave what a physical table gave on all
+  3,618 numbers compared, and each entry keeps its own `statement`. `bround` to tens is read the same way, with halves to even. No number was found whose text rounds to another
+  hundred than the number does, but to hundreds it keeps the difference like the others.
 - `below_zero` of a `square root`: `error` or `NaN`. The root of -0 is -0. An `error` is a failure of its own, "square root
   of a negative number", so failing for another reason is wrong.
 - `zero_to_negative`, `zero_to_minus_infinity`, `negative_to_fraction`, `minus_infinity_to_fraction`, `negative_to_nan`
@@ -250,11 +278,14 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   difference "last digits of a power". 0, infinity, NaN, NULL and failures have no such room, and neither has a power of 0, 1 or -1, or a number to the power of 0. Two equal answers still have to be within the target's own limit. Calculating with a power could make the
   gap any size, so that is refused. A column to a written 2 is one multiply on Snowflake, Databricks, BigQuery and
   ClickHouse, so it is required to be `multiply floating-point numbers` there, with no room at all.
-- `measured_max_ulps` of the eight maths functions from `long side of a right triangle` to `logarithm of gamma`: the same, for
+- `measured_max_ulps` of the nine maths functions from `long side of a right triangle` to `2 to the power of a number`: the same, for
   the known difference "last digits of a maths function". It is the most measured of the warehouse's own function, or of the SQL
-  written there in its place. The checker allows no more, except that Snowflake and DuckDB lose digits of a secant or cosecant of an
-  angle above 1 in size that is close to a pole. There the limit grows with the size of the exact answer: 6 from 10^12, 50 from 10^13,
-  700 from 10^14, 7,500 from 10^15, 42,000 from 10^16 and 150,000 from 10^17. Calculating with one is refused as well.
+  written there in its place. The checker allows no more, except that Snowflake, DuckDB and Databricks lose digits of a secant or cosecant of
+  an angle above 1 in size that is close to a pole. There the limit grows with the size of the exact answer: 10 from 10^12, 60 from
+  10^13, 800 from 10^14, 7,500 from 10^15, 42,000 from 10^16 and 150,000 from 10^17. The most that was measured at 15,151 such angles
+  was 9, 57, 742, 7,263, 40,740 and 143,270, the same on all three. Databricks does so only on stored rows, and is 1
+  off at most on rows written in the query, so its saved secants and cosecants are those of stored rows, through `REPARTITION(1)`.
+  Calculating with one is refused as well.
   Near the top of floating point, a long side whose exact answer rounds to infinity may be the largest number instead, if the exact
   answer is no more steps past that number than the warehouse's limit. The difference "outside what floating point holds" has to be
   named too. No other answer may stand for an infinity, and an infinity may not stand for a number.
@@ -273,6 +304,8 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   second side comes back as it is, also when it is NULL, NaN or infinite. A failure of the first side is never replaced.
 - `worked_out` of the same: `when needed`, where a replacement that would fail does no harm on a row that keeps its
   first side, or `always`, where it fails there too. SQL is refused for a warehouse that would fail on other rows than the source.
+- `base` of a `whole power that stops at the largest number`: 2 or 10. The operand is the exponent. The answer is 0 for one below
+  zero, and the largest number of `result` for every power past that type. It never fails.
 - `counted` of a `count of the 1 bits`: the bits the number is written in first. One below zero is written as 2 to that power
   more than it is, so -1 has that many. Databricks and BigQuery count in 64 whatever the type.
 - `operands` of a `bucket from a list of bounds` or a `bucket of a floating-point number from a list of bounds`: the number, then each
@@ -302,12 +335,13 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
 - `function` of a `random number from a seed`: `databricks rand`, `databricks random`, `databricks randn` or `snowflake random`. Its operand
   is the seed, a written whole number of 64 bits. It is read only as the whole expression. No other function gives the same
   numbers, so every other warehouse refuses it.
-- `of`, `past` and `list_nulls` of a `length of a list as a vector`. `of` is `sum of the sizes`, `root of the sum of the squares` or
-  `largest size`. Each square is rounded to 64 bits before it is added. A NULL list gives NULL, an empty one 0, and a NULL inside one fails
-  with "NULL in a list". NaN wins in the two sums and is skipped for the largest. Numbers may be added in any order, so a sum may be off by
-  a number of last digits that is proven from the length of the list, which is the known difference "last digits of a vector's length". The
-  largest has no such room. PostgreSQL fails where finite numbers make a sum too large, but not because infinity is in the list. Calculating
-  with a length is refused.
+- `of`, `past` and `list_nulls` of a `length of a list as a vector`. `of` is `sum of the sizes`, `root of the sum of the squares`, `sum of
+  the squares` or `largest size`. Each square is rounded to 64 bits before it is added, or as it is added. A NULL list gives NULL, an
+  empty one 0, and a NULL inside one fails with "NULL in a list". NaN wins in the sums and is skipped for the largest. Numbers may be
+  added in any order, so a sum may be off by a number of last digits that is proven from the length of the list. For the sum of the
+  squares it also grows with how many squares are below the smallest normal number, and the sum is 0 only where every square rounds to 0.
+  That is the known difference "last digits of a vector's length". The largest has no such room. PostgreSQL fails where finite numbers
+  make a sum too large, but not because infinity is in the list. Calculating with a length is refused.
   `list_nulls` is `never` for ClickHouse, whose lists cannot be NULL or hold one, and `possible` elsewhere. ClickHouse refuses a length
   where it is `possible`. A stored BigQuery column never holds such a NULL either, but a column made by a query can, and both have the same type.
 - `empty`, `past` and `list_nulls` of a `product of a list in order`. It starts at 1, multiplies from the first number to the last and
@@ -321,7 +355,10 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   difference "ClickHouse gcd or lcm that fails". The checker works out which rows fail, and any other failure is wrong. A multiple that
   does not fit 64 bits or more has `past = "wraps"` as well, which is a difference of its own.
 - `nan` of a `greatest floating-point number` or a `least floating-point number`: `wins` when one NaN makes the answer NaN,
-  or `skipped` when only NaNs do. Of 0 and -0, the first is the answer.
+  `skipped` when only NaNs do, or `gives the first side` when a NaN on either side makes the first one the answer, as in
+  ClickHouse's `max2` and `min2` with their sides the other way round. Of 0 and -0, the first is the answer.
+  ClickHouse's `clamp(a, 0, 10)` is the least of 10 and the greatest of `a` and 0. NaN `wins` in the greatest and is `skipped` in the
+  least, so NaN gives 10.
 - `as_float` in `types`: how each side that is another type becomes floating point first. `nearest` rounds
   it once. ClickHouse has two more. `digits, then divide` rounds its digits as a whole number, then their
   quotient by a power of ten. `digits to 64 bits, then divide` rounds those digits to 64 binary digits
@@ -363,8 +400,9 @@ type, answers halfway between two numbers and just past it, and answers just pas
 on both signs of whole numbers, of halves and of the numbers next to them, near zero and where the numbers stop
 having halves. One that goes into a BIGINT is also tested on both ends of it and the
 next numbers either side, and on quotients of whole numbers that floating point makes a whole number of, such as 9007199254740995 and 3. A whole number that
-becomes floating point before it is rounded is tested on the first ones halfway between two, 9007199254740993 and 9007199254740995. Rounding to decimals, which is a multiply, a rounding and a divide, is tested on numbers whose product is at and beside
-whole numbers and halves, such as `1.005` and `2.675`. A square root is tested on whole roots, both ends, numbers just below zero and those whose exact
+becomes floating point before it is rounded is tested on the first ones halfway between two, 9007199254740993 and 9007199254740995. Rounding to decimals or to tens, which scales by a power of ten, rounds and scales back, is tested on numbers whose scaled
+number is at and beside whole numbers and halves, such as `1.005`, `2.675` and `0.29`, and next to both ends of the type. Some of them tell a divide by 10
+from a multiply by 0.1, which warehouses round differently. A square root is tested on whole roots, both ends, numbers just below zero and those whose exact
 roots come closest to the middle of two floating-point ones. A power is tested on every pair of special numbers, on numbers near 1 to huge
 powers, on both sides of the edge of `measured_max_ulps_near_one`, and on answers closest to the middle of two floating-point ones. The other maths functions are tested on special numbers, both ends of
 what they take, and the numbers whose answers were measured furthest off, such as angles closest to a pole. Rounding a sum or a quotient is tested on answers at, beside and only just reaching each half, and a

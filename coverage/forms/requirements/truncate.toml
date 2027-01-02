@@ -4,61 +4,15 @@
 form = "Truncate"
 
 [not_covered.columns]
-"a BigQuery whole-number column rounded to tens, such as TRUNC(a, -1)" = "answers in floating point, as for a floating-point column; next"
-"a floating-point column rounded to decimals or to tens" = "each warehouse calculates it differently; next"
-"a PostgreSQL divide rounded to tens, such as trunc(a / b, -1)" = "not read yet"
+"a floating-point column rounded to decimals" = "BigQuery cuts the exact number, and PostgreSQL and Databricks have no short SQL for that; next"
 
 [[left_out]]
-claim = "a BigQuery whole-number column rounded to tens, such as TRUNC(a, -1)"
-warehouse = "bigquery"
-refused = [
-  { sql = "TRUNC(a, -1)", a = "int64" },
-]
-read = { sql = "TRUNC(a)", a = "int64" }
-
-[[left_out]]
-claim = "a floating-point column rounded to decimals or to tens"
-warehouse = "snowflake"
-refused = [
-  { sql = "TRUNC(a, 2)", a = "float64" },
-  { sql = "TRUNC(a, -1)", a = "float64" },
-]
-read = { sql = "TRUNC(a)", a = "float64" }
-
-[[left_out]]
-claim = "a floating-point column rounded to decimals or to tens"
+claim = "a floating-point column rounded to decimals"
 warehouse = "bigquery"
 refused = [
   { sql = "TRUNC(a, 2)", a = "float64" },
-  { sql = "TRUNC(a, -1)", a = "float64" },
 ]
 read = { sql = "TRUNC(a)", a = "float64" }
-
-[[left_out]]
-claim = "a floating-point column rounded to decimals or to tens"
-warehouse = "clickhouse"
-refused = [
-  { sql = "trunc(a, 2)", a = "float64" },
-  { sql = "trunc(a, -1)", a = "float64" },
-]
-read = { sql = "trunc(a)", a = "float64" }
-
-[[left_out]]
-claim = "a floating-point column rounded to decimals or to tens"
-warehouse = "duckdb"
-refused = [
-  { sql = "trunc(a, 2)", a = "float64" },
-  { sql = "trunc(a, -1)", a = "float64" },
-]
-read = { sql = "trunc(a)", a = "float64" }
-
-[[left_out]]
-claim = "a PostgreSQL divide rounded to tens, such as trunc(a / b, -1)"
-warehouse = "postgres"
-refused = [
-  { sql = "trunc(a / b, -1)", a = [10, 2], b = [5, 2] },
-]
-read = { sql = "trunc(a / b, 1)", a = [10, 2], b = [5, 2] }
 
 [[requirement]]
 warehouse = "snowflake"
@@ -1571,4 +1525,595 @@ zero = "keeps its sign"
 types = [
   { a = "int64", b = "int64", inner = "int64", as_float = { inner = "nearest" }, result = "float64" },
   { a = "int32", b = "int32", inner = "int32", as_float = { inner = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.trunc.trunc"]
+sql = "TRUNC(a, -1)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "round a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = ["a", "1e-1"], past = "infinity or zero" }], rounding = "toward zero", zero = "has no sign" }, "1e-1"]
+on_zero = "error"
+past = "infinity or zero"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.truncate"]
+sql = "trunc(a, -1)"
+operation = "replace a floating-point number"
+operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = ["a", "1e1"], on_zero = "infinity or NaN", past = "infinity or zero" }], rounding = "toward zero", zero = "keeps its sign" }, "1e1"], past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.trunc"]
+sql = "trunc(a, -1)"
+operation = "replace a floating-point number"
+operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = ["a", "1e1"], on_zero = "infinity or NaN", past = "infinity or zero" }], rounding = "toward zero", zero = "keeps its sign" }, "1e1"], past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.trunc.trunc"]
+sql = "TRUNC(a, -3)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "round a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = ["a", "1e-3"], past = "infinity or zero" }], rounding = "toward zero", zero = "has no sign" }, "1e-3"]
+on_zero = "error"
+past = "infinity or zero"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.truncate"]
+sql = "trunc(a, -3)"
+operation = "replace a floating-point number"
+operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = ["a", "1e3"], on_zero = "infinity or NaN", past = "infinity or zero" }], rounding = "toward zero", zero = "keeps its sign" }, "1e3"], past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.trunc"]
+sql = "trunc(a, -3)"
+operation = "replace a floating-point number"
+operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = ["a", "1e3"], on_zero = "infinity or NaN", past = "infinity or zero" }], rounding = "toward zero", zero = "keeps its sign" }, "1e3"], past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.trunc.trunc"]
+sql = "TRUNC(a, -6)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "round a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = ["a", "1e-6"], past = "infinity or zero" }], rounding = "toward zero", zero = "has no sign" }, "1e-6"]
+on_zero = "error"
+past = "infinity or zero"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.truncate"]
+sql = "trunc(a, -6)"
+operation = "replace a floating-point number"
+operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = ["a", "1e6"], on_zero = "infinity or NaN", past = "infinity or zero" }], rounding = "toward zero", zero = "keeps its sign" }, "1e6"], past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.trunc"]
+sql = "trunc(a, -6)"
+operation = "replace a floating-point number"
+operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = ["a", "1e6"], on_zero = "infinity or NaN", past = "infinity or zero" }], rounding = "toward zero", zero = "keeps its sign" }, "1e6"], past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.trunc.trunc"]
+sql = "TRUNC(a, 1)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "round a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = ["a", "1e1"], past = "infinity or zero" }], rounding = "toward zero", zero = "has no sign" }, "1e1"]
+on_zero = "error"
+past = "infinity or zero"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.truncate"]
+sql = "trunc(a, 1)"
+operation = "replace a floating-point number"
+operands = [{ operation = "divide floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = ["a", "1e1"], past = "infinity or zero" }], rounding = "toward zero", zero = "keeps its sign" }, "1e1"], on_zero = "infinity or NaN", past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.trunc"]
+sql = "trunc(a, 1)"
+operation = "replace a floating-point number"
+operands = [{ operation = "divide floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = ["a", "1e1"], past = "infinity or zero" }], rounding = "toward zero", zero = "keeps its sign" }, "1e1"], on_zero = "infinity or NaN", past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.trunc.trunc"]
+sql = "TRUNC(a, 2)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "round a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = ["a", "1e2"], past = "infinity or zero" }], rounding = "toward zero", zero = "has no sign" }, "1e2"]
+on_zero = "error"
+past = "infinity or zero"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.truncate"]
+sql = "trunc(a, 2)"
+operation = "replace a floating-point number"
+operands = [{ operation = "divide floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = ["a", "1e2"], past = "infinity or zero" }], rounding = "toward zero", zero = "keeps its sign" }, "1e2"], on_zero = "infinity or NaN", past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.trunc"]
+sql = "trunc(a, 2)"
+operation = "replace a floating-point number"
+operands = [{ operation = "divide floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = ["a", "1e2"], past = "infinity or zero" }], rounding = "toward zero", zero = "keeps its sign" }, "1e2"], on_zero = "infinity or NaN", past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.trunc.trunc"]
+sql = "TRUNC(a, 5)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "round a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = ["a", "1e5"], past = "infinity or zero" }], rounding = "toward zero", zero = "has no sign" }, "1e5"]
+on_zero = "error"
+past = "infinity or zero"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.truncate"]
+sql = "trunc(a, 5)"
+operation = "replace a floating-point number"
+operands = [{ operation = "divide floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = ["a", "1e5"], past = "infinity or zero" }], rounding = "toward zero", zero = "keeps its sign" }, "1e5"], on_zero = "infinity or NaN", past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.trunc"]
+sql = "trunc(a, 5)"
+operation = "replace a floating-point number"
+operands = [{ operation = "divide floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = ["a", "1e5"], past = "infinity or zero" }], rounding = "toward zero", zero = "keeps its sign" }, "1e5"], on_zero = "infinity or NaN", past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.trunc"]
+sql = "trunc(a / b, -1)"
+operation = "round"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }]
+digits = -1
+rounding = "toward zero"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [16, 5], result = [11, 0], answer_type = "by value" },
+  { a = [16, 2], b = [5, 0], inner = [22, 7], result = [15, 0], answer_type = "by value" },
+  { a = [12, 0], b = [9, 4], inner = [26, 9], result = [17, 0], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.trunc"]
+sql = "trunc(a / NULLIF(b, 0), -3)"
+operation = "round"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "NULL" }]
+digits = -3
+rounding = "toward zero"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [16, 5], result = [11, 0], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.trunc"]
+sql = "trunc(a / b, -1)"
+operation = "round a PostgreSQL divide"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }]
+digits = -1
+rounding = "toward zero"
+types = [
+  { a = [17, 2], b = [5, 2], inner = "by value", result = [18, 0], answer_type = "by value" },
+  { a = [18, 2], b = [18, 2], inner = "by value", result = [19, 0], answer_type = "by value" },
+  { a = [18, 4], b = [10, 0], inner = "by value", result = [15, 0], answer_type = "by value" },
+  { a = "int64", b = [5, 2], inner = "by value", inner_as_decimal = { a = [19, 0] }, result = [22, 0], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.trunc"]
+sql = "trunc(a / NULLIF(b, 0), -3)"
+operation = "round a PostgreSQL divide"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "NULL" }]
+digits = -3
+rounding = "toward zero"
+types = [
+  { a = [18, 2], b = [18, 2], inner = "by value", result = [19, 0], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.trunc"]
+sql = "trunc(a / b, -5)"
+operation = "round a PostgreSQL divide"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }]
+digits = -5
+rounding = "toward zero"
+types = [
+  { a = [18, 0], b = [14, 0], inner = "by value", result = [19, 0], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.trunc"]
+sql = "trunc(a, -1)"
+operation = "number as floating point"
+operands = [{ operation = "replace a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = [{ operation = "number as floating point", operands = ["a"], rule = "nearest" }, "1e1"], on_zero = "infinity or NaN", past = "infinity or zero" }], rounding = "toward zero", zero = "keeps its sign" }, "1e1"], past = "infinity or zero" }, { operation = "number as floating point", operands = ["a"], rule = "nearest" }], replaces = "NaN, infinity and NULL", worked_out = "always" }]
+rule = "nearest"
+constant_type = "float64"
+types = [
+  { a = "float32", inner = "float64", innermost = "float64", result = "float32" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.truncate"]
+sql = "trunc(a, -1)"
+operation = "replace a floating-point number"
+operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = ["a", { operation = "number as floating point", operands = ["10"], rule = "nearest" }], on_zero = "infinity or NaN", past = "infinity or zero" }], rounding = "toward zero", zero = "keeps its sign" }, { operation = "number as floating point", operands = ["10"], rule = "nearest" }], past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "int32"
+types = [
+  { a = "float32", inner = "float32", innermost = "float32", result = "float32" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.trunc"]
+sql = "trunc(a, 1)"
+operation = "number as floating point"
+operands = [{ operation = "replace a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "number as floating point", operands = ["a"], rule = "nearest" }, "1e1"], past = "infinity or zero" }], rounding = "toward zero", zero = "keeps its sign" }, "1e1"], on_zero = "infinity or NaN", past = "infinity or zero" }, { operation = "number as floating point", operands = ["a"], rule = "nearest" }], replaces = "NaN, infinity and NULL", worked_out = "always" }]
+rule = "nearest"
+constant_type = "float64"
+types = [
+  { a = "float32", inner = "float64", innermost = "float64", result = "float32" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.truncate"]
+sql = "trunc(a, 1)"
+operation = "replace a floating-point number"
+operands = [{ operation = "divide floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = ["a", { operation = "number as floating point", operands = ["10"], rule = "nearest" }], past = "infinity or zero" }], rounding = "toward zero", zero = "keeps its sign" }, { operation = "number as floating point", operands = ["10"], rule = "nearest" }], on_zero = "infinity or NaN", past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "int32"
+types = [
+  { a = "float32", inner = "float32", innermost = "float32", result = "float32" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.trunc"]
+sql = "trunc(a, 2)"
+operation = "number as floating point"
+operands = [{ operation = "replace a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "number as floating point", operands = ["a"], rule = "nearest" }, "1e2"], past = "infinity or zero" }], rounding = "toward zero", zero = "keeps its sign" }, "1e2"], on_zero = "infinity or NaN", past = "infinity or zero" }, { operation = "number as floating point", operands = ["a"], rule = "nearest" }], replaces = "NaN, infinity and NULL", worked_out = "always" }]
+rule = "nearest"
+constant_type = "float64"
+types = [
+  { a = "float32", inner = "float64", innermost = "float64", result = "float32" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.truncate"]
+sql = "trunc(a, 2)"
+operation = "replace a floating-point number"
+operands = [{ operation = "divide floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = ["a", { operation = "number as floating point", operands = ["100"], rule = "nearest" }], past = "infinity or zero" }], rounding = "toward zero", zero = "keeps its sign" }, { operation = "number as floating point", operands = ["100"], rule = "nearest" }], on_zero = "infinity or NaN", past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "int32"
+types = [
+  { a = "float32", inner = "float32", innermost = "float32", result = "float32" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.trunc"]
+sql = "trunc(a, 9)"
+operation = "number as floating point"
+operands = [{ operation = "replace a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "number as floating point", operands = ["a"], rule = "nearest" }, "1e9"], past = "infinity or zero" }], rounding = "toward zero", zero = "keeps its sign" }, "1e9"], on_zero = "infinity or NaN", past = "infinity or zero" }, { operation = "number as floating point", operands = ["a"], rule = "nearest" }], replaces = "NaN, infinity and NULL", worked_out = "always" }]
+rule = "nearest"
+constant_type = "float64"
+types = [
+  { a = "float32", inner = "float64", innermost = "float64", result = "float32" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.truncate"]
+sql = "trunc(a, 9)"
+operation = "replace a floating-point number"
+operands = [{ operation = "divide floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = ["a", { operation = "number as floating point", operands = ["1000000000"], rule = "nearest" }], past = "infinity or zero" }], rounding = "toward zero", zero = "keeps its sign" }, { operation = "number as floating point", operands = ["1000000000"], rule = "nearest" }], on_zero = "infinity or NaN", past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "int32"
+types = [
+  { a = "float32", inner = "float32", innermost = "float32", result = "float32" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a, -1)"
+operation = "round a floating-point number to tens"
+operands = ["a"]
+digits = -1
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a, -2)"
+operation = "round a floating-point number to tens"
+operands = ["a"]
+digits = -2
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a, -3)"
+operation = "round a floating-point number to tens"
+operands = ["a"]
+digits = -3
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a, -4)"
+operation = "round a floating-point number to tens"
+operands = ["a"]
+digits = -4
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a, -5)"
+operation = "round a floating-point number to tens"
+operands = ["a"]
+digits = -5
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a, -6)"
+operation = "round a floating-point number to tens"
+operands = ["a"]
+digits = -6
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a, -7)"
+operation = "round a floating-point number to tens"
+operands = ["a"]
+digits = -7
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a, -8)"
+operation = "round a floating-point number to tens"
+operands = ["a"]
+digits = -8
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a, -9)"
+operation = "round a floating-point number to tens"
+operands = ["a"]
+digits = -9
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a, -1)"
+operation = "round a floating-point number to tens"
+operands = ["a"]
+digits = -1
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "int64", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a, -2)"
+operation = "round a floating-point number to tens"
+operands = ["a"]
+digits = -2
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "int64", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a + b, -1)"
+operation = "round a floating-point number to tens"
+operands = [{ operation = "add floating-point numbers", operands = ["a", "b"], past = "error or zero" }]
+digits = -1
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a, -2) * b"
+operation = "multiply floating-point numbers"
+operands = [{ operation = "round a floating-point number to tens", operands = ["a"], digits = -2, rounding = "toward zero", rule = "the exact number", zero = "keeps its sign" }, "b"]
+past = "error or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "IEEE_DIVIDE(1, TRUNC(a, -1))"
+operation = "divide floating-point numbers"
+operands = ["1", { operation = "round a floating-point number to tens", operands = ["a"], digits = -1, rounding = "toward zero", rule = "the exact number", zero = "keeps its sign" }]
+constant_type = "int64"
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", inner = "float64", as_float = { "1" = "nearest" }, result = "float64" },
 ]

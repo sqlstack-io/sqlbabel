@@ -52,7 +52,7 @@ pub(crate) fn equal_operations(operation: Operation, operands: &[Node]) -> Vec<O
     if let (Operation::Power(rules), [base, exponent]) = (operation, operands) {
         return equal_powers(rules, base, exponent);
     }
-    let stays_inside = operands.iter().all(is_far_inside) && !is_gamma(operation);
+    let stays_inside = operands.iter().all(is_far_inside) && !grows_fast(operation);
     let limits = if stays_inside || never_past(operation) {
         with_all_limits(operation)
     } else {
@@ -139,28 +139,57 @@ pub(crate) fn rounded_once(
     };
     let rule = match value {
         FloatSource::Exact(NumberType::Decimal(_)) => ToFloatRule::DigitsThenDivide,
-        FloatSource::Exact(NumberType::Whole(_)) | FloatSource::Single => ToFloatRule::Nearest,
+        FloatSource::Exact(NumberType::Whole(_)) | FloatSource::Single | FloatSource::Double => {
+            ToFloatRule::Nearest
+        }
     };
     let other = Operation::ToFloat { value, width, rule };
     recipe(other).map(|_| (other, LONG_DIGITS))
 }
 
-/// A rounding to decimals in the first way that `recipe` writes, the nearest to the others first.
+/// A rounding to tens by the shortest text or the exact number, or one to decimals in the first way that `recipe` writes, the nearest to the others first.
 pub(crate) fn rounded_elsewhere(
     operation: Operation,
     recipe: fn(Operation) -> Option<Vec<Piece>>,
 ) -> Option<(Operation, KnownDifference)> {
-    let Operation::FloatRoundDecimals { decimals, .. } = operation else {
+    if let Operation::FloatRoundTens {
+        tens,
+        rounding,
+        rule: DecimalsRule::AnyText,
+        zero,
+    } = operation
+    {
+        return [DecimalsRule::ShortestText, DecimalsRule::Exact]
+            .into_iter()
+            .map(|rule| Operation::FloatRoundTens {
+                tens,
+                rounding,
+                rule,
+                zero,
+            })
+            .find(|other| recipe(*other).is_some())
+            .map(|other| (other, ROUNDED_HALVES));
+    }
+    let Operation::FloatRoundDecimals {
+        width,
+        decimals,
+        rounding,
+        ..
+    } = operation
+    else {
         return None;
     };
     [
         (DecimalsRule::Exact, ZeroSign::Kept),
         (DecimalsRule::ShortestText, ZeroSign::Dropped),
+        (DecimalsRule::Exact, ZeroSign::Dropped),
         (DecimalsRule::NearestProduct, ZeroSign::Dropped),
     ]
     .into_iter()
     .map(|(rule, zero)| Operation::FloatRoundDecimals {
+        width,
         decimals,
+        rounding,
         rule,
         zero,
     })
@@ -182,12 +211,12 @@ fn never_past(operation: Operation) -> bool {
     )
 }
 
-/// Whether `operation` is gamma, which is too large for floating point from about 172 on.
-fn is_gamma(operation: Operation) -> bool {
+/// Whether `operation` is too large for floating point even for a small operand: gamma from about 172 on, and 2 to the power of 1024.
+fn grows_fast(operation: Operation) -> bool {
     matches!(
         operation,
         Operation::Maths(MathsRules {
-            function: MathsFunction::Gamma(_),
+            function: MathsFunction::Gamma(_) | MathsFunction::PowerOfTwo,
             ..
         })
     )
@@ -281,6 +310,10 @@ fn is_written_and_not_zero(node: &Node) -> bool {
                 Operation::ToFloat {
                     value: FloatSource::Exact(_),
                     width: FloatWidth::Double,
+                    ..
+                }
+                | Operation::ToFloat {
+                    value: FloatSource::Exact(NumberType::Whole(_)),
                     ..
                 },
             operands,

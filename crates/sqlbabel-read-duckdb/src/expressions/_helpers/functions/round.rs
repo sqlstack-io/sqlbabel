@@ -9,7 +9,9 @@ use sqlbabel_tree::operations::models::{
 };
 use sqlbabel_tree::tree::models::{Node, TypedColumn, Unread};
 
-use crate::expressions::_helpers::numbers::float::{float_round, float_round_decimals, to_float};
+use crate::expressions::_helpers::numbers::float::{
+    float_round, float_round_decimals, float_round_digits, to_float,
+};
 use crate::expressions::_helpers::numbers::whole::whole_round;
 use crate::expressions::_helpers::reading::typed::{is_plain, typed};
 use crate::expressions::models::Kind;
@@ -52,8 +54,16 @@ pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, K
         }
         Kind::Whole(whole) => return whole_round(node, whole, digits, rounding),
         Kind::Float(width) if digits == 0 => return float_round(node, width, rounding),
-        Kind::Float(width) if rounding == Rounding::HalfAwayFromZero => {
-            return float_round_decimals(node, width, digits);
+        Kind::Float(width) if digits < 0 || rounding == Rounding::TowardZero => {
+            return float_round_digits((node, width), digits, rounding);
+        }
+        Kind::Float(width @ FloatWidth::Single) if rounding == Rounding::HalfToEven => {
+            return float_round_digits((node, width), digits, rounding);
+        }
+        Kind::Float(width)
+            if matches!(rounding, Rounding::HalfAwayFromZero | Rounding::HalfToEven) =>
+        {
+            return float_round_decimals(node, width, digits, rounding);
         }
         _ => return Err(Unread::UnsupportedTypes),
     };

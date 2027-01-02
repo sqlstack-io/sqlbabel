@@ -4,6 +4,7 @@ use crate::operations::main::exact::exact_whole::exact_whole;
 use crate::operations::main::exact::holds_whole::holds_whole;
 use crate::operations::main::exact::passed_ends::passed_ends;
 use crate::operations::main::exact::passes_digits::passes_digits;
+use crate::operations::main::exact::quotient_can_pass::quotient_can_pass;
 use crate::operations::models::{NumberType, Operation, PastRounding, PastType, Steps};
 use crate::tree::models::Node;
 
@@ -38,6 +39,12 @@ pub fn can_overflow(node: &Node) -> bool {
             past: PastRounding::Error,
             ..
         } => passes_digits(*operation),
+        Operation::WholeDivide {
+            dividend,
+            divisor,
+            result: result @ NumberType::Decimal(_),
+            ..
+        } => quotient_can_pass(dividend, divisor, result),
         Operation::WholeNegate {
             past: PastType::Error,
             ..

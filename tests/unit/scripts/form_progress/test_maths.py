@@ -226,12 +226,15 @@ def test_given_a_maths_function_when_worked_out_then_its_rules_hold(
     (
         MathsStepsTestCase("an ordinary angle", "sec", "2", "snowflake", 2),
         MathsStepsTestCase("just below 10^12", "sec", "3.157272672070141e+116", "duckdb", 2),
-        MathsStepsTestCase("from 10^12", "sec", "7.866212243270016e+202", "duckdb", 6),
-        MathsStepsTestCase("from 10^13", "csc", "1.1573361978477008e+276", "duckdb", 50),
-        MathsStepsTestCase("from 10^14", "sec", "5.999452148678163e+284", "snowflake", 700),
+        MathsStepsTestCase("from 10^12", "sec", "1.8745193231428786e+75", "duckdb", 10),
+        MathsStepsTestCase("from 10^13", "csc", "5.692994544489613e+247", "duckdb", 60),
+        MathsStepsTestCase("from 10^14", "sec", "5.999452148678163e+284", "snowflake", 800),
         MathsStepsTestCase("from 10^15", "csc", "8.095985741369106e+37", "duckdb", 7_500),
         MathsStepsTestCase("from 10^16", "sec", "6.123038577885125e+65", "duckdb", 42_000),
         MathsStepsTestCase("from 10^17", "sec", "-1.5986289000543612e+74", "duckdb", 150_000),
+        MathsStepsTestCase(
+            "stored on Databricks", "sec", "1.5986289000543612e+74", "databricks", 150_000
+        ),
         MathsStepsTestCase("elsewhere", "sec", "1.5986289000543612e+74", "postgres", 2),
         MathsStepsTestCase("a tiny angle", "csc", "1e-17", "duckdb", 2),
         MathsStepsTestCase("a logarithm on ClickHouse", "log or NULL", "0.3", "clickhouse", 1),

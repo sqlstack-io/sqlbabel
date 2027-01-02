@@ -6,6 +6,7 @@ use sqlbabel_tree::operations::models::{
     Operator, PastFloat, Replaces, Rounding, ToFloatRule, WholeType, WorkedOut, ZeroSign,
 };
 use sqlbabel_tree::tree::main::shapes::float_remainder as remainder_node;
+use sqlbabel_tree::tree::main::shapes::single_round_digits::single_round_digits;
 use sqlbabel_tree::tree::models::{Node, Unread, Value};
 
 use crate::expressions::_helpers::operators::hidden::between;
@@ -93,20 +94,19 @@ pub(crate) fn nanvl(
     Ok((node, Kind::Float(width)))
 }
 
-/// `%` between two 64-bit numbers, which is exact. A number written in the query may be of any type. No other type was measured, so none is read.
+/// `%`, which is exact. Two 32-bit sides answer in 32 bits. Otherwise each side becomes a 64-bit number first.
 pub(crate) fn float_remainder(
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),
     on_zero: OnZero,
 ) -> Result<(Node, Kind), Unread> {
-    let width = FloatWidth::Double;
-    let is_known =
-        |node: &Node, kind: Kind| kind == Kind::Float(width) || matches!(node, Node::Value(_));
-    if !is_known(&left, left_kind) || !is_known(&right, right_kind) {
-        return Err(Unread::UnsupportedTypes);
-    }
+    let width = if [left_kind, right_kind] == [Kind::Float(FloatWidth::Single); 2] {
+        FloatWidth::Single
+    } else {
+        FloatWidth::Double
+    };
     let node = remainder_node::float_remainder(
-        true,
+        Some(width),
         float_on_zero(on_zero, FloatOnZero::Error),
         to_float(left, left_kind, width)?,
         to_float(right, right_kind, width)?,
@@ -123,27 +123,72 @@ pub(crate) fn float_negate(value: Node, width: FloatWidth) -> (Node, Kind) {
     (node, Kind::Float(width))
 }
 
-/// Rounding to decimals, halves away from zero. Up to 9 decimals of a 64-bit number were measured.
+/// Rounding to decimals. Up to 9 decimals were measured. In 32 bits it is the exact number that is rounded.
 pub(crate) fn float_round_decimals(
     value: Node,
     width: FloatWidth,
     digits: i8,
+    rounding: Rounding,
 ) -> Result<(Node, Kind), Unread> {
-    let decimals = match (width, u8::try_from(digits)) {
-        (FloatWidth::Double, Ok(decimals)) if (1..=MOST_FLOAT_DECIMALS).contains(&decimals) => {
-            decimals
-        }
+    let decimals = match u8::try_from(digits) {
+        Ok(decimals) if (1..=MOST_FLOAT_DECIMALS).contains(&decimals) => decimals,
         _ => return Err(Unread::UnsupportedTypes),
+    };
+    let rule = match width {
+        FloatWidth::Double => DecimalsRule::ShortestText,
+        FloatWidth::Single => DecimalsRule::Exact,
     };
     let node = Node::Operation {
         operation: Operation::FloatRoundDecimals {
+            width,
             decimals,
-            rule: DecimalsRule::ShortestText,
+            rounding,
+            rule,
             zero: ZeroSign::Dropped,
         },
         operands: vec![value],
     };
     Ok((node, Kind::Float(width)))
+}
+
+/// Rounding a 64-bit number to tens. Up to 9 digits were measured. To the nearest ten every text rounds as the exact number does.
+pub(crate) fn float_round_tens(
+    value: Node,
+    digits: i8,
+    rounding: Rounding,
+) -> Result<(Node, Kind), Unread> {
+    let tens = digits.unsigned_abs();
+    if tens > MOST_FLOAT_DECIMALS {
+        return Err(Unread::UnsupportedTypes);
+    }
+    let rule = if tens == 1 {
+        DecimalsRule::Exact
+    } else {
+        DecimalsRule::AnyText
+    };
+    let node = Node::Operation {
+        operation: Operation::FloatRoundTens {
+            tens,
+            rounding,
+            rule,
+            zero: ZeroSign::Dropped,
+        },
+        operands: vec![value],
+    };
+    Ok((node, Kind::Float(FloatWidth::Double)))
+}
+
+/// Rounding a 32-bit number to tens, or halves to even, as far as was measured. A zero has no sign.
+pub(crate) fn single_round(
+    value: Node,
+    digits: i8,
+    rounding: Rounding,
+) -> Result<(Node, Kind), Unread> {
+    if !(1..=MOST_FLOAT_DECIMALS).contains(&digits.unsigned_abs()) {
+        return Err(Unread::UnsupportedTypes);
+    }
+    let node = single_round_digits(value, digits, rounding, ZeroSign::Dropped);
+    Ok((node, Kind::Float(FloatWidth::Single)))
 }
 
 /// Rounding to a whole number. `round` and `bround` give a zero without a sign, and `rint` keeps it.

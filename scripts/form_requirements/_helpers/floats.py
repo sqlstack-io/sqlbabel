@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import struct
 from collections.abc import Callable
 from decimal import Context, Decimal
 from fractions import Fraction
@@ -16,6 +17,7 @@ from scripts.form_requirements.constants import (
     MOST_EXACT_BITS,
     NULL_ELEMENT,
     SMALLEST_POWER,
+    STORED_AS,
 )
 from scripts.form_requirements.models import FloatResult, FloatType, ListType
 
@@ -56,6 +58,20 @@ def float_of(*, text: str, kind: FloatType) -> float:
     if not math.isfinite(number) or number == 0:
         return number
     return nearest_float(value=Fraction(text), kind=kind)
+
+
+def float_beside(*, number: float, steps: int, kind: FloatType) -> float:
+    """The number of `kind` that many steps further from zero than a positive one or zero."""
+    as_float, as_bits = STORED_AS[kind.bits]
+    (bits,) = struct.unpack(as_bits, struct.pack(as_float, number))
+    (found,) = struct.unpack(as_float, struct.pack(as_bits, bits + steps))
+    return float(found)
+
+
+def both_beside(*, number: float, kind: FloatType) -> list[float]:
+    """A number of `kind` that is not below zero, between the ones on either side of it."""
+    below: float = float_beside(number=number, steps=-1, kind=kind) if number else number
+    return [below, number, float_beside(number=number, steps=1, kind=kind)]
 
 
 def is_same_float(*, left: float, right: float) -> bool:

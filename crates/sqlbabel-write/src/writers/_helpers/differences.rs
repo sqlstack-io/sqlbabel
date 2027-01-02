@@ -2,10 +2,10 @@
 
 use sqlbabel_tree::operations::main::exact::digits_of_whole::digits_of_whole;
 use sqlbabel_tree::operations::main::exact::exact_decimal::exact_decimal;
-use sqlbabel_tree::operations::main::exact::exact_quotient::exact_quotient;
 use sqlbabel_tree::operations::main::exact::exact_whole::exact_whole;
 use sqlbabel_tree::operations::main::exact::holds_whole::holds_whole;
 use sqlbabel_tree::operations::main::exact::passes_digits::passes_digits;
+use sqlbabel_tree::operations::main::exact::quotient_can_pass::quotient_can_pass;
 use sqlbabel_tree::operations::main::exact::quotient_once::quotient_once;
 use sqlbabel_tree::operations::main::exact::rounds_past::rounds_past;
 use sqlbabel_tree::operations::models::{
@@ -49,12 +49,12 @@ use crate::writers::_helpers::replacement::fails_unneeded;
 use crate::writers::_helpers::within_type::within_type;
 use crate::writers::constants::{
     CAST_NULL, COMMON_FAILS, FEWEST_DECIMALS, FLOAT_LIMITS, HIDDEN_LIMITS, LARGEST_WHOLE,
-    LENGTH_DIGITS, MATHS_DIGITS, MAX_PRECISION, MISSED_LARGE, MISSED_ROOT, MISSED_ZERO,
-    MOST_DECIMALS, MOST_DIGITS, NULL_OVER_ZERO, NULL_PAST_LIMITS, NULL_SKIPPED, NULL_WHEN_LARGE,
-    OVER_NULL, POWER_DIGITS, POWER_INSIDE, QUOTIENT_DECIMALS, REGROUPED, REMAINDER_FAILS,
-    REMAINDER_FAILS_INSIDE, ROOT_DIGITS, ROOT_PAST_LIMITS, ROUNDED_DOWN, ROUNDED_TWICE, TOO_LARGE,
-    TOO_LARGE_ELSEWHERE, UNNOTICED_INSIDE, WRAPPED, WRAPPED_INSIDE, WRAPPED_PMOD, WRAPPED_ROUNDING,
-    ZERO_SIGN, ZERO_SIGN_INSIDE,
+    LAST_BIT_INSIDE, LENGTH_DIGITS, LONG_DIGITS, MATHS_DIGITS, MAX_PRECISION, MISSED_LARGE,
+    MISSED_ROOT, MISSED_ZERO, MOST_DECIMALS, MOST_DIGITS, NULL_OVER_ZERO, NULL_PAST_LIMITS,
+    NULL_SKIPPED, NULL_WHEN_LARGE, OVER_NULL, POWER_DIGITS, POWER_INSIDE, QUOTIENT_DECIMALS,
+    REGROUPED, REMAINDER_FAILS, REMAINDER_FAILS_INSIDE, ROOT_DIGITS, ROOT_PAST_LIMITS,
+    ROUNDED_DOWN, ROUNDED_TWICE, TOO_LARGE, TOO_LARGE_ELSEWHERE, UNNOTICED_INSIDE, WRAPPED,
+    WRAPPED_INSIDE, WRAPPED_PMOD, WRAPPED_ROUNDING, ZERO_SIGN, ZERO_SIGN_INSIDE,
 };
 use crate::writers::models::{Differences, KnownDifference, Target};
 
@@ -310,7 +310,11 @@ fn settle_inside(
         ..
     } = source
     {
-        let usual = (pick == Pick::Greatest) == (nan == NanBeside::Wins);
+        let usual = match nan {
+            NanBeside::Wins => pick == Pick::Greatest,
+            NanBeside::Skipped => pick == Pick::Least,
+            NanBeside::First => false,
+        };
         extreme_without_conversions(operands, usual, target.warehouse)
     } else if let Some(difference) = last_digits(source) {
         used = with_difference(used, difference, source, target)?;
@@ -465,7 +469,7 @@ fn last_digits(operation: Operation) -> Option<KnownDifference> {
         Operation::Power(_) => Some(POWER_DIGITS),
         Operation::Maths(_) => Some(MATHS_DIGITS),
         Operation::ListLength {
-            of: LengthOf::Sizes | LengthOf::Squares,
+            of: LengthOf::Sizes | LengthOf::Squares | LengthOf::SquaresSum,
             ..
         } => Some(LENGTH_DIGITS),
         _ => None,
@@ -580,16 +584,25 @@ fn never_around_difference(operation: Operation, used: &[KnownDifference]) -> Op
         Some(WRAPPED_INSIDE)
     } else if operation == Operation::SquareRoot(BelowZero::Null) && used.contains(&FLOAT_LIMITS) {
         Some(NULL_PAST_LIMITS)
+    } else if matches!(operation, Operation::FloatRemainder { .. }) && used.contains(&LONG_DIGITS) {
+        Some(LAST_BIT_INSIDE)
     } else {
         None
     }
 }
 
-/// `operation`, without looking for NULL in a number written in the query.
+/// `operation`, without looking for NULL in a number written in the query. Where a NaN gives the first side, one comparison already looks at both.
 fn without_needless_null(operation: Operation, operands: &[Node]) -> Operation {
     let mut other = operation;
-    if let Operation::Extreme { nulls, .. } = &mut other
+    if let Operation::Extreme { nulls, value, .. } = &mut other
         && *nulls == Nulls::NullIfAny
+        && !matches!(
+            value,
+            ExtremeOf::Float {
+                nan: NanBeside::First,
+                ..
+            }
+        )
         && let [first, second] = operands
     {
         if is_written_number(second) {
@@ -1217,6 +1230,7 @@ pub(crate) fn can_be_too_large(operation: Operation) -> bool {
         | Operation::RoundQuotient { .. }
         | Operation::SeededRandom(_)
         | Operation::Bucket { .. }
+        | Operation::WholePower { .. }
         | Operation::CountBits { .. }
         | Operation::WholeDigits { .. }
         | Operation::WholeReplace { .. }
@@ -1245,6 +1259,7 @@ pub(crate) fn can_be_too_large(operation: Operation) -> bool {
         | Operation::FloatReplace { .. }
         | Operation::FloatRound { .. }
         | Operation::FloatRoundDecimals { .. }
+        | Operation::FloatRoundTens { .. }
         | Operation::FloatToBigint { .. }
         | Operation::ToFloat { .. }
         | Operation::MayHideFailure(_)
@@ -1265,25 +1280,6 @@ fn can_lose_digits(side: NumberType, result: NumberType) -> bool {
     let whole = |kind| exact_decimal(kind).map(|kind| kind.precision.saturating_sub(kind.scale));
     match (whole(side), whole(result)) {
         (Some(side), Some(result)) => side > result,
-        _ => true,
-    }
-}
-
-/// Whether a quotient cut to a whole number can be outside `result`. Between whole numbers only the smallest one over -1 can be larger than the dividend, or a negative one where the answer has no sign.
-fn quotient_can_pass(dividend: NumberType, divisor: NumberType, result: NumberType) -> bool {
-    if let (NumberType::Whole(left), NumberType::Whole(right), NumberType::Whole(result)) =
-        (dividend, divisor, result)
-    {
-        let grows = left.signed && right.signed && result.bits <= left.bits;
-        return grows || !holds_whole(result, left) || (right.signed && !result.signed);
-    }
-    let digits = || exact_quotient(exact_decimal(dividend)?, exact_decimal(divisor)?);
-    let held = match result {
-        NumberType::Decimal(kind) => kind.precision.checked_sub(kind.scale),
-        NumberType::Whole(kind) => digits_of_whole(kind).and_then(|most| most.checked_sub(1)),
-    };
-    match (digits(), held) {
-        (Some(every), Some(held)) => every.precision > held,
         _ => true,
     }
 }

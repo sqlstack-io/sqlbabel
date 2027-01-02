@@ -13,9 +13,6 @@ use crate::expressions::_helpers::operators::whole_divide::node;
 use crate::expressions::_helpers::reading::typed::is_plain;
 use crate::expressions::models::Kind;
 
-/// The most bits of a side whose answers were measured.
-const MOST_BITS: u16 = 128;
-
 /// Which of the two `expression` asks for, and its two sides.
 pub(crate) fn asked(expression: &Expression) -> Option<(CommonOf, &Expression, &Expression)> {
     let (asked, arguments) = match expression {
@@ -45,10 +42,7 @@ pub(crate) fn gcd_lcm(
         bits: grown(left_type.bits.max(right_type.bits)),
         signed: left_type.signed || right_type.signed,
     };
-    if result.bits > MOST_BITS
-        || !holds_whole(result, left_type)
-        || !holds_whole(result, right_type)
-    {
+    if !holds_whole(result, left_type) || !holds_whole(result, right_type) {
         return Err(Unread::UnsupportedTypes);
     }
     let fits = of == CommonOf::Divisor

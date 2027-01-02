@@ -64,8 +64,8 @@ pub enum Operation {
     },
     /// PostgreSQL's quotient of two decimals, whose decimals the values decide, rounded a second time to a written number of digits. Its operand is that divide. The two roundings together can give another answer than one: a quotient just below a half may be rounded up to the half first.
     RoundQuotient {
-        /// The digits kept after the point.
-        digits: u8,
+        /// The digits kept after the point, or below zero how many before it become zeros.
+        digits: i8,
         /// How the last digit kept is rounded.
         rounding: Rounding,
         /// A type that holds every answer.
@@ -96,6 +96,15 @@ pub enum Operation {
     /// A whole number without its sign. An answer outside the result's type fails.
     WholeAbsolute {
         /// Its type.
+        value: WholeType,
+        /// The answer's type.
+        result: WholeType,
+    },
+    /// A written base to the power of a whole number. It is 0 below zero, and the largest number of the result's type where the power does not fit that.
+    WholePower {
+        /// The base, 2 or 10.
+        base: u8,
+        /// The type of the number it is raised to.
         value: WholeType,
         /// The answer's type.
         result: WholeType,
@@ -239,7 +248,7 @@ pub enum Operation {
         /// What an answer the width cannot hold does.
         past: PastFloat,
     },
-    /// What is left of the first 64-bit floating-point number once the second is taken away from it a whole number of times. NULL on either side gives NULL.
+    /// What is left of the first floating-point number once the second is taken away from it a whole number of times. NULL on either side gives NULL.
     FloatRemainder {
         /// How it is worked out.
         rule: FloatRemainderRule,
@@ -326,11 +335,26 @@ pub enum Operation {
         /// The sign of an answer that is zero.
         zero: ZeroSign,
     },
-    /// A 64-bit floating-point number rounded to a written number of decimals, halves away from zero, as one warehouse's own function does it. Infinity and NaN stay as they are, and no answer is too large.
+    /// A floating-point number rounded to a written number of decimals, as one warehouse's own function does it. Infinity and NaN stay as they are, and no answer is too large.
     FloatRoundDecimals {
+        /// The width of the operand and of the answer. In 32 bits only the exact number is rounded, and the answer once.
+        width: FloatWidth,
         /// How many decimals are kept, from 1 to 9.
         decimals: u8,
+        /// Halves away from zero, or to even.
+        rounding: Rounding,
         /// Which number is rounded.
+        rule: DecimalsRule,
+        /// The sign of an answer that is zero.
+        zero: ZeroSign,
+    },
+    /// A 64-bit floating-point number rounded to a multiple of a power of ten, once, to the nearest 64-bit one. Infinity and NaN stay as they are, and no answer is too large.
+    FloatRoundTens {
+        /// The power of ten, from 1 to 9.
+        tens: u8,
+        /// Halves away from zero or to even, or toward zero.
+        rounding: Rounding,
+        /// Which number is rounded: the exact one or a text of it. They differ only from 2 to the 53rd on, and never for a power of 1.
         rule: DecimalsRule,
         /// The sign of an answer that is zero.
         zero: ZeroSign,
@@ -488,6 +512,8 @@ pub enum NanBeside {
     Wins,
     /// The number.
     Skipped,
+    /// The first side, whichever of the two is NaN.
+    First,
 }
 
 /// A warehouse's own functions for `Extreme`.
@@ -516,6 +542,8 @@ pub enum LengthOf {
     Sizes,
     /// The square root of the sum of the squares, each rounded to 64 bits first. So a square can be infinity or 0 where the length itself would not be. NaN gives NaN.
     Squares,
+    /// The sum of the squares itself, 0 only where every square rounds to 0. NaN gives NaN.
+    SquaresSum,
     /// The largest number without its sign. NaN is skipped, and a list of nothing else gives 0.
     Largest,
 }
@@ -627,9 +655,9 @@ pub enum FloatOnZero {
 /// How `FloatRemainder` is worked out. The two agree only on some numbers: 1e17 and 11 leave 10 or 16.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum FloatRemainderRule {
-    /// Exactly, as C's `fmod` does. The answer has the dividend's sign, zero included, and an infinite divisor leaves a finite dividend as it is.
-    Exact(FloatDivisor),
-    /// As `a - b * trunc(a / b)`, with every step rounded to 64 bits. An infinite divisor gives NaN, and a zero has the sign those steps give it. A step too large or too small does what this says.
+    /// Exactly, as C's `fmod` does. The answer has the dividend's sign, zero included, and an infinite divisor leaves a finite dividend as it is. Both sides and the answer have this width, which always holds the answer.
+    Exact(FloatWidth, FloatDivisor),
+    /// As `a - b * trunc(a / b)` between 64-bit numbers, with every step rounded to 64 bits. An infinite divisor gives NaN, and a zero has the sign those steps give it. A step too large or too small does what this says.
     Divided(PastFloat),
 }
 
@@ -681,6 +709,8 @@ pub enum DecimalsRule {
     Exact,
     /// The shortest decimal text that reads back as the number, as Databricks does.
     ShortestText,
+    /// A decimal text that reads back as the number, as Databricks does for hundreds and up. From 2 to the 53rd on it has no one text: a stored row uses the shortest, and a row written in the query often the exact number. So no other warehouse's SQL is the same.
+    AnyText,
     /// The number times a power of ten, rounded once to 64 bits, as DuckDB does. Where that is a half that the exact product is below, it goes toward zero. The whole number is divided again. A product too large leaves the number as it is.
     Product,
     /// The same without looking at the exact product, as Snowflake does, for a number below 2 to the 52nd. A larger one stays as it is. No reader gives it: it is what Snowflake has in place of the others.
@@ -703,6 +733,8 @@ pub enum FloatSource {
     Exact(NumberType),
     /// A 32-bit floating-point number.
     Single,
+    /// A 64-bit floating-point number, which 32 bits round to the nearest.
+    Double,
 }
 
 /// How an exact number becomes a floating-point one.
@@ -878,6 +910,8 @@ pub enum MathsFunction {
     Gamma(AtPole),
     /// The natural logarithm of the size of gamma.
     LogGamma(AtPole),
+    /// 2 to the power of the operand. ClickHouse's `exp2` can differ from its `pow` in the last digit.
+    PowerOfTwo,
 }
 
 /// What gamma and its logarithm give where gamma has no value: for zero, for a whole number below it, and for minus infinity.

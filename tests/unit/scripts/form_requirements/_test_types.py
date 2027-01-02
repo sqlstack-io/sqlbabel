@@ -76,6 +76,7 @@ class RoundedDecimalsTestCase:
     decimals: int
     rule: str
     expected_number: str
+    rounding: str = "half away from zero"
 
 
 @dataclass(frozen=True)
@@ -165,5 +166,21 @@ class ListProductTestCase:
 class ListStepsTestCase:
     description: str
     of: str
-    count: int
+    numbers: list[float]
     expected_steps: int
+
+
+@dataclass(frozen=True)
+class HalvesTestCase:
+    description: str
+    decimals: int
+    kind: FloatType
+    expected_numbers: set[str]
+
+
+@dataclass(frozen=True)
+class RoundedProductsTestCase:
+    description: str
+    operator: str
+    constant: str
+    expected_numbers: set[str]

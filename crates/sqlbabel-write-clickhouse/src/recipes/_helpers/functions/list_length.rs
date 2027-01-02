@@ -9,6 +9,7 @@ pub(crate) fn list_length(of: LengthOf, past: PastFloat, nulls: ListNulls) -> Op
     let sql = match of {
         LengthOf::Sizes => "L1Norm(#)",
         LengthOf::Squares => "L2Norm(#)",
+        LengthOf::SquaresSum => "L2SquaredNorm(#)",
         LengthOf::Largest => "LinfNorm(#)",
     };
     (past == PastFloat::InfinityOrZero && nulls == ListNulls::Never).then(|| filled(sql))

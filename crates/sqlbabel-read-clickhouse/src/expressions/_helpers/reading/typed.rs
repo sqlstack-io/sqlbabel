@@ -23,16 +23,18 @@ use crate::expressions::_helpers::functions::square_root::square_root;
 use crate::expressions::_helpers::functions::to_decimal;
 use crate::expressions::_helpers::functions::to_whole;
 use crate::expressions::_helpers::functions::whole_digits;
+use crate::expressions::_helpers::functions::whole_power::whole_power;
 use crate::expressions::_helpers::numbers::float::{float_divide, if_not_finite};
 use crate::expressions::_helpers::operators::arithmetic::{arithmetic, negate};
 use crate::expressions::_helpers::operators::divide::{divide, divide_decimal};
+use crate::expressions::_helpers::operators::multiply_decimal::multiply_decimal;
 use crate::expressions::_helpers::operators::safe::divisor;
 use crate::expressions::_helpers::operators::whole_divide::{Instead, asked, whole_divide};
 use crate::expressions::_helpers::reading::names::column;
 use crate::expressions::models::Kind;
 
 /// The functions read here whose names ClickHouse takes in any letter case. It tells capitals from small letters in the others.
-const IN_ANY_CASE: [&str; 30] = [
+const IN_ANY_CASE: [&str; 32] = [
     "abs",
     "bin",
     "ceil",
@@ -43,6 +45,8 @@ const IN_ANY_CASE: [&str; 30] = [
     "hypot",
     "least",
     "lower",
+    "max2",
+    "min2",
     "mod",
     "modOrNull",
     "normL1",
@@ -88,6 +92,16 @@ pub(crate) fn typed(
             .map(|argument| typed(argument, columns))
             .collect::<Result<Vec<_>, _>>()?;
         return extreme::extreme(asked, sides);
+    }
+    if let Some((pick, [left, right])) = extreme::asked_of_two(expression) {
+        return extreme::of_two(pick, typed(left, columns)?, typed(right, columns)?);
+    }
+    if let Some([value, lowest, highest]) = extreme::asked_of_limits(expression) {
+        return extreme::clamp([
+            typed(value, columns)?,
+            typed(lowest, columns)?,
+            typed(highest, columns)?,
+        ]);
     }
     if let Some((is, value)) = float_check::asked(expression) {
         return float_check::float_check(is, typed(value, columns)?);
@@ -200,6 +214,31 @@ pub(crate) fn typed(
         Expression::Function(call) if is_plain(call, "pow") || is_plain(call, "power") => {
             match call.args.as_slice() {
                 [base, exponent] => power(typed(base, columns)?, typed(exponent, columns)?),
+                _ => Err(Unread::Unsupported),
+            }
+        }
+        Expression::Function(call) if is_plain(call, "exp2") => match call.args.as_slice() {
+            [exponent] => maths(MathsFunction::PowerOfTwo, vec![typed(exponent, columns)?]),
+            _ => Err(Unread::Unsupported),
+        },
+        Expression::Function(call) if is_plain(call, "intExp2") => match call.args.as_slice() {
+            [exponent] => whole_power(2, typed(exponent, columns)?),
+            _ => Err(Unread::Unsupported),
+        },
+        Expression::Function(call) if is_plain(call, "intExp10") => match call.args.as_slice() {
+            [exponent] => whole_power(10, typed(exponent, columns)?),
+            _ => Err(Unread::Unsupported),
+        },
+        Expression::Function(call) if is_plain(call, "multiplyDecimal") => {
+            match call.args.as_slice() {
+                [left, right] => {
+                    multiply_decimal(typed(left, columns)?, typed(right, columns)?, None)
+                }
+                [left, right, Expression::Literal(scale)] => multiply_decimal(
+                    typed(left, columns)?,
+                    typed(right, columns)?,
+                    Some(decimals(scale)?),
+                ),
                 _ => Err(Unread::Unsupported),
             }
         }

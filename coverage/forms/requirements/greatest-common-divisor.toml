@@ -5,7 +5,6 @@ form = "Greatest common divisor"
 [not_covered.columns]
 "a NUMERIC column on PostgreSQL" = "it takes numbers with decimals too, and keeps them"
 "a signed number beside an unsigned one of 64 bits or more and no smaller, on ClickHouse" = "it turns one of them into another number first, so its answer can be wrong"
-"a 256-bit number on ClickHouse" = "not measured"
 
 [[left_out]]
 claim = "a NUMERIC column on PostgreSQL"
@@ -27,15 +26,6 @@ refused = [
   { sql = "gcd(a, b)", a = "int64", b = "uint128" },
 ]
 read = { sql = "gcd(a, b)", a = "int64", b = "uint32" }
-
-[[left_out]]
-claim = "a 256-bit number on ClickHouse"
-warehouse = "clickhouse"
-refused = [
-  { sql = "gcd(a, b)", a = "int256", b = "int256" },
-  { sql = "gcd(a, b)", a = "uint256", b = "uint8" },
-]
-read = { sql = "gcd(a, b)", a = "uint128", b = "uint128" }
 
 [[requirement]]
 warehouse = "postgres"
@@ -239,6 +229,10 @@ types = [
   { a = "int32", b = "int64", result = "int64" },
   { a = "int128", b = "uint64", result = "int128" },
   { a = "uint8", b = "uint64", result = "uint64" },
+  { a = "int256", b = "int256", result = "int256" },
+  { a = "uint256", b = "uint256", result = "uint256" },
+  { a = "uint256", b = "uint8", result = "uint256" },
+  { a = "int256", b = "uint128", result = "int256" },
 ]
 
 [[requirement]]

@@ -6,19 +6,25 @@ from fractions import Fraction
 
 import pytest
 
+from scripts.form_requirements._helpers.floats import float_of
+from scripts.form_requirements.constants import HALF_AWAY_FROM_ZERO
 from scripts.form_requirements.main.floats.as_float import as_float
 from scripts.form_requirements.main.floats.float_result import float_result
 from scripts.form_requirements.main.floats.float_rounding import float_rounding
+from scripts.form_requirements.main.roundings.decimal_halves import decimal_halves
 from scripts.form_requirements.main.roundings.halfway_steps import halfway_steps
 from scripts.form_requirements.main.roundings.rounded_decimals import rounded_decimals
 from scripts.form_requirements.main.roundings.rounded_pairs import rounded_pairs
+from scripts.form_requirements.main.roundings.rounded_products import rounded_products
 from scripts.form_requirements.models import DecimalType, FloatResult, FloatType
 from tests.unit.scripts.form_requirements._test_types import (
     FloatResultTestCase,
     FloatRoundedPairTestCase,
     FloatRoundingTestCase,
     HalfwayTestCase,
+    HalvesTestCase,
     RoundedDecimalsTestCase,
+    RoundedProductsTestCase,
 )
 
 _DOUBLE: FloatType = FloatType(64)
@@ -132,6 +138,17 @@ def test_given_a_float_type_when_rounding_is_tested_then_every_kind_of_half_is_t
             },
         ),
         FloatRoundedPairTestCase(
+            "the numbers beside 2.5 and 0 in 32 bits",
+            "divide",
+            _SINGLE,
+            {
+                ("4.999999523162842", "2.0"),
+                ("5.000000476837158", "2.0"),
+                ("1.401298464324817e-45", "2.0"),
+                ("-1.401298464324817e-45", "2.0"),
+            },
+        ),
+        FloatRoundedPairTestCase(
             "2.5 over a large divisor, one last decimal either way",
             "divide",
             DecimalType(10, 2),
@@ -179,6 +196,56 @@ def test_given_a_rounded_calculation_when_pairs_are_made_then_both_sides_of_a_ha
         RoundedDecimalsTestCase("zero keeps its sign", -0.0001, 2, "the product", "-0.0"),
         RoundedDecimalsTestCase("product too large", 1.7e308, 2, "the product", "1.7e+308"),
         RoundedDecimalsTestCase("infinity", float("-inf"), 2, "the shortest text", "-inf"),
+        RoundedDecimalsTestCase(
+            "hundreds of the exact number, below its text",
+            -4.935945191598065e16,
+            -2,
+            "the exact number",
+            "-4.93594519159806e+16",
+        ),
+        RoundedDecimalsTestCase(
+            "hundreds of the text",
+            -4.935945191598065e16,
+            -2,
+            "the shortest text",
+            "-4.93594519159807e+16",
+        ),
+        RoundedDecimalsTestCase(
+            "tens toward zero", -19.999999999999996, -1, "the exact number", "-10.0", "toward zero"
+        ),
+        RoundedDecimalsTestCase(
+            "an exact half to an even digit", -0.25, 1, "the exact number", "-0.2", "half to even"
+        ),
+        RoundedDecimalsTestCase(
+            "a written half to an even digit", 2.665, 2, "the shortest text", "2.66", "half to even"
+        ),
+        RoundedDecimalsTestCase(
+            "a product on a half the number is below",
+            2.675,
+            2,
+            "the product",
+            "2.67",
+            "half to even",
+        ),
+        RoundedDecimalsTestCase(
+            "a product that is an exact half", 0.75, 1, "the product", "0.8", "half to even"
+        ),
+        RoundedDecimalsTestCase(
+            "a product rounded before the half is seen",
+            -934852352592344.5,
+            1,
+            "the product",
+            "-934852352592344.4",
+            "half to even",
+        ),
+        RoundedDecimalsTestCase(
+            "a large number that comes back as its neighbour",
+            1e20,
+            9,
+            "the product",
+            "9.999999999999998e+19",
+            "half to even",
+        ),
     ),
     ids=lambda case: case.description,
 )
@@ -186,6 +253,61 @@ def test_given_a_warehouse_rule_when_rounding_to_decimals_then_its_own_answer_is
     test_case: RoundedDecimalsTestCase,
 ) -> None:
     found: float = rounded_decimals(
-        value=test_case.value, decimals=test_case.decimals, rule=test_case.rule
+        value=test_case.value,
+        decimals=test_case.decimals,
+        rule=test_case.rule,
+        rounding=test_case.rounding,
     )
     assert repr(found) == test_case.expected_number
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        HalvesTestCase(
+            "32 bits: 1.15, stored below its half while ten times it lands on the half",
+            1,
+            _SINGLE,
+            {"1.149999976158142", "-1.149999976158142", "0.05000000074505806"},
+        ),
+        HalvesTestCase("64 bits", 2, _DOUBLE, {"0.005", "-0.005", "0.004999999999999999"}),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_column_when_halves_are_made_then_it_holds_every_one_and_the_telling_ones(
+    test_case: HalvesTestCase,
+) -> None:
+    found: tuple[str, ...] = decimal_halves(
+        decimals=test_case.decimals, kind=test_case.kind, rounding=HALF_AWAY_FROM_ZERO
+    )
+    assert all(float(text) == float_of(text=text, kind=test_case.kind) for text in found)
+    assert test_case.expected_numbers <= set(found)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RoundedProductsTestCase(
+            "multiplied by 100: decimals just short of their product, and both sides of the end",
+            "multiply",
+            "1e2",
+            {"0.29", "-4.71", "-2.5e-323", "1.7976931348623153e+306", "1.797693134862316e+306"},
+        ),
+        RoundedProductsTestCase(
+            "divided by 1000: below 65000, which 0.001 takes to 65 and 1000 does not",
+            "divide",
+            "1e3",
+            {"64999.99999999999", "-64999.99999999999", "65000.0", "3e-323"},
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_scaled_number_when_rounding_is_tested_then_the_telling_numbers_are_there(
+    test_case: RoundedProductsTestCase,
+) -> None:
+    numbers: tuple[str, ...] = rounded_products(
+        operator=test_case.operator,
+        constant=Fraction(test_case.constant),
+        kind=_DOUBLE,
+    )
+    assert test_case.expected_numbers <= set(numbers)

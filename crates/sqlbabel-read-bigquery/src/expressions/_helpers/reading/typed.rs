@@ -9,7 +9,10 @@ use sqlbabel_tree::operations::models::{
 use sqlbabel_tree::tree::main::failures::marked_beside_null::marked_beside_null;
 use sqlbabel_tree::tree::main::numbers::read_decimal::read_decimal;
 use sqlbabel_tree::tree::main::numbers::read_double::read_double;
+use sqlbabel_tree::tree::main::shapes::are_measured_inside::are_measured_inside;
+use sqlbabel_tree::tree::main::shapes::is_absolute_of_column::is_absolute_of_column;
 use sqlbabel_tree::tree::main::shapes::is_plain_arithmetic::is_plain_arithmetic;
+use sqlbabel_tree::tree::main::shapes::is_root_of_column::is_root_of_column;
 use sqlbabel_tree::tree::models::{
     DecimalConstant, DoubleConstant, Node, TypedColumn, Unread, Value,
 };
@@ -32,7 +35,9 @@ use crate::expressions::_helpers::operators::divide::divide;
 use crate::expressions::_helpers::operators::divide::{divisor, safe_function};
 use crate::expressions::_helpers::operators::safe::{safe_arithmetic, safe_negate, safe_operator};
 use crate::expressions::_helpers::operators::safe_prefix::{Prefixed, safe_prefix};
-use crate::expressions::_helpers::operators::whole_divide::{asked, whole_divide};
+use crate::expressions::_helpers::operators::whole_divide::{
+    asked, is_beside_divide, whole_divide,
+};
 use crate::expressions::_helpers::reading::names::column;
 use crate::expressions::models::Kind;
 
@@ -44,7 +49,9 @@ pub(crate) fn typed(
         return match (prefixed, asked(&call)) {
             (Prefixed::OnZero(on_zero), Some((asked, left, right))) => {
                 let (left, right) = (typed(left, columns)?, typed(right, columns)?);
-                if ![&left.0, &right.0].into_iter().all(is_plain_arithmetic) {
+                if !are_measured_inside(&left.0, &right.0, is_absolute_of_column)
+                    && !is_beside_divide(&left, &right)
+                {
                     return Err(Unread::Unsupported);
                 }
                 let (node, kind) = whole_divide(asked, left, right, on_zero)?;
@@ -57,7 +64,7 @@ pub(crate) fn typed(
             (Prefixed::NullForLowest, _) => safe_absolute(typed(only(&call)?, columns)?),
             (Prefixed::NullCosecant, _) => {
                 let value = typed(only(&call)?, columns)?;
-                if !is_plain_arithmetic(&value.0) {
+                if !is_plain_arithmetic(&value.0) && !is_root_of_column(&value.0) {
                     return Err(Unread::Unsupported);
                 }
                 maths(MathsFunction::Cosecant(AtZero::Null), vec![value])
@@ -66,7 +73,7 @@ pub(crate) fn typed(
                 Expression::Function(call) => match call.args.as_slice() {
                     [base, exponent] => {
                         let (base, exponent) = (typed(base, columns)?, typed(exponent, columns)?);
-                        if ![&base.0, &exponent.0].into_iter().all(is_plain_arithmetic) {
+                        if !are_measured_inside(&base.0, &exponent.0, is_root_of_column) {
                             return Err(Unread::Unsupported);
                         }
                         let (node, kind) = power(base, exponent, true)?;
@@ -196,7 +203,9 @@ pub(crate) fn typed(
         Expression::Function(call) => match (safe_function(call), call.args.as_slice()) {
             (Some(on_zero), [left, right]) => {
                 let (left, right) = (typed(left, columns)?, typed(right, columns)?);
-                if ![&left.0, &right.0].into_iter().all(is_plain_arithmetic) {
+                if !are_measured_inside(&left.0, &right.0, |side| {
+                    is_root_of_column(side) || is_absolute_of_column(side)
+                }) {
                     return Err(Unread::Unsupported);
                 }
                 let (node, kind) = divide(left, right, on_zero)?;

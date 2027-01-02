@@ -69,12 +69,33 @@ operands = ["a", "b"]
 nulls = "NULL if any"
 nan = "skipped"
 types = [{ a = "float64", b = "float64", result = "float64" }]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["max2"]
+sql = "max2 of floats"
+operation = "greatest floating-point number"
+operands = ["b", "a"]
+nulls = "NULL if any"
+nan = "gives the first side"
+types = [{ a = "float64", b = "float64", result = "float64" }]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["max2"]
+sql = "max2 of whole numbers"
+operation = "greatest floating-point number"
+operands = ["b", "a"]
+nulls = "NULL if any"
+nan = "gives the first side"
+types = [{ a = "int64", b = "int64", as_float = { a = "nearest", b = "nearest" }, result = "float64" }]
 """
 _REQUIREMENTS: dict[str, Requirement] = {one.sql: one for one in parse_requirements(_FILE)}
 _SKIPS: str = "greatest(a, b)"
 _KEEPS: str = "GREATEST(a, b)"
 _WINS: str = "greatest of floats"
 _LEAST: str = "least of floats"
+_SECOND: str = "max2 of floats"
 # Beside ten decimals, 38 digits leave 28 before the point.
 _PAST: str = f"-1{'0' * 28}"
 _HELD: str = f"-{'9' * 28}"
@@ -117,6 +138,11 @@ def test_given_exact_numbers_when_the_greatest_is_worked_out_then_nulls_and_type
         FloatExtremeTestCase("NULL kept beside NaN", _LEAST, (None, "nan"), "None"),
         FloatExtremeTestCase("0 before -0", _WINS, ("0.0", "-0.0"), "0.0"),
         FloatExtremeTestCase("-0 before 0", _WINS, ("-0.0", "0.0"), "-0.0"),
+        FloatExtremeTestCase("NaN on the right wins", _SECOND, ("3.0", "nan"), "nan"),
+        FloatExtremeTestCase("NaN on the left does not", _SECOND, ("nan", "3.0"), "3.0"),
+        FloatExtremeTestCase("NULL beside such a NaN", _SECOND, (None, "nan"), "None"),
+        FloatExtremeTestCase("the right one of 0 and -0", _SECOND, ("0.0", "-0.0"), "-0.0"),
+        FloatExtremeTestCase("the greater on the left", _SECOND, ("3.0", "1.0"), "3.0"),
         FloatExtremeTestCase("the least of 0 and -0", _LEAST, ("0.0", "-0.0"), "0.0"),
     ),
     ids=lambda case: case.description,
@@ -138,6 +164,11 @@ def test_given_floating_point_when_the_extreme_is_worked_out_then_nan_and_the_fi
         ExtremeRowTestCase("just above it", "LEAST(a, 7)", ("7.01",)),
         ExtremeRowTestCase("NaN beside NULL", _WINS, (None, "nan")),
         ExtremeRowTestCase("-0 before 0", _WINS, ("-0.0", "0.0")),
+        ExtremeRowTestCase(
+            "a whole number between two 64-bit ones, beside the type's own end",
+            "max2 of whole numbers",
+            ("-13215524151687211", "-9223372036854775808"),
+        ),
         ExtremeRowTestCase("next to one", _WINS, ("1.0", "1.0000000000000002")),
     ),
     ids=lambda case: case.description,

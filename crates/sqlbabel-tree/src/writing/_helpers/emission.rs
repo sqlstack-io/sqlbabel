@@ -77,7 +77,7 @@ fn operation_sql(
 /// Whether the divisor is the power of two that `operation` says it is, where it says so.
 fn is_named_power(operation: Operation, operands: &[Node]) -> bool {
     let Operation::FloatRemainder {
-        rule: FloatRemainderRule::Exact(FloatDivisor::PowerOfTwo(exponent)),
+        rule: FloatRemainderRule::Exact(_, FloatDivisor::PowerOfTwo(exponent)),
         ..
     } = operation
     else {

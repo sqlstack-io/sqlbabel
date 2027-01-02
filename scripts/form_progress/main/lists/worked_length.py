@@ -38,5 +38,5 @@ def worked_length(*, step: Step, values: Values) -> WorkedFloat:
         errors=frozenset({OUT_OF_RANGE}) if fails else frozenset(),
         past=found.past,
         too_large=False,
-        steps=0 if is_certain else list_steps(of=step.settings[LENGTH_OF], count=len(numbers)),
+        steps=0 if is_certain else list_steps(of=step.settings[LENGTH_OF], numbers=numbers),
     )

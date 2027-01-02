@@ -26,6 +26,7 @@ pub fn operation_name(operation: Operation) -> &'static str {
         },
         Operation::WholeNegate { .. } => "negate a whole number",
         Operation::WholeAbsolute { .. } => "absolute value of a whole number",
+        Operation::WholePower { .. } => "whole power that stops at the largest number",
         Operation::CountBits { .. } => "count of the 1 bits",
         Operation::WholeDigits { .. } => "digits of a whole number",
         Operation::WholeReplace { .. } => "replace a whole number",
@@ -65,6 +66,7 @@ pub fn operation_name(operation: Operation) -> &'static str {
             MathsFunction::ErrorFunctionRest => "1 less the error function",
             MathsFunction::Gamma(_) => "gamma",
             MathsFunction::LogGamma(_) => "logarithm of gamma",
+            MathsFunction::PowerOfTwo => "2 to the power of a number",
         },
         Operation::ListLength { .. } => "length of a list as a vector",
         Operation::ListProduct { .. } => "product of a list in order",
@@ -79,6 +81,7 @@ pub fn operation_name(operation: Operation) -> &'static str {
         Operation::FloatReplace { .. } => "replace a floating-point number",
         Operation::FloatRound { .. } => "round a floating-point number",
         Operation::FloatRoundDecimals { .. } => "round a floating-point number to decimals",
+        Operation::FloatRoundTens { .. } => "round a floating-point number to tens",
         Operation::FloatToBigint { .. } => "round a floating-point number into a BIGINT",
         Operation::ToFloat { .. } => "number as floating point",
         Operation::Extreme { pick, value, .. } => match (pick, value) {

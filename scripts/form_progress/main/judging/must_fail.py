@@ -13,6 +13,7 @@ from scripts.form_progress.constants import (
     HIDDEN_LIMITS,
     MISSED_DIVISOR,
     MISSED_LARGE,
+    NEGATIVE_ROOT,
     NULL_OR_ZERO,
     OUT_OF_RANGE,
     PAST,
@@ -45,7 +46,7 @@ def must_fail(
     if not any(side.errors for _, side in sides):
         return True
     if passes_failures_on(operand) and all(
-        side.errors <= {OUT_OF_RANGE, DIVIDE_BY_ZERO} for _, side in sides
+        side.errors <= {OUT_OF_RANGE, DIVIDE_BY_ZERO, NEGATIVE_ROOT} for _, side in sides
     ):
         is_limit: bool = all(side.errors <= {OUT_OF_RANGE} for _, side in sides) and not any(
             child_fails(operand=step, values=values, requirement=requirement)

@@ -12,6 +12,10 @@ form = "Greatest, NULL if any is NULL"
 "dd.functions.timestamp.greatest" = "of timestamps; comes with their own forms"
 "dd.functions.timestamptz.greatest" = "of timestamps; comes with their own forms"
 
+[not_covered.columns]
+"a limit of clamp that is not a written number, or limits in the wrong order" = "clamp fails when the lowest limit is above the highest, which a greatest and a least cannot say"
+"a 32-bit floating-point column in clamp" = "its answer has 32 or 64 bits, by the size of the limits"
+
 [[left_out]]
 claim = "db.functions.greatest"
 warehouse = "databricks"
@@ -43,6 +47,27 @@ refused = [
   { sql = "CASE WHEN a IS NOT NULL AND b IS NOT NULL THEN greatest(a, b) END", a = [10, 2], b = [10, 2] },
 ]
 read = { sql = "greatest(a, b)", a = [10, 2], b = [10, 2] }
+
+[[left_out]]
+claim = "a limit of clamp that is not a written number, or limits in the wrong order"
+warehouse = "clickhouse"
+refused = [
+  { sql = "clamp(a, b, 10)", a = "int32", b = "int32" },
+  { sql = "clamp(a, 0, b)", a = "int32", b = "int32" },
+  { sql = "clamp(a, 10, 1)", a = "int32" },
+  { sql = "clamp(a, 1.5, 1)", a = "float64" },
+  { sql = "clamp(a, 9007199254740993, 9007199254740992)", a = "int128" },
+]
+read = { sql = "clamp(a, 1, 10)", a = "int32" }
+
+[[left_out]]
+claim = "a 32-bit floating-point column in clamp"
+warehouse = "clickhouse"
+refused = [
+  { sql = "clamp(a, 0, 65535)", a = "float32" },
+  { sql = "clamp(a, 0, 65536)", a = "float32" },
+]
+read = { sql = "clamp(a, 0, 65535)", a = "float64" }
 
 [[requirement]]
 warehouse = "snowflake"
@@ -332,4 +357,131 @@ hides = "beside NULL"
 nulls = "NULL if any"
 types = [
   { a = [5, 2], b = [10, 2], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.max2"]
+sql = "max2(a, b)"
+operation = "greatest floating-point number"
+operands = ["b", "a"]
+nulls = "NULL if any"
+nan = "gives the first side"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+  { a = "float32", b = "float32", as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+  { a = "int64", b = "int64", as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+  { a = "uint64", b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = [10, 2], b = [10, 2], as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+  { a = [18, 6], b = "float64", as_float = { a = "digits, then divide" }, result = "float64" },
+  { a = "float64", b = [38, 10], as_float = { b = "digits to 64 bits, then divide" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.max2"]
+sql = "MAX2(b, a)"
+operation = "greatest floating-point number"
+operands = ["a", "b"]
+nulls = "NULL if any"
+nan = "gives the first side"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.max2"]
+sql = "max2(a, 0)"
+operation = "greatest floating-point number"
+operands = ["0", "a"]
+nulls = "NULL if any"
+nan = "gives the first side"
+constant_type = "uint8"
+types = [
+  { a = "float64", as_float = { "0" = "nearest" }, result = "float64" },
+  { a = [10, 2], as_float = { "0" = "nearest", a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.max2"]
+sql = "max2(1.5, a)"
+operation = "greatest floating-point number"
+operands = ["a", "1.5"]
+nulls = "NULL if any"
+nan = "gives the first side"
+constant_type = "float64"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.conditional.clamp"]
+sql = "clamp(a, 0, 10)"
+operation = "least"
+operands = [{ operation = "greatest", operands = ["a", "0"], nulls = "NULL if any" }, "10"]
+nulls = "NULL if any"
+constant_type = "uint8"
+types = [
+  { a = "int8", inner = "int16", result = "int16" },
+  { a = "uint8", inner = "uint8", result = "uint8" },
+  { a = "int32", inner = "int32", result = "int32" },
+  { a = "int64", inner = "int64", result = "int64" },
+  { a = "uint64", inner = "uint64", result = "uint64" },
+  { a = "int128", inner = "int128", result = "int128" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.conditional.clamp"]
+sql = "clamp(a, 0, 5)"
+operation = "least"
+operands = [{ operation = "greatest", operands = ["a", "0"], nulls = "NULL if any" }, "5"]
+nulls = "NULL if any"
+constant_type = [1, 0]
+types = [
+  { a = [10, 2], inner = [18, 2], result = [18, 2] },
+  { a = [18, 6], inner = [18, 6], result = [18, 6] },
+  { a = [38, 10], inner = [38, 10], result = [38, 10] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.conditional.clamp"]
+sql = "clamp(a, 9007199254740992, 9007199254740993)"
+operation = "least"
+operands = [{ operation = "greatest", operands = ["a", "9007199254740992"], nulls = "NULL if any" }, "9007199254740993"]
+nulls = "NULL if any"
+constant_type = "uint64"
+types = [
+  { a = "int128", inner = "int128", result = "int128" },
+  { a = "uint64", inner = "uint64", result = "uint64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.conditional.clamp"]
+sql = "clamp(a, 0, 10)"
+operation = "least floating-point number"
+operands = [{ operation = "greatest floating-point number", operands = ["a", "0"], nulls = "NULL if any", nan = "wins" }, "10"]
+nulls = "NULL if any"
+nan = "skipped"
+constant_type = "uint8"
+types = [
+  { a = "float64", inner_as_float = { "0" = "nearest" }, as_float = { "10" = "nearest" }, inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.conditional.clamp"]
+sql = "clamp(a, -0.0, 0.0)"
+operation = "least floating-point number"
+operands = [{ operation = "greatest floating-point number", operands = ["a", "-0.0"], nulls = "NULL if any", nan = "wins" }, "0.0"]
+nulls = "NULL if any"
+nan = "skipped"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", result = "float64" },
 ]

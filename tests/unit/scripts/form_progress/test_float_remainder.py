@@ -51,8 +51,31 @@ on_zero = "error"
 past = "never"
 constant_type = "int32"
 types = [{ a = "float64", as_float = { "-8" = "nearest" }, result = "float64" }]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["percent"]
+sql = "a % b"
+operation = "remainder of floating-point numbers"
+operands = ["a", "b"]
+rule = "exact"
+on_zero = "NaN"
+past = "never"
+types = [{ a = "float32", b = [2, 1], as_float = { b = "nearest" }, result = "float32" }]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["percent"]
+sql = "a % 2.00000001"
+operation = "remainder of floating-point numbers"
+operands = ["a", "2.00000001"]
+rule = "exact"
+on_zero = "NaN"
+past = "never"
+constant_type = [9, 8]
+types = [{ a = "float32", as_float = { "2.00000001" = "nearest" }, result = "float32" }]
 """
-_EXACT, _DIVIDED, _BY_EIGHT = parse_requirements(_FILE)
+_EXACT, _DIVIDED, _BY_EIGHT, _SINGLE, _NEAR_TWO = parse_requirements(_FILE)
 _LIMITS: list[str] = ["outside what floating point holds"]
 _OUT_OF_RANGE: Answer = {"error": "out of range"}
 _BY_ZERO: Answer = {"error": "division by zero"}
@@ -80,6 +103,8 @@ _LARGE_MULTIPLE: Row = ("1.7976931348623157e308", "835.9293388159498")
         OwnFloatTestCase("infinity ignored", _DIVIDED, ("1", "Infinity"), "1.0", False),
         OwnFloatTestCase("NaN on zero", _EXACT, ("1", "0"), "nan", True),
         OwnFloatTestCase("an error on zero", _DIVIDED, ("1", "0"), _BY_ZERO, True),
+        OwnFloatTestCase("0.1 in 32 bits", _SINGLE, ("1", "0.1"), "0.09999998658895493", True),
+        OwnFloatTestCase("0.1 in 64", _SINGLE, ("1", "0.1"), "0.09999999999999995", False),
         OwnFloatTestCase("NULL over zero", _DIVIDED, (None, "0"), None, True),
     ),
     ids=lambda case: case.description,
@@ -184,4 +209,36 @@ def test_given_a_written_divisor_when_its_tree_names_another_power_then_it_is_no
         ],
     }
     found: bool = is_expected(tree=tree | test_case.tree, requirement=_BY_EIGHT)
+    assert found is test_case.expected_match
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        NestedTestCase("2 in 32 bits", {"divisor_exponent": 1}, True),
+        NestedTestCase("no power, as in 64 bits", {"divisor_exponent": None}, False),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_divisor_just_above_two_when_used_in_32_bits_then_its_tree_names_two(
+    test_case: NestedTestCase,
+) -> None:
+    tree: dict[str, object] = {
+        "operation": "remainder of floating-point numbers",
+        "rule": "exact",
+        "on_zero": "NaN",
+        "past": "never",
+        "result": "float32",
+        "operands": [
+            {"column": "a"},
+            {
+                "operation": "number as floating point",
+                "value": [9, 8],
+                "rule": "nearest",
+                "result": "float32",
+                "operands": [{"unscaled": "200000001", "scale": 8}],
+            },
+        ],
+    }
+    found: bool = is_expected(tree=tree | test_case.tree, requirement=_NEAR_TWO)
     assert found is test_case.expected_match

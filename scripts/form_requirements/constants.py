@@ -99,7 +99,24 @@ TOWARD_ZERO: str = "toward zero"
 DOWN: str = "down"
 UP: str = "up"
 HALVES_TESTED: int = 8
-PRODUCTS_TESTED: tuple[int, ...] = (0, 1, 2, 3, 28, 100, 111, 267, 1999, 10_007, 123_456_789)
+PRODUCTS_TESTED: tuple[int, ...] = (0, 1, 2, 3, 28, 65, 100, 111, 267, 1999, 10_007, 123_456_789)
+TENS_EACH: int = 5
+TENS_TRIED: int = 20
+EVEN_TENS_TRIED: int = 400
+EVEN_TENS_LARGER: int = 16
+LARGE_TENS: tuple[str, ...] = (
+    "5e-324",
+    "0.0001",
+    "1e+22",
+    "1e+23",
+    "1e+25",
+    "1e+30",
+    "1.7e+38",
+    "1e+300",
+)
+WHOLE_TENS: tuple[int, ...] = (5, 15, 25, 9007199254740995, 9007199254741005)
+DECIMALS_TESTED: tuple[str, ...] = ("0.29", "2.3", "4.71", "8.2", "180.7")
+SMALL_STEPS_TESTED: tuple[int, ...] = (5, 6)
 LONG_SIDE: str = "long side of a right triangle"
 LOG_OF_ONE_PLUS: str = "logarithm of 1 plus a number"
 SECANT: str = "secant"
@@ -108,6 +125,8 @@ ERROR_FUNCTION: str = "error function"
 ERROR_REST: str = "1 less the error function"
 GAMMA: str = "gamma"
 LOG_GAMMA: str = "logarithm of gamma"
+POWER_OF_TWO: str = "2 to the power of a number"
+TWO: float = 2.0
 FAR_FROM_ZERO: int = 30
 FAR_PAST_GAMMA: int = 200
 HALF: float = 0.5
@@ -117,6 +136,7 @@ NULL_ELEMENT: str = "NULL"
 LIST_WORD: str = " list"
 SUM_OF_SIZES: str = "sum of the sizes"
 ROOT_OF_SQUARES: str = "root of the sum of the squares"
+SUM_OF_SQUARES: str = "sum of the squares"
 LARGEST_SIZE: str = "largest size"
 LISTS: tuple[tuple[str, ...], ...] = (
     (),
@@ -217,6 +237,22 @@ PRODUCT_LISTS: tuple[tuple[str, ...], ...] = (
     ("0.1", "0.7", "1.1", "1.3"),
     ("1.3", "1.1", "0.7", "0.1"),
 )
+SQUARED_LISTS: tuple[tuple[str, ...], ...] = (
+    ("1.1113793747425387e-162",),
+    ("1.3407807929942596e154", "1.3407807929942596e154"),
+    ("9.480750960033984e+153", "9.480750960033984e+153"),
+    ("1e150", "1e-200"),
+    ("-1.1", "2.2"),
+    ("1.1113793747425387e-162",) * 4,
+    ("1.4916681462400413e-154", *("1.1113793747425387e-162",) * 16),
+    (*("1.1113793747425387e-162",) * 16, "1.4916681462400413e-154"),
+    ("1.4916681462400413e-154", *("1.1113793747425387e-162",) * 64),
+    ("1.5717277847026288e-162",) * 17,
+    ("0.1",) * 15,
+    ("0.1",) * 16,
+    ("0.1",) * 17,
+    ("0.1",) * 33,
+)
 LONG_LISTS: tuple[tuple[str, str, int], ...] = (
     ("0.1", "0.1", 200),
     ("1", "1.1102230246251565e-16", 200),
@@ -224,11 +260,14 @@ LONG_LISTS: tuple[tuple[str, str, int], ...] = (
 )
 EXACT_NUMBER: str = "the exact number"
 SHORTEST_TEXT: str = "the shortest text"
+ANY_TEXT: str = "a text of the number"
 PRODUCT_RULE: str = "the product"
 NEAREST_PRODUCT: str = "the nearest product"
 DIGITS_BESIDE_HALVES: tuple[int, ...] = (3, 8, 15, 16, 17)
 HALVES_EACH: int = 12
 SPREAD: int = 7_368_787
+HALVES_ALWAYS: dict[int, tuple[int, ...]] = {32: (115,), 64: ()}
+EVEN_HALVES: tuple[int, ...] = (15, 25, 45, 75, 2675)
 PROMOTED_QUOTIENTS: tuple[tuple[str | None, str | None], ...] = (
     ("9007199254740995", "3"),
     ("-9007199254740995", "3"),

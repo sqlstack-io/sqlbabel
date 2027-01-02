@@ -58,6 +58,10 @@ fn given(operation: Operation, operands: &[Node]) -> ZeroSigns {
         | Operation::FloatDivide { .. }
         | Operation::FloatRemainder { .. }
         | Operation::ListProduct { .. }
+        | Operation::ToFloat {
+            value: FloatSource::Double,
+            ..
+        }
         | Operation::FloatRound {
             rounding:
                 Rounding::HalfAwayFromZero | Rounding::HalfToEven | Rounding::TowardZero | Rounding::Up,
@@ -65,6 +69,10 @@ fn given(operation: Operation, operands: &[Node]) -> ZeroSigns {
             ..
         }
         | Operation::FloatRoundDecimals {
+            zero: ZeroSign::Kept,
+            ..
+        }
+        | Operation::FloatRoundTens {
             zero: ZeroSign::Kept,
             ..
         }
@@ -134,6 +142,10 @@ fn given(operation: Operation, operands: &[Node]) -> ZeroSigns {
             zero: ZeroSign::Dropped,
             ..
         }
+        | Operation::FloatRoundTens {
+            zero: ZeroSign::Dropped,
+            ..
+        }
         | Operation::FloatSign {
             zero: ZeroSign::Dropped,
             ..
@@ -144,12 +156,15 @@ fn given(operation: Operation, operands: &[Node]) -> ZeroSigns {
             ..
         }
         | Operation::ListLength {
-            of: LengthOf::Sizes | LengthOf::Squares | LengthOf::Largest,
+            of: LengthOf::Sizes | LengthOf::Squares | LengthOf::SquaresSum | LengthOf::Largest,
             ..
         }
         | Operation::Maths(MathsRules {
             function:
-                MathsFunction::LongSide | MathsFunction::ErrorFunctionRest | MathsFunction::LogGamma(_),
+                MathsFunction::LongSide
+                | MathsFunction::PowerOfTwo
+                | MathsFunction::ErrorFunctionRest
+                | MathsFunction::LogGamma(_),
             ..
         })
         | Operation::SeededRandom(_) => PLUS,
@@ -186,6 +201,7 @@ fn given(operation: Operation, operands: &[Node]) -> ZeroSigns {
         | Operation::FloatCheck { .. }
         | Operation::TruthAsNumber(_)
         | Operation::FloatToBigint { .. }
+        | Operation::WholePower { .. }
         | Operation::Bucket { .. } => NONE,
     }
 }

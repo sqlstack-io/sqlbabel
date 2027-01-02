@@ -1,18 +1,24 @@
-"""A rounding to decimals as the target does it, which a known difference names."""
+"""A rounding to decimals or tens as the written SQL does it, which a known difference names."""
 
 from __future__ import annotations
 
 from dataclasses import replace
 
 from scripts.form_progress.constants import (
+    EVEN_BY,
     ROUND_DECIMALS,
+    ROUND_TENS,
     ROUNDED_HALVES,
+    ROUNDING,
     ROUNDS_BY,
     RULE,
+    TENS_BY,
+    TENS_EVEN_BY,
     ZERO,
 )
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Operand
+from scripts.form_requirements.constants import ANY_TEXT, HALF_TO_EVEN
 
 
 def rounded_by(
@@ -22,8 +28,12 @@ def rounded_by(
     asked: Operand = requirement.asks
     if ROUNDED_HALVES not in differences or not isinstance(asked, Step):
         return None
-    if asked.operation != ROUND_DECIMALS:
+    settings: dict[str, object] = {**asked.settings}
+    to_even: bool = asked.settings.get(ROUNDING) == HALF_TO_EVEN
+    if asked.operation == ROUND_TENS and asked.settings[RULE] == ANY_TEXT:
+        settings[RULE] = (TENS_EVEN_BY if to_even else TENS_BY)[warehouse]
+    elif asked.operation == ROUND_DECIMALS:
+        settings[RULE], settings[ZERO] = (EVEN_BY if to_even else ROUNDS_BY)[warehouse]
+    else:
         return None
-    rule, zero = ROUNDS_BY[warehouse]
-    settings: dict[str, object] = {**asked.settings, RULE: rule, ZERO: zero}
     return replace(requirement, asks=replace(asked, settings=settings))

@@ -4,16 +4,17 @@
 form = "Divide, whole number"
 
 [not_covered.columns]
-"a function that can fail inside SAFE.DIV" = "a failure of its own, such as the root of a negative number, was not measured inside"
+"a DIV or MOD of BIGNUMERIC or of two types inside SAFE.DIV" = "a failure inside was not measured"
 "a ClickHouse dividend and divisor of which one is unsigned" = "gives a wrong number for large ones, unless the dividend is signed and has more bits"
 "DuckDB decimals" = "it divides them in floating point and cuts nothing"
 
 [[left_out]]
-claim = "a function that can fail inside SAFE.DIV"
+claim = "a DIV or MOD of BIGNUMERIC or of two types inside SAFE.DIV"
 warehouse = "bigquery"
 refused = [
-  { sql = "SAFE.DIV(ABS(a), b)", a = "int64", b = "int64" },
-  { sql = "SAFE.DIV(a, DIV(a, b))", a = "int64", b = "int64" },
+  { sql = "SAFE.DIV(a, DIV(a, b))", a = [76, 38], b = [76, 38] },
+  { sql = "SAFE.DIV(MOD(a, a), b)", a = "int64", b = [38, 9] },
+  { sql = "SAFE.DIV(DIV(a, b), b)", a = [38, 9], b = "int64" },
 ]
 read = { sql = "SAFE.DIV(a, b)", a = "int64", b = "int64" }
 
@@ -576,4 +577,156 @@ on_zero = "NULL, also when too large"
 hides = "beside NULL, not beside zero"
 types = [
   { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "SAFE.DIV(ABS(a), b)"
+operation = "whole-number divide"
+operands = [{ operation = "absolute value of a whole number", operands = ["a"] }, "b"]
+on_zero = "NULL, also when too large"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "SAFE.DIV(a, ABS(b))"
+operation = "whole-number divide"
+operands = ["a", { operation = "absolute value of a whole number", operands = ["b"] }]
+on_zero = "NULL, also when too large"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "SAFE.DIV(DIV(a, b), b)"
+operation = "whole-number divide"
+operands = [{ operation = "whole-number divide", operands = ["a", "b"], on_zero = "error" }, "b"]
+on_zero = "NULL, also when too large"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+  { a = [38, 9], b = [38, 9], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "SAFE.DIV(a, DIV(a, b))"
+operation = "whole-number divide"
+operands = ["a", { operation = "whole-number divide", operands = ["a", "b"], on_zero = "error" }]
+on_zero = "NULL, also when too large"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+  { a = [38, 9], b = [38, 9], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "SAFE.DIV(DIV(a, a), b)"
+operation = "whole-number divide"
+operands = [{ operation = "whole-number divide", operands = ["a", "a"], on_zero = "error" }, "b"]
+on_zero = "NULL, also when too large"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+  { a = [38, 9], b = [38, 9], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "SAFE.DIV(b, DIV(a, a))"
+operation = "whole-number divide"
+operands = ["b", { operation = "whole-number divide", operands = ["a", "a"], on_zero = "error" }]
+on_zero = "NULL, also when too large"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+  { a = [38, 9], b = [38, 9], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "SAFE.DIV(DIV(a, b), 7)"
+operation = "whole-number divide"
+operands = [{ operation = "whole-number divide", operands = ["a", "b"], on_zero = "error" }, "7"]
+on_zero = "NULL, also when too large"
+constant_type = "int64"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "SAFE.DIV(MOD(a, b), b)"
+operation = "whole-number divide"
+operands = [{ operation = "remainder", operands = ["a", "b"], on_zero = "error", sign = "the dividend's" }, "b"]
+on_zero = "NULL, also when too large"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+  { a = [38, 9], b = [38, 9], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "SAFE.DIV(a, MOD(a, b))"
+operation = "whole-number divide"
+operands = ["a", { operation = "remainder", operands = ["a", "b"], on_zero = "error", sign = "the dividend's" }]
+on_zero = "NULL, also when too large"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+  { a = [38, 9], b = [38, 9], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "SAFE.DIV(MOD(a, a), b)"
+operation = "whole-number divide"
+operands = [{ operation = "remainder", operands = ["a", "a"], on_zero = "error", sign = "the dividend's" }, "b"]
+on_zero = "NULL, also when too large"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+  { a = [38, 9], b = [38, 9], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "SAFE.DIV(b, MOD(a, a))"
+operation = "whole-number divide"
+operands = ["b", { operation = "remainder", operands = ["a", "a"], on_zero = "error", sign = "the dividend's" }]
+on_zero = "NULL, also when too large"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+  { a = [38, 9], b = [38, 9], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "SAFE.DIV(MOD(a, b), 7)"
+operation = "whole-number divide"
+operands = [{ operation = "remainder", operands = ["a", "b"], on_zero = "error", sign = "the dividend's" }, "7"]
+on_zero = "NULL, also when too large"
+constant_type = "int64"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
 ]

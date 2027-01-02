@@ -1,7 +1,8 @@
 use sqlbabel_tree::operations::models::{
-    FloatDivisor, FloatRemainderRule, NumberType, PastFloat, ToFloatRule,
+    DecimalType, FloatDivisor, FloatRemainderRule, FloatSource, FloatWidth, NumberType, Operation,
+    PastFloat, ToFloatRule,
 };
-use sqlbabel_tree::tree::models::{Node, Value};
+use sqlbabel_tree::tree::models::{DecimalConstant, Node, Value};
 use sqlbabel_tree::writing::errors::Refusal;
 use sqlbabel_tree::writing::models::Warehouse;
 
@@ -20,14 +21,37 @@ fn given_a_floating_point_remainder_when_writing_then_the_two_rules_never_stand_
             ToFloatRule::Nearest,
         )
     };
-    let power = |exponent: i16| FloatRemainderRule::Exact(FloatDivisor::PowerOfTwo(exponent));
+    let power = |exponent: i16| {
+        FloatRemainderRule::Exact(FloatWidth::Double, FloatDivisor::PowerOfTwo(exponent))
+    };
     let exact = || {
         float_remainder(
-            FloatRemainderRule::Exact(FloatDivisor::Any),
+            FloatRemainderRule::Exact(FloatWidth::Double, FloatDivisor::Any),
             plain_column("b"),
         )
     };
     let by_eight = |exponent: i16| float_remainder(power(exponent), whole(-8));
+    let near_two = |width: FloatWidth| {
+        let kind = DecimalType {
+            precision: 9,
+            scale: 8,
+        };
+        let divisor = Node::Operation {
+            operation: Operation::ToFloat {
+                value: FloatSource::Exact(NumberType::Decimal(kind)),
+                width,
+                rule: ToFloatRule::Nearest,
+            },
+            operands: vec![Node::Value(Value::Decimal(DecimalConstant {
+                unscaled: 200_000_001,
+                scale: 8,
+            }))],
+        };
+        float_remainder(
+            FloatRemainderRule::Exact(width, FloatDivisor::PowerOfTwo(1)),
+            divisor,
+        )
+    };
     let unknown = || float_remainder(power(3), plain_column("b"));
     let divided = || {
         float_remainder(
@@ -128,6 +152,23 @@ fn given_a_floating_point_remainder_when_writing_then_the_two_rules_never_stand_
             description: "the same where the power is not used",
             node: by_eight(2),
             warehouse: Warehouse::DuckDb,
+            allowed: Differences::Allowed,
+            expected_differences: Err(Refusal::WrongOperands {
+                operation: "remainder of floating-point numbers",
+                given: 2,
+            }),
+        },
+        DifferenceTestCase {
+            description: "2.00000001 is 2 in 32 bits",
+            node: near_two(FloatWidth::Single),
+            warehouse: Warehouse::ClickHouse,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "and is not 2 in 64 bits",
+            node: near_two(FloatWidth::Double),
+            warehouse: Warehouse::ClickHouse,
             allowed: Differences::Allowed,
             expected_differences: Err(Refusal::WrongOperands {
                 operation: "remainder of floating-point numbers",

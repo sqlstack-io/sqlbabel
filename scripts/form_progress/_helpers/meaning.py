@@ -18,6 +18,7 @@ from scripts.form_progress.constants import (
     ABSOLUTE_WHOLE,
     ADD,
     AS_DECIMAL,
+    BASE,
     BIGNUMERIC,
     BIGNUMERIC_LIMIT,
     BUCKET,
@@ -78,6 +79,7 @@ from scripts.form_progress.constants import (
     TRUTH_AS_NUMBER,
     WHOLE_DIVIDE,
     WHOLE_OPERATIONS,
+    WHOLE_POWER,
     WITH,
     WRAPS,
     ZERO,
@@ -436,6 +438,14 @@ def truth_of(*, step: Step, number: float | None) -> float | None:
     return float(is_infinite if step.operation == IS_INFINITE else math.isfinite(number))
 
 
+def _whole_power(*, step: Step, exponent: int, result: WholeType) -> Fraction:
+    """0 below zero, and the largest number of the type for every power past it."""
+    if exponent < 0:
+        return Fraction(0)
+    largest: int = whole_limits(result)[1]
+    return Fraction(min(step.settings[BASE] ** min(exponent, result.bits), largest))
+
+
 def _whole(*, step: Step, numbers: list[Fraction]) -> Fraction:
     if step.operation == ABSOLUTE_WHOLE:
         return abs(numbers[0])
@@ -448,6 +458,8 @@ def _whole(*, step: Step, numbers: list[Fraction]) -> Fraction:
         return Fraction(step.settings[WITH]) if is_replaced else numbers[0]
     if step.operation == BUCKET:
         return Fraction(sum(bound <= numbers[0] for bound in numbers[1:]))
+    if step.operation == WHOLE_POWER and isinstance(step.result, WholeType):
+        return _whole_power(step=step, exponent=int(numbers[0]), result=step.result)
     if step.operation == COUNT_BITS:
         return Fraction((int(numbers[0]) % 2 ** step.settings[COUNTED]).bit_count())
     if step.operation in COMMON:

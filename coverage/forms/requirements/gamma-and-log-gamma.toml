@@ -3,17 +3,7 @@
 form = "Gamma and log gamma"
 
 [not_covered.columns]
-"a whole number of more than 64 bits on ClickHouse" = "not measured"
 "a number that can be below zero, in lgamma on ClickHouse" = "its answer can be off by more than 2 beside a whole number below zero"
-
-[[left_out]]
-claim = "a whole number of more than 64 bits on ClickHouse"
-warehouse = "clickhouse"
-refused = [
-  { sql = "tgamma(a)", a = "int128" },
-  { sql = "tgamma(a)", a = "uint256" },
-]
-read = { sql = "tgamma(a)", a = "int64" }
 
 [[left_out]]
 claim = "a number that can be below zero, in lgamma on ClickHouse"
@@ -165,6 +155,10 @@ types = [
   { a = "uint32", as_float = { a = "nearest" }, result = "float64" },
   { a = "int64", as_float = { a = "nearest" }, result = "float64" },
   { a = "uint64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int128", as_float = { a = "digits to 64 bits, then divide" }, result = "float64" },
+  { a = "uint128", as_float = { a = "digits to 64 bits, then divide" }, result = "float64" },
+  { a = "int256", as_float = { a = "digits to 64 bits, then divide" }, result = "float64" },
+  { a = "uint256", as_float = { a = "digits to 64 bits, then divide" }, result = "float64" },
 ]
 
 [[requirement]]
@@ -194,6 +188,8 @@ types = [
   { a = "uint16", as_float = { a = "nearest" }, result = "float64" },
   { a = "uint32", as_float = { a = "nearest" }, result = "float64" },
   { a = "uint64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "uint128", as_float = { a = "digits to 64 bits, then divide" }, result = "float64" },
+  { a = "uint256", as_float = { a = "digits to 64 bits, then divide" }, result = "float64" },
 ]
 
 [[requirement]]

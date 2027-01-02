@@ -9,8 +9,9 @@ use crate::recipes::_helpers::functions::count_bits::count_bits;
 use crate::recipes::_helpers::functions::gcd_lcm::gcd_lcm;
 use crate::recipes::_helpers::functions::to_whole::to_whole;
 use crate::recipes::_helpers::functions::whole_digits::whole_digits;
+use crate::recipes::_helpers::functions::whole_power::whole_power;
 
-/// A bucket number, a count of the 1 bits, a greatest common divisor or lowest common multiple, digits in another base, or a number that takes the place of another. `None` for any other operation.
+/// A bucket number, a count of the 1 bits, a whole power, a greatest common divisor or lowest common multiple, digits in another base, or a number that takes the place of another. `None` for any other operation.
 pub(crate) fn whole_function(operation: Operation) -> Option<Vec<Piece>> {
     match operation {
         Operation::Bucket { .. } => bucket(operation),
@@ -20,6 +21,11 @@ pub(crate) fn whole_function(operation: Operation) -> Option<Vec<Piece>> {
             result,
         } => count_bits(value, counted, result),
         Operation::Common { .. } => gcd_lcm(operation),
+        Operation::WholePower {
+            base,
+            value,
+            result,
+        } => whole_power(base, value, result),
         Operation::WholeDigits { .. } => whole_digits(operation),
         Operation::WholeReplace { replaced, with, .. } => Some(replaced_whole(replaced, with)),
         Operation::DecimalWithin {

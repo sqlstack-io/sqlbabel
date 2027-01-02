@@ -119,6 +119,7 @@ ERROR_FUNCTION: str = "error function"
 ERROR_REST: str = "1 less the error function"
 GAMMA: str = "gamma"
 LOG_GAMMA: str = "logarithm of gamma"
+POWER_OF_TWO: str = "2 to the power of a number"
 MATHS_LIMITS: dict[str, dict[str, int]] = {
     LONG_SIDE: {
         "snowflake": 2,
@@ -146,6 +147,9 @@ MATHS_LIMITS: dict[str, dict[str, int]] = {
     ERROR_REST: {"postgres": 3, "clickhouse": 3},
     GAMMA: {"postgres": 9, "clickhouse": 6, "duckdb": 6},
     LOG_GAMMA: {"postgres": 3, "clickhouse": 3, "duckdb": 3},
+    POWER_OF_TWO: dict.fromkeys(
+        ("snowflake", "databricks", "bigquery", "postgres", "clickhouse", "duckdb"), 1
+    ),
 }
 LOG_GAMMA_GAP: float = 3e-13
 MAX_ULPS_NEAR_ONE: str = "measured_max_ulps_near_one"
@@ -242,6 +246,8 @@ HARD_NUMBERS: dict[str, tuple[tuple[str, ...], ...]] = {
         ("nan",),
     ),
     SECANT: (
+        ("1.8745193231428786e+75",),
+        ("1.6323983240688975e+275",),
         ("3.157272672070141e+116",),
         ("7.866212243270016e+202",),
         ("1.7942753299789477e+212",),
@@ -288,6 +294,9 @@ HARD_NUMBERS: dict[str, tuple[tuple[str, ...], ...]] = {
         ("nan",),
     ),
     COSECANT: (
+        ("-2.235426152504689e+211",),
+        ("-5.692994544489613e+247",),
+        ("3.1713326902164618e+87",),
         ("9024943372291788.0",),
         ("1.024216355181721e+174",),
         ("1.1573361978477008e+276",),
@@ -337,6 +346,35 @@ HARD_NUMBERS: dict[str, tuple[tuple[str, ...], ...]] = {
         ("inf",),
         ("-inf",),
         ("nan",),
+    ),
+    POWER_OF_TWO: (
+        ("0",),
+        ("-0.0",),
+        ("inf",),
+        ("-inf",),
+        ("nan",),
+        ("1",),
+        ("-1",),
+        ("0.5",),
+        ("-0.5",),
+        ("3.3",),
+        ("-1.6253363429941814",),
+        ("5e-324",),
+        ("-5e-324",),
+        ("1e-20",),
+        ("1023",),
+        ("1023.9999999999999",),
+        ("1024",),
+        ("1024.0000000000002",),
+        ("-1022",),
+        ("-1024.717735564456",),
+        ("-1025.5158294320433",),
+        ("-1074",),
+        ("-1074.9999999999998",),
+        ("-1075",),
+        ("-1075.0000000000002",),
+        ("1.7976931348623157e308",),
+        ("-1.7976931348623157e308",),
     ),
     ERROR_FUNCTION: (
         ("0",),
@@ -502,14 +540,14 @@ HARD_NUMBERS: dict[str, tuple[tuple[str, ...], ...]] = {
         ("-734.9999999999998",),
     ),
 }
-POLE_WAREHOUSES: tuple[str, ...] = ("snowflake", "duckdb")
+POLE_WAREHOUSES: tuple[str, ...] = (SNOWFLAKE, DATABRICKS, "duckdb")
 POLE_LIMITS: tuple[tuple[float, int], ...] = (
     (1e17, 150_000),
     (1e16, 42_000),
     (1e15, 7_500),
-    (1e14, 700),
-    (1e13, 50),
-    (1e12, 6),
+    (1e14, 800),
+    (1e13, 60),
+    (1e12, 10),
 )
 SPECIAL_BASES: tuple[str, ...] = (
     *("0", "-0.0", "1", "-1", "2", "-2", "0.5", "-0.5", "inf", "-inf", "nan"),
@@ -569,6 +607,7 @@ FLOAT_EXTREMES: tuple[str, ...] = (GREATEST_FLOAT, LEAST_FLOAT)
 NULLS: str = "nulls"
 SKIPPED: str = "skipped"
 WINS: str = "wins"
+GIVES_FIRST: str = "gives the first side"
 NAN: str = "nan"
 NO_NAN: str = "none"
 ROUND: str = "round"
@@ -576,6 +615,7 @@ DIGITS: str = "digits"
 ROUND_QUOTIENT: str = "round a PostgreSQL divide"
 SAME_VALUE: str = "same value"
 COUNT_BITS: str = "count of the 1 bits"
+WHOLE_POWER: str = "whole power that stops at the largest number"
 WHOLE_DIGITS: str = "digits of a whole number"
 BASE: str = "base"
 BINARY: int = 2
@@ -673,9 +713,11 @@ HARD_REMAINDERS: tuple[tuple[float, float], ...] = (
     (9007199254740993.0, 2.0),
 )
 WHOLE_FROM: tuple[int, int] = (2**52, 2**53)
+BESIDE_REMAINDER: str = repr(2.0**127)
 NEGATE_FLOAT: str = "negate a floating-point number"
 ROUND_FLOAT: str = "round a floating-point number"
 ROUND_DECIMALS: str = "round a floating-point number to decimals"
+ROUND_TENS: str = "round a floating-point number to tens"
 ROUND_TO_BIGINT: str = "round a floating-point number into a BIGINT"
 ENDS: str = "ends"
 POSSIBLE: str = "possible"
@@ -778,10 +820,12 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     ERROR_REST: (PAST, MAX_ULPS),
     GAMMA: (AT_POLE, PAST, MAX_ULPS),
     LOG_GAMMA: (AT_POLE, PAST, MAX_ULPS),
+    POWER_OF_TWO: (PAST, MAX_ULPS),
     ROUND: (DIGITS, ROUNDING, PAST),
     **dict.fromkeys(EXTREMES, (NULLS,)),
     **dict.fromkeys(FLOAT_EXTREMES, (NULLS, NAN)),
     COUNT_BITS: (COUNTED,),
+    WHOLE_POWER: (BASE,),
     BUCKET: (),
     BUCKET_FLOAT: (NAN,),
     WHOLE_DIGITS: (BASE, DIGITS_BELOW_ZERO, LETTERS, WHOLE_GROUPS_OF),
@@ -801,7 +845,8 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     FLOAT_REMAINDER: (RULE, ON_ZERO, PAST),
     NEGATE_FLOAT: (),
     ROUND_FLOAT: (ROUNDING, ZERO),
-    ROUND_DECIMALS: (DIGITS, RULE, ZERO),
+    ROUND_DECIMALS: (DIGITS, ROUNDING, RULE, ZERO),
+    ROUND_TENS: (DIGITS, ROUNDING, RULE, ZERO),
     ROUND_TO_BIGINT: (ROUNDING,),
     AS_FLOAT: (RULE,),
 }
@@ -859,6 +904,21 @@ ROUNDS_BY: dict[str, tuple[str, str]] = {
     "postgres": (SHORTEST_TEXT, DROPS_SIGN),
     "snowflake": (NEAREST_PRODUCT, DROPS_SIGN),
 }
+TENS_BY: dict[str, str] = {
+    "bigquery": EXACT_NUMBER,
+    "clickhouse": SHORTEST_TEXT,
+    "duckdb": SHORTEST_TEXT,
+    "postgres": EXACT_NUMBER,
+    "snowflake": EXACT_NUMBER,
+}
+EVEN_BY: dict[str, tuple[str, str]] = {
+    "bigquery": (EXACT_NUMBER, DROPS_SIGN),
+    "clickhouse": (SHORTEST_TEXT, DROPS_SIGN),
+    "databricks": (SHORTEST_TEXT, DROPS_SIGN),
+    "postgres": (SHORTEST_TEXT, DROPS_SIGN),
+    "snowflake": (EXACT_NUMBER, DROPS_SIGN),
+}
+TENS_EVEN_BY: dict[str, str] = {**TENS_BY, "postgres": SHORTEST_TEXT}
 ZERO_SIGN: str = "sign of a zero on BigQuery"
 ZERO_SIGN_INSIDE: str = "number changed by the sign of a zero on BigQuery"
 ZERO_SIGNS: frozenset[str] = frozenset({ZERO_SIGN, ZERO_SIGN_INSIDE})

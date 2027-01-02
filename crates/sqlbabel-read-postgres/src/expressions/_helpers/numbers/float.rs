@@ -35,7 +35,7 @@ pub(crate) fn float_arithmetic(
     Ok((node, Kind::Float(width)))
 }
 
-/// A divide in floating point, with what the SQL around it asks for on zero. In 32 bits one that does not fail on zero is not read yet.
+/// A divide in floating point, with what the SQL around it asks for on zero.
 pub(crate) fn float_divide(
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),
@@ -44,9 +44,6 @@ pub(crate) fn float_divide(
     let width = width(left_kind, right_kind);
     let past = PastFloat::Error;
     let on_zero = float_on_zero(on_zero, FloatOnZero::ErrorUnlessNan);
-    if width != FloatWidth::Double && on_zero != FloatOnZero::ErrorUnlessNan {
-        return Err(Unread::UnsupportedTypes);
-    }
     let node = between(
         Operation::FloatDivide {
             width,

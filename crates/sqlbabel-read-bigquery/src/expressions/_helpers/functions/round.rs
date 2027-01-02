@@ -9,7 +9,9 @@ use sqlbabel_tree::operations::models::{
 };
 use sqlbabel_tree::tree::models::{Node, TypedColumn, Unread};
 
-use crate::expressions::_helpers::numbers::float::{float_round, float_round_decimals, to_float};
+use crate::expressions::_helpers::numbers::float::{
+    float_round, float_round_decimals, float_round_tens, to_float,
+};
 use crate::expressions::_helpers::operators::arithmetic::BIGNUMERIC;
 use crate::expressions::_helpers::operators::divide::{NUMERIC, is_numeric};
 use crate::expressions::_helpers::reading::typed::typed;
@@ -63,6 +65,9 @@ pub(crate) fn round(
         Kind::Decimal(decimal) => decimal,
         Kind::Float(width) if digits == 0 && matches!(call.args.as_slice(), [_] | [_, _]) => {
             return float_round(node, width, rounding);
+        }
+        Kind::Float(width) if digits < 0 && matches!(call.args.as_slice(), [_, _]) => {
+            return float_round_tens(node, width, digits, rounding);
         }
         Kind::Float(width)
             if rounding == Rounding::HalfAwayFromZero && matches!(call.args.as_slice(), [_, _]) =>

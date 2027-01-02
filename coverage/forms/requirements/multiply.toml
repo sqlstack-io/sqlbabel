@@ -3,18 +3,23 @@
 # its hold every digit. A change here needs a reviewer's approval.
 form = "Multiply"
 
-[not_covered.features]
-"ch.functions.distance.l2squarednorm" = "writes a vector length elsewhere with a multiply; waits for vectors"
-"ch.functions.arithmetic.multiplydecimal" = "answers in 76 digits and cuts decimals off; its meaning is not measured yet"
+[not_covered.columns]
+"a ClickHouse multiplyDecimal of more than 38 digits, with more decimals than the product has, of a calculation, or inside one" = "its 76 digits do not fit the other warehouses"
 
 [[left_out]]
-claim = "ch.functions.arithmetic.multiplydecimal"
+claim = "a ClickHouse multiplyDecimal of more than 38 digits, with more decimals than the product has, of a calculation, or inside one"
 warehouse = "clickhouse"
 refused = [
-  { sql = "multiplyDecimal(a, b)", a = [10, 2], b = [10, 2] },
-  { sql = "multiplyDecimal(a, b, 4)", a = [10, 2], b = [10, 2] },
+  { sql = "multiplyDecimal(a, b)", a = [20, 2], b = [19, 3] },
+  { sql = "multiplyDecimal(a, b, 5)", a = [10, 2], b = [10, 2] },
+  { sql = "multiplyDecimal(a + b, b)", a = [10, 2], b = [10, 2] },
+  { sql = "multiplyDecimal(a, b) + b", a = [10, 2], b = [10, 2] },
+  { sql = "-multiplyDecimal(a, b)", a = [10, 2], b = [10, 2] },
+  { sql = "abs(multiplyDecimal(a, b))", a = [10, 2], b = [10, 2] },
+  { sql = "sign(multiplyDecimal(a, b))", a = [10, 2], b = [10, 2] },
+  { sql = "round(multiplyDecimal(a, b), 1)", a = [10, 2], b = [10, 2] },
 ]
-read = { sql = "a * b", a = [10, 2], b = [10, 2] }
+read = { sql = "multiplyDecimal(a, b)", a = [20, 2], b = [18, 3] }
 
 [[requirement]]
 warehouse = "snowflake"
@@ -2068,4 +2073,84 @@ operands = ["a", { operation = "exact divide", operands = ["b", "b"], rounding =
 types = [
   { a = [10, 2], b = [5, 2], inner = [13, 8], result = [18, 10] },
   { a = [5, 0], b = [9, 4], inner = [23, 14], result = [28, 14] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.multiplydecimal"]
+sql = "multiplyDecimal(a, b)"
+operation = "round"
+operands = [{ operation = "multiply", operands = ["a", "b"] }]
+digits = 3
+rounding = "toward zero"
+types = [
+  { a = [10, 2], b = [10, 3], inner = [20, 5], result = [18, 3], answer_type = [76, 3] },
+  { a = [20, 2], b = [18, 3], inner = [38, 5], result = [36, 3], answer_type = [76, 3] },
+  { a = [5, 1], b = [9, 3], inner = [14, 4], result = [13, 3], answer_type = [76, 3] },
+  { a = [3, 3], b = [18, 2], inner = [21, 5], result = [19, 3], answer_type = [76, 3] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.multiplydecimal"]
+sql = "multiplyDecimal(a, b)"
+operation = "round"
+operands = [{ operation = "multiply", operands = ["a", "b"] }]
+digits = 2
+rounding = "toward zero"
+types = [
+  { a = [10, 2], b = [10, 2], inner = [20, 4], result = [18, 2], answer_type = [76, 2] },
+  { a = [28, 1], b = [10, 2], inner = [38, 3], result = [37, 2], answer_type = [76, 2] },
+  { a = [4, 2], b = [4, 2], inner = [8, 4], result = [6, 2], answer_type = [76, 2] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.multiplydecimal"]
+sql = "multiplyDecimal(a, b, 0)"
+operation = "round"
+operands = [{ operation = "multiply", operands = ["a", "b"] }]
+digits = 0
+rounding = "toward zero"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [15, 4], result = [11, 0], answer_type = [76, 0] },
+  { a = [18, 6], b = [18, 6], inner = [36, 12], result = [24, 0], answer_type = [76, 0] },
+  { a = [20, 8], b = [18, 2], inner = [38, 10], result = [28, 0], answer_type = [76, 0] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.multiplydecimal"]
+sql = "multiplyDecimal(a, b, 4)"
+operation = "multiply"
+operands = ["a", "b"]
+types = [
+  { a = [10, 2], b = [5, 2], result = [15, 4], answer_type = [76, 4] },
+  { a = [9, 0], b = [18, 4], result = [27, 4], answer_type = [76, 4] },
+  { a = [20, 2], b = [18, 2], result = [38, 4], answer_type = [76, 4] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.multiplydecimal"]
+sql = "multiplyDecimal(b, a, 1)"
+operation = "round"
+operands = [{ operation = "multiply", operands = ["b", "a"] }]
+digits = 1
+rounding = "toward zero"
+types = [
+  { a = [10, 2], b = [18, 6], inner = [28, 8], result = [21, 1], answer_type = [76, 1] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.distance.l2squarednorm"]
+sql = "L2SquaredNorm(a)"
+operation = "length of a list as a vector"
+operands = ["a"]
+of = "sum of the squares"
+past = "infinity or zero"
+list_nulls = "never"
+types = [
+  { a = "float64 list", result = "float64" },
 ]

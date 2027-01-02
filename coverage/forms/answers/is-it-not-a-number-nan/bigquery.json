@@ -1,6 +1,6 @@
 {
 "engine":"managed service, no version",
-"recorded":"2027-01-01",
+"recorded":"2027-01-02",
 "statement":"SELECT i, CAST({sql} AS STRING) AS answer FROM (SELECT i, CAST(c0 AS NUMERIC) AS `a` FROM UNNEST([STRUCT<i INT64, c0 STRING>(0,'1')])) AS t",
 "inputs":[
 [[null],["0.0"],["-0.0"],["1.0"],["3.0"],["0.1"],["-1.5"],["inf"],["-inf"],["nan"],["1.7976931348623157e+308"],["-1.7976931348623157e+308"],["5e-324"],["9007199254740992.0"]],

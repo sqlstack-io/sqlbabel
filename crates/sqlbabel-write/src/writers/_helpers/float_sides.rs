@@ -38,7 +38,7 @@ pub(crate) fn without_conversions(operands: Vec<Node>, warehouse: Warehouse) -> 
     sides
 }
 
-/// `operands` of a greatest or a least without each conversion `warehouse` makes by itself. ClickHouse makes none there. Where NaN is not `usual`, the sides are written with their signs changed, and only a floating-point 0 has a sign to change. Then only a number written in the query is written shorter.
+/// `operands` of a greatest or a least without each conversion `warehouse` makes by itself. ClickHouse makes none there. Where NaN is not `usual`, the sides are compared, or written with their signs changed, and only a floating-point 0 has a sign to change. Then only a number written in the query is written shorter.
 pub(crate) fn extreme_without_conversions(
     operands: Vec<Node>,
     usual: bool,
@@ -128,6 +128,7 @@ fn converts_itself(
         (FloatSource::Exact(NumberType::Whole(whole)), FloatWidth::Double) => {
             warehouse != Warehouse::ClickHouse || whole.bits <= ONCE_ROUNDED_BITS
         }
+        (FloatSource::Double, _) => false,
         (_, FloatWidth::Single) => warehouse == Warehouse::DuckDb,
     }
 }

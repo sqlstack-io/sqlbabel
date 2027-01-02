@@ -1,15 +1,37 @@
 //! `float_round_decimals`: Snowflake's SQL for rounding a floating-point number to decimals.
 
-use sqlbabel_tree::operations::models::{DecimalsRule, ZeroSign};
+use sqlbabel_tree::operations::main::sql::filled_numbers::filled_numbers;
+use sqlbabel_tree::operations::models::{DecimalsRule, FloatWidth, Rounding, ZeroSign};
 use sqlbabel_tree::writing::models::Piece;
 
-/// Its `ROUND` gives infinity when the product with a power of ten is too large, so a number without decimals is left as it is.
+/// Its `ROUND` gives infinity when the product with a power of ten is too large, so a number without decimals is left as it is. Halves to even need a NUMBER, where the part after the point has room for 30 decimals.
 pub(crate) fn float_round_decimals(
+    (width, rounding): (FloatWidth, Rounding),
     decimals: u8,
     rule: DecimalsRule,
     zero: ZeroSign,
 ) -> Option<Vec<Piece>> {
-    (rule == DecimalsRule::NearestProduct && zero == ZeroSign::Dropped).then(|| {
+    if rounding == Rounding::HalfToEven {
+        let is_own =
+            (width, rule, zero) == (FloatWidth::Double, DecimalsRule::Exact, ZeroSign::Dropped);
+        return if is_own {
+            filled_numbers(
+                "CASE WHEN ABS(#) < 4503599627370496 THEN TO_DOUBLE(CAST(TRUNC(#) AS NUMBER(38, 0)) + ROUND(CAST(# - TRUNC(#) AS NUMBER(38, 30)), {0}, 'HALF_TO_EVEN')) ELSE # END",
+                &[decimals.into()],
+            )
+        } else {
+            None
+        };
+    }
+    if rounding != Rounding::HalfAwayFromZero {
+        return None;
+    }
+    let own = (
+        FloatWidth::Double,
+        DecimalsRule::NearestProduct,
+        ZeroSign::Dropped,
+    );
+    ((width, rule, zero) == own).then(|| {
         vec![
             Piece::Sql("CASE WHEN ABS("),
             Piece::Operand(0),

@@ -156,6 +156,7 @@ fn operation_shape(operation: Operation) -> Json {
             "of": match of {
                 LengthOf::Sizes => "sum of the sizes",
                 LengthOf::Squares => "root of the sum of the squares",
+                LengthOf::SquaresSum => "sum of the squares",
                 LengthOf::Largest => "largest size",
             },
             "past": past_float(past),
@@ -264,15 +265,19 @@ fn operation_shape(operation: Operation) -> Json {
             "past": past_float(past),
         }),
         Operation::FloatRemainder { rule, on_zero } => {
-            let (rule, divisor, past) = match rule {
-                FloatRemainderRule::Exact(FloatDivisor::Any) => ("exact", None, "never"),
-                FloatRemainderRule::Exact(FloatDivisor::PowerOfTwo(exponent)) => {
-                    ("exact", Some(exponent), "never")
+            let (width, rule, divisor, past) = match rule {
+                FloatRemainderRule::Exact(width, FloatDivisor::Any) => {
+                    (width, "exact", None, "never")
                 }
-                FloatRemainderRule::Divided(past) => ("divided", None, past_float(past)),
+                FloatRemainderRule::Exact(width, FloatDivisor::PowerOfTwo(exponent)) => {
+                    (width, "exact", Some(exponent), "never")
+                }
+                FloatRemainderRule::Divided(past) => {
+                    (FloatWidth::Double, "divided", None, past_float(past))
+                }
             };
             json!({
-                "result": float(FloatWidth::Double),
+                "result": float(width),
                 "rule": rule,
                 "divisor_exponent": divisor,
                 "on_zero": match on_zero {
@@ -342,6 +347,11 @@ fn operation_shape(operation: Operation) -> Json {
             },
             "whole_groups_of": whole_groups_of,
         }),
+        Operation::WholePower {
+            base,
+            value,
+            result,
+        } => json!({"value": whole(value), "base": base, "result": whole(result)}),
         Operation::CountBits {
             value,
             counted,
@@ -417,24 +427,35 @@ fn operation_shape(operation: Operation) -> Json {
             },
         }),
         Operation::FloatRoundDecimals {
+            width,
             decimals,
+            rounding,
             rule,
             zero,
         } => json!({
             "digits": decimals,
+            "result": float(width),
+            "rounding": rounding_name(rounding),
+            "rule": decimals_rule(rule),
+            "zero": zero_name(zero),
+        }),
+        Operation::FloatRoundTens {
+            tens,
+            rounding,
+            rule,
+            zero,
+        } => json!({
+            "digits": -i16::from(tens),
             "result": float(FloatWidth::Double),
-            "rule": match rule {
-                DecimalsRule::Exact => "the exact number",
-                DecimalsRule::ShortestText => "the shortest text",
-                DecimalsRule::Product => "the product",
-                DecimalsRule::NearestProduct => "the nearest product",
-            },
+            "rounding": rounding_name(rounding),
+            "rule": decimals_rule(rule),
             "zero": zero_name(zero),
         }),
         Operation::ToFloat { value, width, rule } => json!({
             "value": match value {
                 FloatSource::Exact(kind) => exact(kind),
                 FloatSource::Single => float(FloatWidth::Single),
+                FloatSource::Double => float(FloatWidth::Double),
             },
             "result": float(width),
             "rule": match rule {
@@ -470,6 +491,7 @@ fn operation_shape(operation: Operation) -> Json {
                     "nan": match nan {
                         NanBeside::Wins => "wins",
                         NanBeside::Skipped => "skipped",
+                        NanBeside::First => "gives the first side",
                     },
                     "result": float(width),
                 }),
@@ -610,7 +632,8 @@ fn maths_shape(rules: MathsRules) -> Json {
         MathsFunction::LongSide
         | MathsFunction::Secant
         | MathsFunction::ErrorFunction
-        | MathsFunction::ErrorFunctionRest => None,
+        | MathsFunction::ErrorFunctionRest
+        | MathsFunction::PowerOfTwo => None,
         MathsFunction::Gamma(AtPole::Error) | MathsFunction::LogGamma(AtPole::Error) => {
             Some(("at_pole", "error"))
         }
@@ -668,5 +691,15 @@ fn cast_null(null: CastNull) -> &'static str {
         CastNull::Null => "NULL",
         CastNull::Error => "error",
         CastNull::NullOrError => "NULL or error",
+    }
+}
+
+fn decimals_rule(rule: DecimalsRule) -> &'static str {
+    match rule {
+        DecimalsRule::Exact => "the exact number",
+        DecimalsRule::ShortestText => "the shortest text",
+        DecimalsRule::AnyText => "a text of the number",
+        DecimalsRule::Product => "the product",
+        DecimalsRule::NearestProduct => "the nearest product",
     }
 }

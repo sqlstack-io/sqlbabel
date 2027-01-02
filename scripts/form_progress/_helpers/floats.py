@@ -13,11 +13,7 @@ from scripts.form_progress._helpers.meaning import (
     values_of,
     worked_out,
 )
-from scripts.form_progress._helpers.steps import (
-    constant_of,
-    is_float_answer,
-    kind_of,
-)
+from scripts.form_progress._helpers.steps import constant_of, is_float_answer, kind_of
 from scripts.form_progress.constants import (
     ABSOLUTE_FLOAT,
     ALWAYS,
@@ -40,6 +36,7 @@ from scripts.form_progress.constants import (
     FLOAT_OPERATIONS,
     FLOAT_REMAINDER,
     GAMMA,
+    GIVES_FIRST,
     GREATEST_FLOAT,
     INFINITY_OR_ZERO,
     KEEPS_SIGN,
@@ -68,6 +65,7 @@ from scripts.form_progress.constants import (
     REPLACES,
     ROUND_DECIMALS,
     ROUND_FLOAT,
+    ROUND_TENS,
     ROUND_TO_BIGINT,
     ROUNDING,
     RULE,
@@ -225,12 +223,15 @@ def _root(*, step: Step, number: float) -> tuple[float | None, frozenset[str]]:
 
 
 def _rounded(*, step: Step, number: float) -> float:
-    """To a whole number, or to decimals as the warehouse's own function does it."""
+    """To a whole number, or to decimals or tens as the warehouse's own function does it."""
     keeps_sign: bool = step.settings[ZERO] == KEEPS_SIGN
     if step.operation == ROUND_FLOAT:
         return rounded_float(value=number, rounding=step.settings[ROUNDING], keeps_sign=keeps_sign)
     cut: float = rounded_decimals(
-        value=number, decimals=step.settings[DIGITS], rule=step.settings[RULE]
+        value=number,
+        decimals=step.settings[DIGITS],
+        rule=step.settings[RULE],
+        rounding=step.settings[ROUNDING],
     )
     return cut if cut or keeps_sign else 0.0
 
@@ -377,6 +378,8 @@ def _answers_beside_null(*, step: Step, sides: list[WorkedFloat]) -> bool:
 
 def _first_extreme(*, step: Step, numbers: list[float]) -> float | None:
     """The first of the greatest or least numbers, so 0 beside -0 keeps the sign it comes with."""
+    if step.settings[NAN] == GIVES_FIRST and any(math.isnan(number) for number in numbers):
+        return numbers[0]
     ordered: list[float] = [number for number in numbers if not math.isnan(number)]
     if len(ordered) < len(numbers) and (step.settings[NAN] == WINS or not ordered):
         return math.nan
@@ -518,7 +521,9 @@ def _worked(
         return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)
     if operand.operation in (AS_FLOAT, NEGATE_FLOAT):
         return WorkedFloat(
-            number=-numbers[0] if operand.operation == NEGATE_FLOAT else numbers[0],
+            number=-numbers[0]
+            if operand.operation == NEGATE_FLOAT
+            else float_of(text=repr(numbers[0]), kind=kind),
             errors=errors,
             past=past,
             too_large=too_large,
@@ -557,8 +562,8 @@ def _worked(
             past=past or found_maths.past,
             too_large=too_large,
         )
-    if operand.operation in (ROUND_FLOAT, ROUND_DECIMALS):
-        cut: float = _rounded(step=operand, number=numbers[0])
+    if operand.operation in (ROUND_FLOAT, ROUND_DECIMALS, ROUND_TENS):
+        cut: float = float_of(text=repr(_rounded(step=operand, number=numbers[0])), kind=kind)
         return WorkedFloat(number=cut, errors=errors, past=past, too_large=too_large)
     if operand.operation in FLOAT_DIVIDES and _fails_on_zero(step=operand, numbers=numbers):
         errors |= {DIVIDE_BY_ZERO}

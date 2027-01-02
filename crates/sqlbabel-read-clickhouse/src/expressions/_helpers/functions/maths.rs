@@ -1,4 +1,4 @@
-//! `hypot`, `log1p`, `erf`, `erfc`, `tgamma` and `lgamma`.
+//! `hypot`, `log1p`, `erf`, `erfc`, `tgamma`, `lgamma` and `exp2`.
 
 use sqlbabel_tree::operations::models::{
     FloatSource, FloatWidth, MathsFunction, MathsRules, NumberType, Operation, PastFloat,
@@ -8,12 +8,12 @@ use sqlbabel_tree::tree::models::{Node, Unread, Value};
 use crate::expressions::_helpers::numbers::float::{is_long, to_float};
 use crate::expressions::models::Kind;
 
-/// They answer in 64-bit floating point, and take no whole number of more than 64 bits. `lgamma` can be off by more than 2 beside a whole number below zero, so it is read only for an operand that cannot be below zero.
+/// They answer in 64-bit floating point, and only `hypot` takes no whole number of more than 64 bits. `lgamma` can be off by more than 2 beside a whole number below zero, so it is read only for an operand that cannot be below zero.
 pub(crate) fn maths(
     function: MathsFunction,
     sides: Vec<(Node, Kind)>,
 ) -> Result<(Node, Kind), Unread> {
-    if sides.iter().any(|(_, kind)| is_long(*kind)) {
+    if function == MathsFunction::LongSide && sides.iter().any(|(_, kind)| is_long(*kind)) {
         return Err(Unread::UnsupportedTypes);
     }
     let width = FloatWidth::Double;

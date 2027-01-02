@@ -98,10 +98,43 @@ _FLOAT_LEFT, _FLOAT_RIGHT, _UNMARKED = parse_requirements(
         converted='as_float = { inner = "nearest" }, ',
     )
 )
+_ROOT_ENTRY: str = """
+[[requirement]]
+warehouse = "snowflake"
+features = ["divide"]
+sql = "{sql}"
+operation = "divide floating-point numbers"
+operands = [{operands}]
+on_zero = "{on_zero}"
+past = "infinity or zero"
+{mark}types = [{{ a = "float64", b = "float64", inner = "float64", result = "float64" }}]
+"""
+_ROOT: str = '{ operation = "square root", operands = ["a"], below_zero = "error" }'
+_ROOT_LEFT, _ROOT_RIGHT, _ROOT_SHOWN, _ROOT_UNMARKED = parse_requirements(
+    'form = "Divide"\n'
+    + _ROOT_ENTRY.format(
+        sql="DIV0(SQRT(a), b)", operands=_ROOT + ', "b"', on_zero="zero", mark=_MARK
+    )
+    + _ROOT_ENTRY.format(
+        sql="DIV0(b, SQRT(a))", operands='"b", ' + _ROOT, on_zero="zero", mark=_MARK
+    )
+    + _ROOT_ENTRY.format(
+        sql="DIV0NULL(SQRT(a), b)",
+        operands=_ROOT + ', "b"',
+        on_zero="zero even for NULL",
+        mark=_MARK,
+    )
+    + _ROOT_ENTRY.format(sql="DIV0(SQRT(a), b)", operands=_ROOT + ', "b"', on_zero="zero", mark="")
+)
 _LARGEST_FLOAT: str = "1.7976931348623157e308"
 _LARGEST: str = "9223372036854775807"
 _TOO_LARGE: Answer = {"error": "out of range"}
 _MISSED: str = "number too large that went unnoticed"
+_NEGATIVE: Answer = {"error": "square root of a negative number"}
+_ROOT_NAMES: list[str] = [
+    "outside what floating point holds",
+    "square root of a negative number that went unnoticed",
+]
 _NAMES: list[str] = [
     "answer too large for its type",
     "last digits of a power",
@@ -312,6 +345,127 @@ def test_given_a_failure_inside_a_safe_function_when_judged_then_only_null_besid
     ids=lambda case: case.description,
 )
 def test_given_a_float_sum_too_large_when_it_has_no_mark_then_only_null_beside_it_excuses_it(
+    test_case: FloatRowTestCase,
+) -> None:
+    found: str = direction_of(test_case=test_case, column={"float": 64})
+    assert found == test_case.expected_outcome
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        FloatRowTestCase(
+            "root over NULL",
+            _ROOT_LEFT,
+            ("-1.0", None),
+            None,
+            _NEGATIVE,
+            _ROOT_NAMES,
+            "known_difference",
+        ),
+        FloatRowTestCase(
+            "root over 0",
+            _ROOT_LEFT,
+            ("-1.0", "0.0"),
+            None,
+            _NEGATIVE,
+            _ROOT_NAMES,
+            "wrong",
+        ),
+        FloatRowTestCase(
+            "root over 0 gives 0",
+            _ROOT_LEFT,
+            ("-1.0", "0.0"),
+            "0.0",
+            _NEGATIVE,
+            _ROOT_NAMES,
+            "wrong",
+        ),
+        FloatRowTestCase(
+            "root over 2",
+            _ROOT_LEFT,
+            ("-1.0", "2.0"),
+            None,
+            _NEGATIVE,
+            _ROOT_NAMES,
+            "wrong",
+        ),
+        FloatRowTestCase(
+            "NULL over a root",
+            _ROOT_RIGHT,
+            ("-1.0", None),
+            None,
+            _NEGATIVE,
+            _ROOT_NAMES,
+            "known_difference",
+        ),
+        FloatRowTestCase(
+            "0 over a root",
+            _ROOT_RIGHT,
+            ("-1.0", "0.0"),
+            None,
+            _NEGATIVE,
+            _ROOT_NAMES,
+            "wrong",
+        ),
+        FloatRowTestCase(
+            "2 over a root",
+            _ROOT_RIGHT,
+            ("-1.0", "2.0"),
+            None,
+            _NEGATIVE,
+            _ROOT_NAMES,
+            "wrong",
+        ),
+        FloatRowTestCase(
+            "DIV0NULL shows its root",
+            _ROOT_SHOWN,
+            ("-1.0", None),
+            None,
+            _NEGATIVE,
+            _ROOT_NAMES,
+            "wrong",
+        ),
+        FloatRowTestCase(
+            "without a mark",
+            _ROOT_UNMARKED,
+            ("-1.0", None),
+            None,
+            _NEGATIVE,
+            _ROOT_NAMES,
+            "wrong",
+        ),
+        FloatRowTestCase(
+            "another failure",
+            _ROOT_LEFT,
+            ("-1.0", None),
+            None,
+            _TOO_LARGE,
+            _ROOT_NAMES,
+            "wrong",
+        ),
+        FloatRowTestCase(
+            "only the other one misses it",
+            _ROOT_LEFT,
+            ("-1.0", None),
+            _NEGATIVE,
+            None,
+            _ROOT_NAMES,
+            "wrong",
+        ),
+        FloatRowTestCase(
+            "both miss it",
+            _ROOT_LEFT,
+            ("-1.0", None),
+            None,
+            None,
+            _ROOT_NAMES,
+            "wrong",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_negative_root_inside_a_safe_function_when_judged_then_only_null_beside_it_excuses_it(
     test_case: FloatRowTestCase,
 ) -> None:
     found: str = direction_of(test_case=test_case, column={"float": 64})

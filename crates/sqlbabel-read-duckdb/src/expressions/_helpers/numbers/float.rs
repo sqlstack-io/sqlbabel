@@ -5,14 +5,17 @@ use sqlbabel_tree::operations::models::{
     DecimalsRule, FloatOnZero, FloatSource, FloatWidth, NumberType, OnZero, Operation, Operator,
     PastFloat, Rounding, ToFloatRule, ZeroSign,
 };
-use sqlbabel_tree::tree::main::shapes::float_remainder as remainder_node;
+use sqlbabel_tree::tree::main::shapes::single_round_digits::single_round_digits;
+use sqlbabel_tree::tree::main::shapes::{
+    float_remainder as remainder_node, float_round_digits as rounded_node,
+};
 use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::_helpers::numbers::whole::written_type;
 use crate::expressions::_helpers::operators::hidden::between;
 use crate::expressions::models::Kind;
 
-/// The most decimals a floating-point number is rounded to here.
+/// The most digits after or before the point that a floating-point number is rounded to here.
 const MOST_FLOAT_DECIMALS: u8 = 9;
 
 /// Whether an operation works in floating point: when either side is, and in every `/`. `operator` is `None` for a divide.
@@ -40,7 +43,7 @@ pub(crate) fn float_arithmetic(
     Ok((node, Kind::Float(width)))
 }
 
-/// A divide in floating point, with what the SQL around it asks for on zero. In 32 bits one that gives NULL on zero is not read yet.
+/// A divide in floating point, with what the SQL around it asks for on zero.
 pub(crate) fn float_divide(
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),
@@ -49,9 +52,6 @@ pub(crate) fn float_divide(
     let width = width(left_kind, right_kind);
     let past = PastFloat::InfinityOrZero;
     let on_zero = float_on_zero(on_zero, FloatOnZero::InfinityOrNan);
-    if width != FloatWidth::Double && on_zero != FloatOnZero::InfinityOrNan {
-        return Err(Unread::UnsupportedTypes);
-    }
     let node = between(
         Operation::FloatDivide {
             width,
@@ -64,20 +64,26 @@ pub(crate) fn float_divide(
     Ok((node, Kind::Float(width)))
 }
 
-/// `%` between two 64-bit numbers, which is exact. A number written in the query may be of any type. No other type was measured, so none is read.
+/// `fdiv`, which DuckDB writes out as `floor(left / right)`.
+pub(crate) fn float_divide_down(
+    left: (Node, Kind),
+    right: (Node, Kind),
+    on_zero: OnZero,
+) -> Result<(Node, Kind), Unread> {
+    let width = width(left.1, right.1);
+    let (quotient, _) = float_divide(left, right, on_zero)?;
+    float_round(quotient, width, Rounding::Down)
+}
+
+/// `%`, which is exact. It works and answers in 32 bits when a side has them and neither has 64.
 pub(crate) fn float_remainder(
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),
     on_zero: OnZero,
 ) -> Result<(Node, Kind), Unread> {
-    let width = FloatWidth::Double;
-    let is_known =
-        |node: &Node, kind: Kind| kind == Kind::Float(width) || matches!(node, Node::Value(_));
-    if !is_known(&left, left_kind) || !is_known(&right, right_kind) {
-        return Err(Unread::UnsupportedTypes);
-    }
+    let width = width(left_kind, right_kind);
     let node = remainder_node::float_remainder(
-        true,
+        Some(width),
         float_on_zero(on_zero, FloatOnZero::InfinityOrNan),
         to_float(left, left_kind, width)?,
         to_float(right, right_kind, width)?,
@@ -94,25 +100,49 @@ pub(crate) fn float_negate(value: Node, width: FloatWidth) -> (Node, Kind) {
     (node, Kind::Float(width))
 }
 
-/// Rounding to decimals, halves away from zero. Up to 9 decimals of a 64-bit number were measured.
+/// Rounding to decimals. Up to 9 decimals were measured. In 32 bits it is the exact number that is rounded.
 pub(crate) fn float_round_decimals(
     value: Node,
     width: FloatWidth,
     digits: i8,
+    rounding: Rounding,
 ) -> Result<(Node, Kind), Unread> {
-    let decimals = match (width, u8::try_from(digits)) {
-        (FloatWidth::Double, Ok(decimals)) if (1..=MOST_FLOAT_DECIMALS).contains(&decimals) => {
-            decimals
-        }
+    let decimals = match u8::try_from(digits) {
+        Ok(decimals) if (1..=MOST_FLOAT_DECIMALS).contains(&decimals) => decimals,
         _ => return Err(Unread::UnsupportedTypes),
+    };
+    let rule = match width {
+        FloatWidth::Double => DecimalsRule::Product,
+        FloatWidth::Single => DecimalsRule::Exact,
     };
     let node = Node::Operation {
         operation: Operation::FloatRoundDecimals {
+            width,
             decimals,
-            rule: DecimalsRule::Product,
+            rounding,
+            rule,
             zero: ZeroSign::Kept,
         },
         operands: vec![value],
+    };
+    Ok((node, Kind::Float(width)))
+}
+
+/// Rounding to tens, and cutting off after decimals, as far as was measured.
+pub(crate) fn float_round_digits(
+    (value, width): (Node, FloatWidth),
+    digits: i8,
+    rounding: Rounding,
+) -> Result<(Node, Kind), Unread> {
+    if !(1..=MOST_FLOAT_DECIMALS).contains(&digits.unsigned_abs()) {
+        return Err(Unread::UnsupportedTypes);
+    }
+    let zero = ZeroSign::Kept;
+    let node = match width {
+        FloatWidth::Double => {
+            rounded_node::float_round_digits((value, width), digits, rounding, zero)
+        }
+        FloatWidth::Single => single_round_digits(value, digits, rounding, zero),
     };
     Ok((node, Kind::Float(width)))
 }

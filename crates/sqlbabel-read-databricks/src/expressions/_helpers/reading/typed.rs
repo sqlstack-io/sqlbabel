@@ -9,7 +9,9 @@ use sqlbabel_tree::operations::models::{
 };
 use sqlbabel_tree::tree::main::numbers::read_decimal::read_decimal;
 use sqlbabel_tree::tree::main::numbers::read_double::read_double;
-use sqlbabel_tree::tree::main::shapes::is_plain_arithmetic::is_plain_arithmetic;
+use sqlbabel_tree::tree::main::shapes::are_measured_inside::are_measured_inside;
+use sqlbabel_tree::tree::main::shapes::is_absolute_of_column::is_absolute_of_column;
+use sqlbabel_tree::tree::main::shapes::is_root_of_column::is_root_of_column;
 use sqlbabel_tree::tree::models::{
     DecimalConstant, DoubleConstant, Node, TypedColumn, Unread, Value,
 };
@@ -157,7 +159,9 @@ pub(crate) fn typed(
         Expression::Function(call) => match (safe_function(call), call.args.as_slice()) {
             (Some(on_zero), [left, right]) => {
                 let (left, right) = (typed(left, columns)?, typed(right, columns)?);
-                if ![&left.0, &right.0].into_iter().all(is_plain_arithmetic) {
+                if !are_measured_inside(&left.0, &right.0, |side| {
+                    is_root_of_column(side) || is_absolute_of_column(side)
+                }) {
                     return Err(Unread::Unsupported);
                 }
                 divide(left, right, on_zero)

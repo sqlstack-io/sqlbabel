@@ -11,7 +11,7 @@ pub(crate) fn float_remainder(
     on_zero: FloatOnZero,
 ) -> Option<Vec<Piece>> {
     Some(filled(match (rule, on_zero) {
-        (FloatRemainderRule::Exact(divisor), _) => return guarded_remainder(divisor),
+        (FloatRemainderRule::Exact(_, divisor), _) => return guarded_remainder(divisor),
         (FloatRemainderRule::Divided(PastFloat::InfinityOrZero), FloatOnZero::InfinityOrNan) => {
             "# % @"
         }

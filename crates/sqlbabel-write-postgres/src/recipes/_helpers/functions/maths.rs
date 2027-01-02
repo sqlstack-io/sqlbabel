@@ -31,6 +31,7 @@ pub(crate) fn maths(rules: MathsRules) -> Option<Vec<Piece>> {
         MathsFunction::LogOfOnePlus(MinusOneAndBelow::Float) => {
             "CASE WHEN # = -1 THEN -'Infinity'::float8 WHEN # < -1 THEN 'NaN'::float8 WHEN 1 + # = 1 THEN # WHEN # > 1 THEN LN(1 + #) ELSE LN(1 + #) * # / ((1 + #) - 1) END"
         }
+        MathsFunction::PowerOfTwo => "POWER(2::float8, #)",
         MathsFunction::Secant => {
             "CASE WHEN ABS(#) = 'Infinity'::float8 THEN 'NaN'::float8 ELSE 1 / COS(#) END"
         }

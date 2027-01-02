@@ -37,6 +37,7 @@ pub(crate) fn operand_count(operation: Operation) -> usize {
         | Operation::Round { .. }
         | Operation::RoundQuotient { .. }
         | Operation::WholeRound { .. }
+        | Operation::WholePower { .. }
         | Operation::CountBits { .. }
         | Operation::WholeDigits { .. }
         | Operation::WholeReplace { .. }
@@ -51,6 +52,7 @@ pub(crate) fn operand_count(operation: Operation) -> usize {
         | Operation::TruthAsNumber(_)
         | Operation::FloatRound { .. }
         | Operation::FloatRoundDecimals { .. }
+        | Operation::FloatRoundTens { .. }
         | Operation::FloatToBigint { .. }
         | Operation::ToFloat { .. }
         | Operation::MayHideFailure(_)

@@ -23,6 +23,7 @@ from scripts.form_progress.constants import (
     REPLACE_FLOAT,
     ROUND_DECIMALS,
     ROUND_FLOAT,
+    ROUND_TENS,
     ROUNDING,
     SIGN_FLOAT,
     ZERO,
@@ -48,7 +49,7 @@ def zero_signs(*, operand: Operand, requirement: Requirement) -> frozenset[str]:
     sides: list[frozenset[str]] = [
         zero_signs(operand=one, requirement=requirement) for one in operand.operands
     ]
-    is_rounding: bool = asked in (ROUND_FLOAT, ROUND_DECIMALS)
+    is_rounding: bool = asked in (ROUND_FLOAT, ROUND_DECIMALS, ROUND_TENS)
     if (is_rounding or asked == SIGN_FLOAT) and operand.settings[ZERO] != KEEPS_SIGN:
         return frozenset({PLUS})
     if is_rounding:

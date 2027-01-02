@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from decimal import Decimal
 
-from scripts.form_requirements._helpers.floats import settled
+from scripts.form_requirements._helpers.floats import exact_power, settled
 from scripts.form_requirements._helpers.series import (
     error_function,
     gamma,
@@ -25,6 +25,8 @@ from scripts.form_requirements.constants import (
     LOG_GAMMA,
     LOG_OF_ONE_PLUS,
     LONG_SIDE,
+    POWER_OF_TWO,
+    TWO,
 )
 from scripts.form_requirements.models import FloatResult, FloatType
 
@@ -40,6 +42,8 @@ def maths_result(*, function: str, numbers: list[float], kind: FloatType) -> Flo
         return settled(work=lambda context: long_side(numbers=numbers, context=context), kind=kind)
     if math.isnan(first):
         return FloatResult(number=first, past=False)
+    if function == POWER_OF_TWO:
+        return exact_power(base=TWO, exponent=first, kind=kind)
     if function == LOG_OF_ONE_PLUS:
         if first <= -1 or math.isinf(first) or not first:
             special: float = math.nan if first < -1 else -math.inf if first == -1 else first

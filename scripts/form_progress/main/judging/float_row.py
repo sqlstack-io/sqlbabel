@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from scripts.form_progress._helpers.floats import float_answer, is_answer
 from scripts.form_progress._helpers.meaning import values_of
-from scripts.form_progress._helpers.steps import kind_of
+from scripts.form_progress._helpers.steps import kind_of, steps_of
 from scripts.form_progress.constants import (
     EXACT,
     FLOAT_LIMITS,
@@ -13,10 +13,13 @@ from scripts.form_progress.constants import (
     LAST_DIGITS,
     LONG_DIGITS,
     MISSED_LARGE,
+    MISSED_ROOT,
+    NEGATIVE_ROOT,
     NULL_WHEN_LARGE,
     OUT_OF_RANGE,
     OVERFLOW_DIFFERS,
     ROOT_PAST_LIMITS,
+    RULE,
     TOO_LARGE,
     TRUTHS,
     WRAPPED,
@@ -31,6 +34,7 @@ from scripts.form_progress.main.judging.root_past_limits import root_past_limits
 from scripts.form_progress.main.roundings.rounded_by import rounded_by
 from scripts.form_progress.models import Allowance, Requirement, Step, WorkedFloat
 from scripts.form_progress.types import Answer, Operand, Row
+from scripts.form_requirements.constants import ANY_TEXT
 from scripts.form_requirements.models import WholeType
 
 
@@ -45,6 +49,15 @@ def float_row(
     """What the two answers to one row are. Most are compared to the last bit."""
     own, theirs = pair
     target: str = target_warehouse or requirement.warehouse
+    is_any_text: bool = any(
+        step.settings.get(RULE) == ANY_TEXT for step in steps_of(requirement.asks)
+    )
+    if (
+        is_any_text
+        and target != requirement.warehouse
+        and not rounded_by(requirement=requirement, warehouse=target, differences=differences)
+    ):
+        return WRONG
     if not isinstance(own, dict) and must_fail(
         operand=requirement.asks,
         values=values_of(requirement=requirement, row=row),
@@ -55,8 +68,11 @@ def float_row(
     if (
         theirs is None
         and target != requirement.warehouse
-        and missed_failure(requirement=requirement, row=row, pair=(None, {"error": OUT_OF_RANGE}))
-        == MISSED_LARGE
+        and any(
+            missed_failure(requirement=requirement, row=row, pair=(None, {"error": error}))
+            == missed
+            for error, missed in ((OUT_OF_RANGE, MISSED_LARGE), (NEGATIVE_ROOT, MISSED_ROOT))
+        )
     ):
         return WRONG
     if not is_own_overflow(

@@ -13,6 +13,7 @@ from tests.unit.scripts.form_requirements._test_types import ListLengthTestCase,
 
 _SIZES: str = "sum of the sizes"
 _ROOT: str = "root of the sum of the squares"
+_SQUARES: str = "sum of the squares"
 _LARGEST: str = "largest size"
 
 
@@ -62,6 +63,18 @@ _LARGEST: str = "largest size"
             "inf",
             False,
         ),
+        ListLengthTestCase("squares without a root", _SQUARES, [3.0, -4.0], "25.0", False),
+        ListLengthTestCase(
+            "squares too small alone count beside a larger one",
+            _SQUARES,
+            [2.0**-511, *[2.0**-538] * 16],
+            "2.2250738585072034e-308",
+            False,
+        ),
+        ListLengthTestCase(
+            "squares that all round to 0 stay 0", _SQUARES, [2.0**-538] * 4, "0.0", False
+        ),
+        ListLengthTestCase("one square too large", _SQUARES, [1e200], "inf", False),
         ListLengthTestCase("infinity is not too large", _ROOT, [1e200, -math.inf], "inf", False),
         ListLengthTestCase("NaN wins over one too large", _ROOT, [1e200, math.nan], "nan", False),
         ListLengthTestCase("the largest skips NaN", _LARGEST, [math.nan, -2.0], "2.0", False),
@@ -79,15 +92,19 @@ def test_given_a_list_when_its_length_is_worked_out_then_only_squares_are_rounde
 @pytest.mark.parametrize(
     "test_case",
     (
-        ListStepsTestCase("one number is exact", _SIZES, 1, 0),
-        ListStepsTestCase("two sizes", _SIZES, 2, 3),
-        ListStepsTestCase("1,001 sizes", _SIZES, 1001, 1002),
-        ListStepsTestCase("1,001 squares", _ROOT, 1001, 503),
-        ListStepsTestCase("the largest is exact", _LARGEST, 1001, 0),
+        ListStepsTestCase("one number is exact", _SIZES, [1.0], 0),
+        ListStepsTestCase("two sizes", _SIZES, [1.0] * 2, 3),
+        ListStepsTestCase("1,001 sizes", _SIZES, [1.0] * 1001, 1002),
+        ListStepsTestCase("1,001 squares", _ROOT, [1.0] * 1001, 503),
+        ListStepsTestCase("one square is exact", _SQUARES, [1e-162], 0),
+        ListStepsTestCase("two squares", _SQUARES, [1.0, 2.0], 4),
+        ListStepsTestCase("three squares below the normal numbers", _SQUARES, [1e-160] * 3, 7),
+        ListStepsTestCase("squares of zero are exact", _SQUARES, [1.0, 0.0, 0.0], 5),
+        ListStepsTestCase("the largest is exact", _LARGEST, [1.0] * 1001, 0),
     ),
     ids=lambda case: case.description,
 )
 def test_given_more_numbers_when_added_then_the_answer_may_be_further_off(
     test_case: ListStepsTestCase,
 ) -> None:
-    assert list_steps(of=test_case.of, count=test_case.count) == test_case.expected_steps
+    assert list_steps(of=test_case.of, numbers=test_case.numbers) == test_case.expected_steps

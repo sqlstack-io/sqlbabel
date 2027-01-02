@@ -92,6 +92,47 @@ pub(crate) fn whole_divide(
     Ok((between(operation, left, right), kind))
 }
 
+/// Whether one side is a `DIV` or `MOD` of two columns that fails on zero, and the other a column of the same type, or a number written beside whole ones. Decimals are all a plain NUMERIC: no other type was measured.
+pub(crate) fn is_beside_divide(left: &(Node, Kind), right: &(Node, Kind)) -> bool {
+    let fits = |(divide, _): &(Node, Kind), (other, kind): &(Node, Kind)| match sides_of(divide) {
+        Some((NumberType::Whole(_), NumberType::Whole(_))) => {
+            !matches!(other, Node::Operation { .. })
+                && matches!(kind, Kind::Whole(_) | Kind::WholeNumber(..))
+        }
+        Some(sides) => {
+            sides == (NumberType::Decimal(NUMERIC), NumberType::Decimal(NUMERIC))
+                && matches!((other, kind), (Node::Column(_), Kind::Decimal(NUMERIC)))
+        }
+        None => false,
+    };
+    fits(left, right) || fits(right, left)
+}
+
+/// The types of the two columns that `node` divides, when it is a `DIV` or `MOD` that fails on zero.
+fn sides_of(node: &Node) -> Option<(NumberType, NumberType)> {
+    match node {
+        Node::Operation {
+            operation:
+                Operation::WholeDivide {
+                    dividend,
+                    divisor,
+                    on_zero: OnZero::Error,
+                    ..
+                }
+                | Operation::Remainder {
+                    dividend,
+                    divisor,
+                    on_zero: OnZero::Error,
+                    ..
+                },
+            operands,
+        } if matches!(operands.as_slice(), [Node::Column(_), Node::Column(_)]) => {
+            Some((*dividend, *divisor))
+        }
+        _ => None,
+    }
+}
+
 /// The type `kind` is divided as beside `other`, one of which is a decimal.
 fn number(kind: Kind, other: Kind) -> Option<NumberType> {
     match (kind, other) {
