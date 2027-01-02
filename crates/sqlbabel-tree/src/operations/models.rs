@@ -335,12 +335,14 @@ pub enum Operation {
         /// The sign of an answer that is zero.
         zero: ZeroSign,
     },
-    /// A floating-point number rounded to a written number of decimals, halves away from zero, as one warehouse's own function does it. Infinity and NaN stay as they are, and no answer is too large.
+    /// A floating-point number rounded to a written number of decimals, as one warehouse's own function does it. Infinity and NaN stay as they are, and no answer is too large.
     FloatRoundDecimals {
         /// The width of the operand and of the answer. In 32 bits only the exact number is rounded, and the answer once.
         width: FloatWidth,
         /// How many decimals are kept, from 1 to 9.
         decimals: u8,
+        /// Halves away from zero, or to even.
+        rounding: Rounding,
         /// Which number is rounded.
         rule: DecimalsRule,
         /// The sign of an answer that is zero.
@@ -350,7 +352,7 @@ pub enum Operation {
     FloatRoundTens {
         /// The power of ten, from 1 to 9.
         tens: u8,
-        /// Halves away from zero, or toward zero.
+        /// Halves away from zero or to even, or toward zero.
         rounding: Rounding,
         /// Which number is rounded: the exact one or a text of it. They differ only from 2 to the 53rd on, and never for a power of 1.
         rule: DecimalsRule,

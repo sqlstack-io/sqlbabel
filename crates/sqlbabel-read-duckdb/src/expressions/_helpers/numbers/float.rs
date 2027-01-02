@@ -100,11 +100,12 @@ pub(crate) fn float_negate(value: Node, width: FloatWidth) -> (Node, Kind) {
     (node, Kind::Float(width))
 }
 
-/// Rounding to decimals, halves away from zero. Up to 9 decimals were measured. In 32 bits it is the exact number that is rounded.
+/// Rounding to decimals. Up to 9 decimals were measured. In 32 bits it is the exact number that is rounded.
 pub(crate) fn float_round_decimals(
     value: Node,
     width: FloatWidth,
     digits: i8,
+    rounding: Rounding,
 ) -> Result<(Node, Kind), Unread> {
     let decimals = match u8::try_from(digits) {
         Ok(decimals) if (1..=MOST_FLOAT_DECIMALS).contains(&decimals) => decimals,
@@ -118,6 +119,7 @@ pub(crate) fn float_round_decimals(
         operation: Operation::FloatRoundDecimals {
             width,
             decimals,
+            rounding,
             rule,
             zero: ZeroSign::Kept,
         },

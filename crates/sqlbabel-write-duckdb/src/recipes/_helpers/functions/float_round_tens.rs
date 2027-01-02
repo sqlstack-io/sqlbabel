@@ -24,6 +24,11 @@ pub(crate) fn float_round_tens(
         (Rounding::TowardZero, DecimalsRule::Exact, ZeroSign::Kept) => {
             "CASE WHEN abs(#) < 9007199254740992 THEN trunc(# / {1}) * {1} ELSE coalesce(CAST(TRY_CAST(# AS HUGEINT) // {1} * {1} AS DOUBLE), #) END"
         }
+        (Rounding::HalfToEven, rule, ZeroSign::Dropped)
+            if rule == DecimalsRule::ShortestText || rule == DecimalsRule::Exact && tens == 1 =>
+        {
+            "CASE WHEN abs(#) < 9007199254740992 THEN round_even(# / {1}, 0) * {1} + 0 ELSE coalesce(CAST(round_even(TRY_CAST(CAST(# AS VARCHAR) AS DECIMAL(38, 0)), -{0}) AS DOUBLE), #) END"
+        }
         _ => return None,
     };
     let power = 10_u128.pow(tens.into());

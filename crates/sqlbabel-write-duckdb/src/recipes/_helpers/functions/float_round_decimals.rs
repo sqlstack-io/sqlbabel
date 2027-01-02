@@ -1,15 +1,31 @@
 //! `float_round_decimals`: DuckDB's SQL for rounding a floating-point number to decimals.
 
-use sqlbabel_tree::operations::models::{DecimalsRule, FloatWidth, ZeroSign};
+use sqlbabel_tree::operations::main::sql::filled_numbers::filled_numbers;
+use sqlbabel_tree::operations::models::{DecimalsRule, FloatWidth, Rounding, ZeroSign};
 use sqlbabel_tree::writing::models::Piece;
 
-/// Its `round` rounds the product. `format` rounds the exact number, halves to even, so half a last decimal is added to an exact half first. A number too large for the decimal has no decimals to round.
+/// Its `round` rounds the product. `format` rounds the exact number, halves to even, so half a last decimal is added to an exact half first. To even, the text is cast with 17 decimals more than are kept. A number too large for the decimal has no decimals to round.
 pub(crate) fn float_round_decimals(
-    width: FloatWidth,
+    (width, rounding): (FloatWidth, Rounding),
     decimals: u8,
     rule: DecimalsRule,
     zero: ZeroSign,
 ) -> Option<Vec<Piece>> {
+    if rounding == Rounding::HalfToEven {
+        return match (width, rule, zero) {
+            (FloatWidth::Double, DecimalsRule::Product, ZeroSign::Kept) => {
+                filled_numbers("round_even(#, {0})", &[decimals.into()])
+            }
+            (FloatWidth::Double, DecimalsRule::ShortestText, ZeroSign::Dropped) => filled_numbers(
+                "coalesce(CAST(round_even(TRY_CAST(CAST(# AS VARCHAR) AS DECIMAL(38, {1})), {0}) AS DOUBLE) + 0, #)",
+                &[decimals.into(), u128::from(decimals) + 17],
+            ),
+            _ => None,
+        };
+    }
+    if rounding != Rounding::HalfAwayFromZero {
+        return None;
+    }
     let pieces = match (width, rule, zero) {
         (FloatWidth::Double, DecimalsRule::Product, ZeroSign::Kept) => vec![
             Piece::Sql("round("),

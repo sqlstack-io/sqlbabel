@@ -237,9 +237,9 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   says in `ends` whether the number can be NaN or past an end at all. It cannot, so `ends` is `never`, when it is the quotient of
   two whole numbers and the first has at most 32 bits or the second is written and is not 0, 1 or -1. The checker works that out from the
   types itself. The answers are compared as whole numbers, because floating point does not hold 9223372036854775807.
-- `digits`, `rule` and `zero` of a `round a floating-point number to decimals`, whose halves go away from zero. `rule` says
+- `digits`, `rounding`, `rule` and `zero` of a `round a floating-point number to decimals`. `rounding` is `half away from zero` or `half to even`. `rule` says
   which number is rounded: `the exact number` that is stored, `the shortest text` that reads back as it, or `the product` with a
-  power of ten, rounded to 64 bits, where a half that the exact product is below goes toward zero. 2.675 to two decimals is 2.67,
+  power of ten, rounded to 64 bits, where a half goes the way the exact product lies. 2.675 to two decimals is 2.67,
   2.68 and 2.67. No answer is too large, and infinity and NaN stay as they are.
   A 32-bit column always has `the exact number`, as Databricks and DuckDB do there, and the answer is rounded once to 32 bits. Their
   rounding to tens, halves to even and `trunc` are written as steps in 64 bits with one cast back to 32. ClickHouse takes every step in
@@ -247,17 +247,21 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   Where the target has no short SQL for the source's rule, it rounds by its own, which is the known difference "halves of a
   floating-point number rounded to decimals", and only where the rounding is the last step. Each side then has to be what its own
   rule gives, on every row. Snowflake's own is `the nearest product`, which does not look at the exact one.
+  Halves to even are Databricks's `bround`, which rounds the shortest text, and DuckDB's `round_even`, which rounds the product. Only a true
+  half goes to the even digit. PostgreSQL, ClickHouse and DuckDB can round the text that way too, so `bround(a, 2)` is exact there. Snowflake and
+  BigQuery round the exact number, and every warehouse but DuckDB needs the same known difference for `round_even(a, 2)`.
 - `digits`, `rounding`, `rule` and `zero` of a `round a floating-point number to tens`. `digits` is below zero, from -1 to -9, and
-  `rounding` is `half away from zero` or `toward zero`. BigQuery rounds `the exact number`, and turns a whole number into floating
+  `rounding` is `half away from zero`, `half to even` or `toward zero`. BigQuery rounds `the exact number`, and turns a whole number into floating
   point first, so `ROUND(9007199254741005, -1)` is 9007199254741000. Databricks rounds `a text of the number`. Below 9007199254740992
   the two always agree, and to the nearest ten they agree for every number, so Databricks's `round(a, -1)` is read as `the exact number`.
   Further out a text can sit on a half that the number is beside, and Databricks has no one text there. Of a stored row it takes the
   shortest, so `round(4.935945191598065e16, -2)` is 4.93594519159807e16. Of a row written in the query it mostly takes the exact number,
   which gives 4.93594519159806e16. So every other warehouse gets the known difference "halves of a floating-point number rounded to
   decimals", even where the two answers are equal, strict refuses it, and nothing may stand around it. DuckDB and ClickHouse round the
-  shortest text, and BigQuery, PostgreSQL and Snowflake the exact number. The checker holds each side to its own rule on every row. Databricks's
+  shortest text, and BigQuery, PostgreSQL and Snowflake the exact number. With halves to even, PostgreSQL rounds the text too. The checker holds each side to its own rule on every row. Databricks's
   saved answers to these are those of stored rows: their rows go through `REPARTITION(1)`, which gave what a physical table gave on all
-  3,618 numbers compared, and each entry keeps its own `statement`. `bround` to tens is not read.
+  3,618 numbers compared, and each entry keeps its own `statement`. `bround` to tens is read the same way, with halves to even. No number was found whose text rounds to another
+  hundred than the number does, but to hundreds it keeps the difference like the others.
 - `below_zero` of a `square root`: `error` or `NaN`. The root of -0 is -0. An `error` is a failure of its own, "square root
   of a negative number", so failing for another reason is wrong.
 - `zero_to_negative`, `zero_to_minus_infinity`, `negative_to_fraction`, `minus_infinity_to_fraction`, `negative_to_nan`

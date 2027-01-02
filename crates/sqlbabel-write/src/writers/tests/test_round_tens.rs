@@ -90,3 +90,62 @@ fn given_a_rounding_to_tens_when_writing_then_every_other_warehouse_is_named_for
         );
     }
 }
+
+#[test]
+fn given_halves_to_even_when_writing_then_a_text_is_exact_only_where_the_target_rounds_it() {
+    let rounded = |rule, zero| Node::Operation {
+        operation: Operation::FloatRoundDecimals {
+            width: FloatWidth::Double,
+            decimals: 2,
+            rounding: Rounding::HalfToEven,
+            rule,
+            zero,
+        },
+        operands: vec![plain_column("a")],
+    };
+    let text = || rounded(DecimalsRule::ShortestText, ZeroSign::Dropped);
+    let product = || rounded(DecimalsRule::Product, ZeroSign::Kept);
+    let test_cases = [
+        DifferenceTestCase {
+            description: "PostgreSQL rounds the same text",
+            node: text(),
+            warehouse: Warehouse::Postgres,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "BigQuery rounds the stored number",
+            node: text(),
+            warehouse: Warehouse::BigQuery,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![ROUNDED_HALVES]),
+        },
+        DifferenceTestCase {
+            description: "only DuckDB looks at the product",
+            node: product(),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "so strict refuses it elsewhere",
+            node: product(),
+            warehouse: Warehouse::ClickHouse,
+            allowed: Differences::Refused,
+            expected_differences: Err(Refusal::OnlyWithDifference {
+                operation: "round a floating-point number to decimals",
+                difference: ROUNDED_HALVES.name,
+            }),
+        },
+    ];
+
+    for test_case in test_cases {
+        assert_eq!(
+            write(&test_case.node, test_case.warehouse, test_case.allowed)
+                .map(|written| written.differences),
+            test_case.expected_differences,
+            "{}",
+            test_case.description
+        );
+    }
+}

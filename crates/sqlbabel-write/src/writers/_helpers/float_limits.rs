@@ -171,7 +171,10 @@ pub(crate) fn rounded_elsewhere(
             .map(|other| (other, ROUNDED_HALVES));
     }
     let Operation::FloatRoundDecimals {
-        width, decimals, ..
+        width,
+        decimals,
+        rounding,
+        ..
     } = operation
     else {
         return None;
@@ -179,12 +182,14 @@ pub(crate) fn rounded_elsewhere(
     [
         (DecimalsRule::Exact, ZeroSign::Kept),
         (DecimalsRule::ShortestText, ZeroSign::Dropped),
+        (DecimalsRule::Exact, ZeroSign::Dropped),
         (DecimalsRule::NearestProduct, ZeroSign::Dropped),
     ]
     .into_iter()
     .map(|(rule, zero)| Operation::FloatRoundDecimals {
         width,
         decimals,
+        rounding,
         rule,
         zero,
     })

@@ -24,6 +24,7 @@ fn given_a_32_bit_rounding_inside_a_sum_when_writing_then_it_returns_to_32_bits_
         operation: Operation::FloatRoundDecimals {
             width: FloatWidth::Single,
             decimals: 2,
+            rounding: Rounding::HalfAwayFromZero,
             rule: DecimalsRule::Exact,
             zero: ZeroSign::Kept,
         },

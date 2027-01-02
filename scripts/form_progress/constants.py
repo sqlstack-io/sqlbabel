@@ -846,7 +846,7 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     FLOAT_REMAINDER: (RULE, ON_ZERO, PAST),
     NEGATE_FLOAT: (),
     ROUND_FLOAT: (ROUNDING, ZERO),
-    ROUND_DECIMALS: (DIGITS, RULE, ZERO),
+    ROUND_DECIMALS: (DIGITS, ROUNDING, RULE, ZERO),
     ROUND_TENS: (DIGITS, ROUNDING, RULE, ZERO),
     ROUND_TO_BIGINT: (ROUNDING,),
     AS_FLOAT: (RULE,),
@@ -912,6 +912,14 @@ TENS_BY: dict[str, str] = {
     "postgres": EXACT_NUMBER,
     "snowflake": EXACT_NUMBER,
 }
+EVEN_BY: dict[str, tuple[str, str]] = {
+    "bigquery": (EXACT_NUMBER, DROPS_SIGN),
+    "clickhouse": (SHORTEST_TEXT, DROPS_SIGN),
+    "databricks": (SHORTEST_TEXT, DROPS_SIGN),
+    "postgres": (SHORTEST_TEXT, DROPS_SIGN),
+    "snowflake": (EXACT_NUMBER, DROPS_SIGN),
+}
+TENS_EVEN_BY: dict[str, str] = {**TENS_BY, "postgres": SHORTEST_TEXT}
 ZERO_SIGN: str = "sign of a zero on BigQuery"
 ZERO_SIGN_INSIDE: str = "number changed by the sign of a zero on BigQuery"
 ZERO_SIGNS: frozenset[str] = frozenset({ZERO_SIGN, ZERO_SIGN_INSIDE})

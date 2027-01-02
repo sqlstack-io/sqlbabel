@@ -7,6 +7,7 @@ from fractions import Fraction
 import pytest
 
 from scripts.form_requirements._helpers.floats import float_of
+from scripts.form_requirements.constants import HALF_AWAY_FROM_ZERO
 from scripts.form_requirements.main.floats.as_float import as_float
 from scripts.form_requirements.main.floats.float_result import float_result
 from scripts.form_requirements.main.floats.float_rounding import float_rounding
@@ -212,6 +213,34 @@ def test_given_a_rounded_calculation_when_pairs_are_made_then_both_sides_of_a_ha
         RoundedDecimalsTestCase(
             "tens toward zero", -19.999999999999996, -1, "the exact number", "-10.0", "toward zero"
         ),
+        RoundedDecimalsTestCase(
+            "an exact half to an even digit", -0.25, 1, "the exact number", "-0.2", "half to even"
+        ),
+        RoundedDecimalsTestCase(
+            "a written half to an even digit", 2.665, 2, "the shortest text", "2.66", "half to even"
+        ),
+        RoundedDecimalsTestCase(
+            "a product on a half the number is below", 2.675, 2, "the product", "2.67", "half to even"
+        ),
+        RoundedDecimalsTestCase(
+            "a product that is an exact half", 0.75, 1, "the product", "0.8", "half to even"
+        ),
+        RoundedDecimalsTestCase(
+            "a product rounded before the half is seen",
+            -934852352592344.5,
+            1,
+            "the product",
+            "-934852352592344.4",
+            "half to even",
+        ),
+        RoundedDecimalsTestCase(
+            "a large number that comes back as its neighbour",
+            1e20,
+            9,
+            "the product",
+            "9.999999999999998e+19",
+            "half to even",
+        ),
     ),
     ids=lambda case: case.description,
 )
@@ -243,7 +272,9 @@ def test_given_a_warehouse_rule_when_rounding_to_decimals_then_its_own_answer_is
 def test_given_a_column_when_halves_are_made_then_it_holds_every_one_and_the_telling_ones(
     test_case: HalvesTestCase,
 ) -> None:
-    found: tuple[str, ...] = decimal_halves(decimals=test_case.decimals, kind=test_case.kind)
+    found: tuple[str, ...] = decimal_halves(
+        decimals=test_case.decimals, kind=test_case.kind, rounding=HALF_AWAY_FROM_ZERO
+    )
     assert all(float(text) == float_of(text=text, kind=test_case.kind) for text in found)
     assert test_case.expected_numbers <= set(found)
 

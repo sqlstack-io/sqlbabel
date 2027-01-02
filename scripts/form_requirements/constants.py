@@ -102,6 +102,8 @@ HALVES_TESTED: int = 8
 PRODUCTS_TESTED: tuple[int, ...] = (0, 1, 2, 3, 28, 65, 100, 111, 267, 1999, 10_007, 123_456_789)
 TENS_EACH: int = 5
 TENS_TRIED: int = 20
+EVEN_TENS_TRIED: int = 400
+EVEN_TENS_LARGER: int = 16
 LARGE_TENS: tuple[str, ...] = (
     "5e-324",
     "0.0001",
@@ -265,6 +267,7 @@ DIGITS_BESIDE_HALVES: tuple[int, ...] = (3, 8, 15, 16, 17)
 HALVES_EACH: int = 12
 SPREAD: int = 7_368_787
 HALVES_ALWAYS: dict[int, tuple[int, ...]] = {32: (115,), 64: ()}
+EVEN_HALVES: tuple[int, ...] = (15, 25, 45, 75, 2675)
 PROMOTED_QUOTIENTS: tuple[tuple[str | None, str | None], ...] = (
     ("9007199254740995", "3"),
     ("-9007199254740995", "3"),

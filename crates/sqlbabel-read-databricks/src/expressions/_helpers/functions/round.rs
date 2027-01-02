@@ -73,11 +73,11 @@ pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, K
         {
             return single_round(node, digits, rounding);
         }
-        Kind::Float(_) if rounding == Rounding::HalfAwayFromZero && digits < 0 => {
-            return float_round_tens(node, digits);
+        Kind::Float(_) if !floors && digits < 0 => {
+            return float_round_tens(node, digits, rounding);
         }
-        Kind::Float(width) if rounding == Rounding::HalfAwayFromZero => {
-            return float_round_decimals(node, width, digits);
+        Kind::Float(width) if !floors => {
+            return float_round_decimals(node, width, digits, rounding);
         }
         _ => return Err(Unread::UnsupportedTypes),
     };

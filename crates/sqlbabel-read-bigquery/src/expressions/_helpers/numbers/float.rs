@@ -108,6 +108,7 @@ pub(crate) fn float_round_decimals(
         operation: Operation::FloatRoundDecimals {
             width: FloatWidth::Double,
             decimals,
+            rounding: Rounding::HalfAwayFromZero,
             rule: DecimalsRule::Exact,
             zero: ZeroSign::Kept,
         },

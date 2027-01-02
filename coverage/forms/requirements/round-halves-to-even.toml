@@ -3,26 +3,6 @@
 # its hold every digit. A change here needs a reviewer's approval.
 form = "Round, halves to even"
 
-[not_covered.columns]
-"a floating-point column rounded to decimals or to tens" = "BigQuery rounds the exact number, Databricks its text and DuckDB looks at the exact product; next"
-
-[[left_out]]
-claim = "a floating-point column rounded to decimals or to tens"
-warehouse = "databricks"
-refused = [
-  { sql = "bround(a, 2)", a = "float64" },
-  { sql = "bround(a, -1)", a = "float64" },
-]
-read = { sql = "bround(a)", a = "float64" }
-
-[[left_out]]
-claim = "a floating-point column rounded to decimals or to tens"
-warehouse = "duckdb"
-refused = [
-  { sql = "round_even(a, 2)", a = "float64" },
-]
-read = { sql = "round_even(a, 0)", a = "float64" }
-
 [[requirement]]
 warehouse = "snowflake"
 features = ["sf.functions.round.round", "sf.functions.round.round-expr-scale"]
@@ -1971,4 +1951,476 @@ worked_out = "always"
 constant_type = "int32"
 types = [
   { a = "float32", inner = "float32", innermost = "float32", result = "float32" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.bround"]
+sql = "bround(a, 1)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 1
+rounding = "half to even"
+rule = "the shortest text"
+zero = "has no sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.bround"]
+sql = "bround(a, 2)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 2
+rounding = "half to even"
+rule = "the shortest text"
+zero = "has no sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.bround"]
+sql = "bround(a, 3)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 3
+rounding = "half to even"
+rule = "the shortest text"
+zero = "has no sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.bround"]
+sql = "bround(a, 4)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 4
+rounding = "half to even"
+rule = "the shortest text"
+zero = "has no sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.bround"]
+sql = "bround(a, 5)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 5
+rounding = "half to even"
+rule = "the shortest text"
+zero = "has no sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.bround"]
+sql = "bround(a, 6)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 6
+rounding = "half to even"
+rule = "the shortest text"
+zero = "has no sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.bround"]
+sql = "bround(a, 7)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 7
+rounding = "half to even"
+rule = "the shortest text"
+zero = "has no sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.bround"]
+sql = "bround(a, 8)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 8
+rounding = "half to even"
+rule = "the shortest text"
+zero = "has no sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.bround"]
+sql = "bround(a, 9)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 9
+rounding = "half to even"
+rule = "the shortest text"
+zero = "has no sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.bround"]
+sql = "bround(a, -1)"
+operation = "round a floating-point number to tens"
+operands = ["a"]
+digits = -1
+rounding = "half to even"
+rule = "the exact number"
+zero = "has no sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.bround"]
+sql = "bround(a, -2)"
+operation = "round a floating-point number to tens"
+operands = ["a"]
+digits = -2
+rounding = "half to even"
+rule = "a text of the number"
+zero = "has no sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.bround"]
+sql = "bround(a, -3)"
+operation = "round a floating-point number to tens"
+operands = ["a"]
+digits = -3
+rounding = "half to even"
+rule = "a text of the number"
+zero = "has no sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.bround"]
+sql = "bround(a, -4)"
+operation = "round a floating-point number to tens"
+operands = ["a"]
+digits = -4
+rounding = "half to even"
+rule = "a text of the number"
+zero = "has no sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.bround"]
+sql = "bround(a, -5)"
+operation = "round a floating-point number to tens"
+operands = ["a"]
+digits = -5
+rounding = "half to even"
+rule = "a text of the number"
+zero = "has no sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.bround"]
+sql = "bround(a, -6)"
+operation = "round a floating-point number to tens"
+operands = ["a"]
+digits = -6
+rounding = "half to even"
+rule = "a text of the number"
+zero = "has no sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.bround"]
+sql = "bround(a, -7)"
+operation = "round a floating-point number to tens"
+operands = ["a"]
+digits = -7
+rounding = "half to even"
+rule = "a text of the number"
+zero = "has no sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.bround"]
+sql = "bround(a, -8)"
+operation = "round a floating-point number to tens"
+operands = ["a"]
+digits = -8
+rounding = "half to even"
+rule = "a text of the number"
+zero = "has no sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.bround"]
+sql = "bround(a, -9)"
+operation = "round a floating-point number to tens"
+operands = ["a"]
+digits = -9
+rounding = "half to even"
+rule = "a text of the number"
+zero = "has no sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.bround"]
+sql = "bround(a + b, 2)"
+operation = "round a floating-point number to decimals"
+operands = [{ operation = "add floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }]
+digits = 2
+rounding = "half to even"
+rule = "the shortest text"
+zero = "has no sign"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.bround"]
+sql = "bround(a + b, -1)"
+operation = "round a floating-point number to tens"
+operands = [{ operation = "add floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }]
+digits = -1
+rounding = "half to even"
+rule = "the exact number"
+zero = "has no sign"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round-even"]
+sql = "round_even(a, 1)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 1
+rounding = "half to even"
+rule = "the product"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round-even"]
+sql = "round_even(a, 2)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 2
+rounding = "half to even"
+rule = "the product"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round-even"]
+sql = "round_even(a, 3)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 3
+rounding = "half to even"
+rule = "the product"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round-even"]
+sql = "round_even(a, 4)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 4
+rounding = "half to even"
+rule = "the product"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round-even"]
+sql = "round_even(a, 5)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 5
+rounding = "half to even"
+rule = "the product"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round-even"]
+sql = "round_even(a, 6)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 6
+rounding = "half to even"
+rule = "the product"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round-even"]
+sql = "round_even(a, 7)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 7
+rounding = "half to even"
+rule = "the product"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round-even"]
+sql = "round_even(a, 8)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 8
+rounding = "half to even"
+rule = "the product"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round-even"]
+sql = "round_even(a, 9)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 9
+rounding = "half to even"
+rule = "the product"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.roundbankers"]
+sql = "roundBankers(a, 2)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 2
+rounding = "half to even"
+rule = "the product"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round-even"]
+sql = "round_even(a, -4)"
+operation = "replace a floating-point number"
+operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = ["a", "1e4"], on_zero = "infinity or NaN", past = "infinity or zero" }], rounding = "half to even", zero = "keeps its sign" }, "1e4"], past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round-even"]
+sql = "round_even(a, -5)"
+operation = "replace a floating-point number"
+operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = ["a", "1e5"], on_zero = "infinity or NaN", past = "infinity or zero" }], rounding = "half to even", zero = "keeps its sign" }, "1e5"], past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round-even"]
+sql = "round_even(a, -7)"
+operation = "replace a floating-point number"
+operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = ["a", "1e7"], on_zero = "infinity or NaN", past = "infinity or zero" }], rounding = "half to even", zero = "keeps its sign" }, "1e7"], past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round-even"]
+sql = "round_even(a, -8)"
+operation = "replace a floating-point number"
+operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = ["a", "1e8"], on_zero = "infinity or NaN", past = "infinity or zero" }], rounding = "half to even", zero = "keeps its sign" }, "1e8"], past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
 ]

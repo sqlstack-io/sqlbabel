@@ -1,6 +1,7 @@
 //! `float_round_decimals`: Databricks's SQL for rounding a floating-point number to decimals.
 
-use sqlbabel_tree::operations::models::{DecimalsRule, FloatWidth, ZeroSign};
+use sqlbabel_tree::operations::main::sql::filled_numbers::filled_numbers;
+use sqlbabel_tree::operations::models::{DecimalsRule, FloatWidth, Rounding, ZeroSign};
 use sqlbabel_tree::writing::models::Piece;
 
 /// A digit after the point for each decimal kept.
@@ -10,11 +11,27 @@ const LOSES_FIRST_HALF: [u8; 5] = [3, 4, 5, 8, 9];
 
 /// `FORMAT_NUMBER` rounds the exact number, halves to even. Half a last decimal is added to an exact half first, which makes it go away from zero. From 2 to the 52nd on every number is whole or has one binary decimal, and stays as it is.
 pub(crate) fn float_round_decimals(
-    width: FloatWidth,
+    (width, rounding): (FloatWidth, Rounding),
     decimals: u8,
     rule: DecimalsRule,
     zero: ZeroSign,
 ) -> Option<Vec<Piece>> {
+    if rounding == Rounding::HalfToEven {
+        let is_own = (width, rule, zero)
+            == (
+                FloatWidth::Double,
+                DecimalsRule::ShortestText,
+                ZeroSign::Dropped,
+            );
+        return if is_own {
+            filled_numbers("BROUND(#, {0})", &[decimals.into()])
+        } else {
+            None
+        };
+    }
+    if rounding != Rounding::HalfAwayFromZero {
+        return None;
+    }
     let pieces = match (width, rule, zero) {
         (FloatWidth::Double, DecimalsRule::ShortestText, ZeroSign::Dropped) => vec![
             Piece::Sql("ROUND("),

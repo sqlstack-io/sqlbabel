@@ -1,15 +1,35 @@
 //! `float_round_decimals`: PostgreSQL's SQL for rounding a floating-point number to decimals.
 
-use sqlbabel_tree::operations::models::{DecimalsRule, FloatWidth, ZeroSign};
+use sqlbabel_tree::operations::main::sql::filled_numbers::filled_numbers;
+use sqlbabel_tree::operations::models::{DecimalsRule, FloatWidth, Rounding, ZeroSign};
 use sqlbabel_tree::writing::models::Piece;
 
-/// A number's text here is the shortest one, which a numeric holds whatever its size.
+/// A number's text here is the shortest one, which a numeric holds whatever its size. To even, a half whose last digit is even is cut off.
 pub(crate) fn float_round_decimals(
-    width: FloatWidth,
+    (width, rounding): (FloatWidth, Rounding),
     decimals: u8,
     rule: DecimalsRule,
     zero: ZeroSign,
 ) -> Option<Vec<Piece>> {
+    if rounding == Rounding::HalfToEven {
+        let is_own = (width, rule, zero)
+            == (
+                FloatWidth::Double,
+                DecimalsRule::ShortestText,
+                ZeroSign::Dropped,
+            );
+        return if is_own {
+            filled_numbers(
+                "CAST(CASE WHEN ABS(CAST(CAST(# AS text) AS numeric) % 2e-{0}) = 5e-{1} THEN TRUNC(CAST(CAST(# AS text) AS numeric), {0}) ELSE ROUND(CAST(CAST(# AS text) AS numeric), {0}) END AS float8)",
+                &[decimals.into(), u128::from(decimals) + 1],
+            )
+        } else {
+            None
+        };
+    }
+    if rounding != Rounding::HalfAwayFromZero {
+        return None;
+    }
     let pieces = match (width, rule, zero) {
         (FloatWidth::Double, DecimalsRule::ShortestText, ZeroSign::Dropped) => vec![
             Piece::Sql("CAST(ROUND(CAST(CAST("),

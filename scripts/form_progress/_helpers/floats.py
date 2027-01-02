@@ -90,7 +90,7 @@ from scripts.form_progress.models import Allowance, Requirement, Step, Worked, W
 from scripts.form_progress.types import Answer, Operand, Row, Values
 from scripts.form_requirements._helpers.floats import float_of, is_same_float
 from scripts.form_requirements._helpers.rounded import rounded_float, sign_of
-from scripts.form_requirements.constants import GAMMA_IS_ONE, HALF_AWAY_FROM_ZERO, NEAREST
+from scripts.form_requirements.constants import GAMMA_IS_ONE, NEAREST
 from scripts.form_requirements.main.floats.as_float import as_float
 from scripts.form_requirements.main.floats.float_result import float_result
 from scripts.form_requirements.main.floats.maths_result import maths_result
@@ -231,7 +231,7 @@ def _rounded(*, step: Step, number: float) -> float:
         value=number,
         decimals=step.settings[DIGITS],
         rule=step.settings[RULE],
-        rounding=step.settings.get(ROUNDING, HALF_AWAY_FROM_ZERO),
+        rounding=step.settings[ROUNDING],
     )
     return cut if cut or keeps_sign else 0.0
 

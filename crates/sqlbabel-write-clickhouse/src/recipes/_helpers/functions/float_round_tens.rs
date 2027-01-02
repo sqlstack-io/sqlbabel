@@ -24,6 +24,11 @@ pub(crate) fn float_round_tens(
         (Rounding::TowardZero, DecimalsRule::Exact, ZeroSign::Kept) => {
             "multiIf(abs(#) < 9007199254740992, trunc(# / {1}) * {1}, abs(#) < 1e30, toFloat64(toString(trunc(toDecimal256OrNull(toDecimalString(#, 0), 0), -{0}))), #)"
         }
+        (Rounding::HalfToEven, rule, ZeroSign::Dropped)
+            if rule == DecimalsRule::ShortestText || rule == DecimalsRule::Exact && tens == 1 =>
+        {
+            "ifNull(toFloat64(toString(roundBankers(toDecimal256OrNull(toString(#), 30), -{0}))), #)"
+        }
         _ => return None,
     };
     let power = 10_u128.pow(tens.into());

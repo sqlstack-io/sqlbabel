@@ -26,9 +26,10 @@ pub(crate) fn float_function(operation: Operation) -> Option<Vec<Piece>> {
         Operation::FloatRoundDecimals {
             width,
             decimals,
+            rounding,
             rule,
             zero,
-        } => float_round_decimals(width, decimals, rule, zero),
+        } => float_round_decimals((width, rounding), decimals, rule, zero),
         Operation::FloatRoundTens {
             tens,
             rounding,

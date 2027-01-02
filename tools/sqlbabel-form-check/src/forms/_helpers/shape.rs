@@ -429,11 +429,13 @@ fn operation_shape(operation: Operation) -> Json {
         Operation::FloatRoundDecimals {
             width,
             decimals,
+            rounding,
             rule,
             zero,
         } => json!({
             "digits": decimals,
             "result": float(width),
+            "rounding": rounding_name(rounding),
             "rule": decimals_rule(rule),
             "zero": zero_name(zero),
         }),

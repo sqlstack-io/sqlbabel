@@ -21,6 +21,11 @@ pub(crate) fn float_round_tens(
         (Rounding::TowardZero, DecimalsRule::Exact, ZeroSign::Kept) => {
             "CASE WHEN ABS(#) < {2} THEN # * 0 WHEN ABS(#) < 9007199254740992 THEN CAST(TRUNC(CAST(CAST(# AS text) AS numeric), -{0}) AS float8) WHEN ABS(#) < 1e25 THEN CAST(TRUNC(CAST(TRUNC(# / 1099511627776) AS numeric) * 1099511627776 + CAST(# - TRUNC(# / 1099511627776) * 1099511627776 AS numeric), -{0}) AS float8) ELSE # END"
         }
+        (Rounding::HalfToEven, rule, ZeroSign::Dropped)
+            if rule == DecimalsRule::ShortestText || rule == DecimalsRule::Exact && tens == 1 =>
+        {
+            "CAST(CASE WHEN ABS(CAST(CAST(# AS text) AS numeric) % 2e{0}) = {2} THEN TRUNC(CAST(CAST(# AS text) AS numeric), -{0}) ELSE ROUND(CAST(CAST(# AS text) AS numeric), -{0}) END AS float8)"
+        }
         _ => return None,
     };
     let power = 10_u128.pow(tens.into());

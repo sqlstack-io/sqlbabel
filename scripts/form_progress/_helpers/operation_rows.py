@@ -187,7 +187,9 @@ def _decimals_rows(*, requirement: Requirement, step: Step) -> list[Row]:
     if not isinstance(kinds[0], FloatType) or kinds[0] != kinds[-1]:
         return []
     beside: tuple[str, ...] = (repr(float(1)),) * (len(kinds) - 1)
-    values: tuple[str, ...] = decimal_halves(decimals=step.settings[DIGITS], kind=kinds[0])
+    values: tuple[str, ...] = decimal_halves(
+        decimals=step.settings[DIGITS], kind=kinds[0], rounding=step.settings[ROUNDING]
+    )
     return [(value, *beside) for value in values]
 
 
@@ -197,7 +199,10 @@ def _tens_rows(*, requirement: Requirement, step: Step) -> list[Row]:
     alone: bool = column_of(operand=step.operands[0], requirement=requirement) is not None
     beside: tuple[str, ...] = (repr(float(alone)),) * (len(kinds) - 1)
     if isinstance(kinds[0], FloatType) and kinds[0] == kinds[-1]:
-        return [(value, *beside) for value in tens_edges(tens=-step.settings[DIGITS])]
+        return [
+            (value, *beside)
+            for value in tens_edges(tens=-step.settings[DIGITS], rounding=step.settings[ROUNDING])
+        ]
     rows: list[Row] = []
     for number in WHOLE_TENS:
         rows += [(str(number),), (str(-number),)]

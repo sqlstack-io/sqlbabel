@@ -17,6 +17,9 @@ pub(crate) fn float_round_tens(
             "ROUND(#, -{0}) + 0"
         }
         (Rounding::TowardZero, DecimalsRule::Exact, ZeroSign::Kept) => "TRUNC(#, -{0})",
+        (Rounding::HalfToEven, DecimalsRule::Exact, ZeroSign::Dropped) => {
+            "IF(ABS(#) < 1e38, CAST(ROUND(CAST(# AS BIGNUMERIC) / {1}, 0, 'ROUND_HALF_EVEN') * {1} AS FLOAT64), #)"
+        }
         _ => return None,
     };
     let power = 10_u128.pow(tens.into());
