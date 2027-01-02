@@ -2,8 +2,8 @@ name: Build Distributions
 
 # The single owner of the wheel platform matrix, the maturin settings and the distribution smoke
 # tests. Distributions builds the wheels for pull requests that touch packaging, Release
-# Distributions builds and keeps every distribution for a release pull request, and Publish either
-# smoke tests and reuses those distributions or builds them here from the release tag.
+# Distributions builds and keeps every distribution for a release pull request, and Publish
+# smoke tests and reuses its wheels, rebuilding only source distributions when the trees differ.
 on:
   workflow_call:
     inputs:

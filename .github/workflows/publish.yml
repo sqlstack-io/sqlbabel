@@ -62,7 +62,7 @@ jobs:
             "repos/${GITHUB_REPOSITORY}/actions/workflows/release-distributions.yml/runs?event=workflow_dispatch&status=success&per_page=50" \
             --jq '.workflow_runs[]
               | select(.conclusion == "success" and .event == "workflow_dispatch")
-              | "\(.id) \(.head_sha)"')" || runs=""
+              | "\(.id) \(.head_sha)"')"
           run_id=""
           sdist="true"
           # A run built from exactly the tag's tree is preferred; otherwise the newest run whose tree
@@ -110,13 +110,14 @@ jobs:
               echo '```'
             } | tee -a "${GITHUB_STEP_SUMMARY}"
           fi
+          if [[ -z "${run_id}" ]]; then
+            echo "::error::No usable prebuilt wheels for release tree ${tree}. Run Release Distributions on the release tag, wait for it to succeed, then rerun Publish."
+            exit 1
+          fi
           echo "run_id=${run_id}" >> "${GITHUB_OUTPUT}"
           echo "sdist=${sdist}" >> "${GITHUB_OUTPUT}"
-          if [[ -n "${run_id}" && "${sdist}" == "true" ]]; then
+          if [[ "${sdist}" == "true" ]]; then
             echo "Publishing distributions prebuilt by run ${run_id} from tree ${tree}" \
-              | tee -a "${GITHUB_STEP_SUMMARY}"
-          elif [[ -z "${run_id}" ]]; then
-            echo "No prebuilt distributions for tree ${tree}; building from the tag" \
               | tee -a "${GITHUB_STEP_SUMMARY}"
           fi
 
