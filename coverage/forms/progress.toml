@@ -648,7 +648,6 @@ duckdb = { read = 5 }
 "duckdb to duckdb" = { exact = 5 }
 
 [divide-null-on-zero.not_covered]
-"two 32-bit floating-point columns on PostgreSQL or DuckDB" = "answers in 32 bits; next, with 32-bit rows"
 "a Databricks divisor with 38 decimals" = "Databricks takes its smallest numbers for zero"
 "a function that can fail inside SAFE_DIVIDE or try_divide" = "a failure of its own, such as the root of a negative number, was not measured inside"
 
@@ -656,9 +655,9 @@ duckdb = { read = 5 }
 snowflake = { read = 24 }
 databricks = { read = 70 }
 bigquery = { read = 65, not_read = 2 }
-postgres = { read = 30 }
+postgres = { read = 39 }
 clickhouse = { read = 53, not_read = 4 }
-duckdb = { read = 22 }
+duckdb = { read = 26 }
 
 [divide-null-on-zero.directions]
 "snowflake to snowflake" = { exact = 20, known_difference = 4 }
@@ -679,24 +678,24 @@ duckdb = { read = 22 }
 "bigquery to postgres" = { exact = 15, known_difference = 50, not_read = 2 }
 "bigquery to clickhouse" = { exact = 21, known_difference = 43, overflow_differs = 1, not_read = 2 }
 "bigquery to duckdb" = { exact = 21, known_difference = 38, refused = 6, not_read = 2 }
-"postgres to snowflake" = { known_difference = 27, refused = 3 }
-"postgres to databricks" = { known_difference = 27, refused = 3 }
-"postgres to bigquery" = { known_difference = 27, refused = 3 }
-"postgres to postgres" = { exact = 30 }
-"postgres to clickhouse" = { known_difference = 27, refused = 3 }
-"postgres to duckdb" = { known_difference = 27, refused = 3 }
+"postgres to snowflake" = { known_difference = 27, refused = 12 }
+"postgres to databricks" = { known_difference = 36, refused = 3 }
+"postgres to bigquery" = { known_difference = 27, refused = 12 }
+"postgres to postgres" = { exact = 39 }
+"postgres to clickhouse" = { known_difference = 36, refused = 3 }
+"postgres to duckdb" = { known_difference = 36, refused = 3 }
 "clickhouse to snowflake" = { exact = 40, known_difference = 1, refused = 12, not_read = 4 }
 "clickhouse to databricks" = { exact = 40, known_difference = 1, refused = 12, not_read = 4 }
 "clickhouse to bigquery" = { exact = 42, known_difference = 5, refused = 6, not_read = 4 }
 "clickhouse to postgres" = { exact = 28, known_difference = 25, not_read = 4 }
 "clickhouse to clickhouse" = { exact = 53, not_read = 4 }
 "clickhouse to duckdb" = { exact = 40, known_difference = 3, refused = 10, not_read = 4 }
-"duckdb to snowflake" = { exact = 21, refused = 1 }
-"duckdb to databricks" = { exact = 21, refused = 1 }
-"duckdb to bigquery" = { exact = 19, known_difference = 2, refused = 1 }
-"duckdb to postgres" = { exact = 12, known_difference = 10 }
-"duckdb to clickhouse" = { exact = 22 }
-"duckdb to duckdb" = { exact = 22 }
+"duckdb to snowflake" = { exact = 21, refused = 5 }
+"duckdb to databricks" = { exact = 25, refused = 1 }
+"duckdb to bigquery" = { exact = 19, known_difference = 2, refused = 5 }
+"duckdb to postgres" = { exact = 12, known_difference = 14 }
+"duckdb to clickhouse" = { exact = 26 }
+"duckdb to duckdb" = { exact = 26 }
 
 [divide-whole-number.not_covered]
 "a function that can fail inside SAFE.DIV" = "a failure of its own, such as the root of a negative number, was not measured inside"
