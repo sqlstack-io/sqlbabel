@@ -181,9 +181,11 @@ class HalvesTestCase:
 @dataclass(frozen=True)
 class CutsTestCase:
     description: str
+    value: float
     decimals: int
     rule: str
-    expected_numbers: set[str]
+    expected_number: float
+    expected_elsewhere: float
 
 
 @dataclass(frozen=True)

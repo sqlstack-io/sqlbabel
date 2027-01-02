@@ -289,31 +289,24 @@ def test_given_a_column_when_halves_are_made_then_it_holds_every_one_and_the_tel
 @pytest.mark.parametrize(
     "test_case",
     (
-        CutsTestCase("the text of 0.29", 2, "the shortest text", {"0.29", "-0.29"}),
-        CutsTestCase("10 times 2.3 is a whole number", 1, "the product", {"2.3", "-2.3"}),
+        CutsTestCase("the text of 0.29", 0.29, 2, "the shortest text", 0.28, 0.29),
+        CutsTestCase("10 times 2.3 is a whole number", 2.3, 1, "the product", 2.2, 2.3),
     ),
     ids=lambda case: case.description,
 )
-def test_given_another_rule_when_cuts_are_made_then_they_hold_numbers_it_cuts_elsewhere(
+def test_given_another_rule_when_cuts_are_made_then_they_hold_a_number_it_cuts_elsewhere(
     test_case: CutsTestCase,
 ) -> None:
-    cut_elsewhere: set[str] = {
-        text
-        for text in decimal_cuts(decimals=test_case.decimals, kind=_DOUBLE)
-        if rounded_decimals(
-            value=float(text),
-            decimals=test_case.decimals,
-            rule=test_case.rule,
-            rounding=TOWARD_ZERO,
-        )
-        != rounded_decimals(
-            value=float(text),
-            decimals=test_case.decimals,
-            rule=EXACT_NUMBER,
-            rounding=TOWARD_ZERO,
-        )
-    }
-    assert test_case.expected_numbers <= cut_elsewhere
+    value: float = test_case.value
+    decimals: int = test_case.decimals
+    assert repr(value) in decimal_cuts(decimals=decimals, kind=_DOUBLE)
+    exact: float = rounded_decimals(
+        value=value, decimals=decimals, rule=EXACT_NUMBER, rounding=TOWARD_ZERO
+    )
+    other: float = rounded_decimals(
+        value=value, decimals=decimals, rule=test_case.rule, rounding=TOWARD_ZERO
+    )
+    assert (exact, other) == (test_case.expected_number, test_case.expected_elsewhere)
 
 
 @pytest.mark.parametrize(
