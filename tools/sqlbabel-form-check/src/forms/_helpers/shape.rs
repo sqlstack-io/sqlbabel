@@ -616,7 +616,8 @@ fn maths_shape(rules: MathsRules) -> Json {
         MathsFunction::LongSide
         | MathsFunction::Secant
         | MathsFunction::ErrorFunction
-        | MathsFunction::ErrorFunctionRest => None,
+        | MathsFunction::ErrorFunctionRest
+        | MathsFunction::PowerOfTwo => None,
         MathsFunction::Gamma(AtPole::Error) | MathsFunction::LogGamma(AtPole::Error) => {
             Some(("at_pole", "error"))
         }

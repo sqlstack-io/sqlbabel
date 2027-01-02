@@ -24,6 +24,7 @@ pub(crate) fn maths(rules: MathsRules) -> Option<Vec<Piece>> {
             "CASE WHEN # <= -1 THEN NULL ELSE log1p(#) END"
         }
         MathsFunction::LogOfOnePlus(MinusOneAndBelow::Float) => "log1p(#)",
+        MathsFunction::PowerOfTwo => "exp2(#)",
         MathsFunction::Secant => "1 / COS(#)",
         MathsFunction::Cosecant(AtZero::Error) => {
             "if(throwIf(# = 0, 'division by zero'), NULL, 1 / SIN(#))"

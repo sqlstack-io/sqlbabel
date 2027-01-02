@@ -3,8 +3,7 @@
 form = "Power"
 
 [not_covered.features]
-"ch.functions.math.exp10" = "10 to a power with a function of its own, whose last digits were not measured"
-"ch.functions.math.exp2" = "2 to a power with a function of its own, whose last digits were not measured"
+"ch.functions.math.exp10" = "up to 3 last digits from the exact power, and 0 for the smallest answers, which are not 0"
 "ch.functions.math.intexp10" = "gives a whole number, and 0 or the largest one where it does not fit; not measured"
 "ch.functions.math.intexp2" = "gives a whole number, and 0 or the largest one where it does not fit; not measured"
 "ch.functions.rounding.roundtoexp2" = "rounds a number down to a power of 2, and raises nothing to a power"
@@ -13,6 +12,14 @@ form = "Power"
 "a power or a maths function inside SAFE.POWER on BigQuery" = "no writer calculates with a power or a maths function, because its last digits differ"
 "a decimal column without a floating-point one on BigQuery or PostgreSQL" = "the power is a decimal there, and was not measured"
 "a whole number of more than 64 bits on ClickHouse" = "ClickHouse takes no power of one"
+
+[[left_out]]
+claim = "ch.functions.math.exp10"
+warehouse = "clickhouse"
+refused = [
+  { sql = "exp10(a)", a = "float64" },
+]
+read = { sql = "pow(10, a)", a = "float64" }
 
 [[left_out]]
 claim = "a power or a maths function inside SAFE.POWER on BigQuery"
@@ -1718,4 +1725,19 @@ measured_max_ulps_near_one = 1
 hides = "beside NULL, not beside zero"
 types = [
   { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.math.exp2"]
+sql = "exp2(a)"
+operation = "2 to the power of a number"
+operands = ["a"]
+past = "infinity or zero"
+measured_max_ulps = 1
+types = [
+  { a = "float64", result = "float64" },
+  { a = "float32", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int32", as_float = { a = "nearest" }, result = "float64" },
+  { a = [10, 2], as_float = { a = "nearest" }, result = "float64" },
 ]

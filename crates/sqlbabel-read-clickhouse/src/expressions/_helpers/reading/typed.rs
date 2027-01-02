@@ -26,6 +26,7 @@ use crate::expressions::_helpers::functions::whole_digits;
 use crate::expressions::_helpers::numbers::float::{float_divide, if_not_finite};
 use crate::expressions::_helpers::operators::arithmetic::{arithmetic, negate};
 use crate::expressions::_helpers::operators::divide::{divide, divide_decimal};
+use crate::expressions::_helpers::operators::multiply_decimal::multiply_decimal;
 use crate::expressions::_helpers::operators::safe::divisor;
 use crate::expressions::_helpers::operators::whole_divide::{Instead, asked, whole_divide};
 use crate::expressions::_helpers::reading::names::column;
@@ -212,6 +213,23 @@ pub(crate) fn typed(
         Expression::Function(call) if is_plain(call, "pow") || is_plain(call, "power") => {
             match call.args.as_slice() {
                 [base, exponent] => power(typed(base, columns)?, typed(exponent, columns)?),
+                _ => Err(Unread::Unsupported),
+            }
+        }
+        Expression::Function(call) if is_plain(call, "exp2") => match call.args.as_slice() {
+            [exponent] => maths(MathsFunction::PowerOfTwo, vec![typed(exponent, columns)?]),
+            _ => Err(Unread::Unsupported),
+        },
+        Expression::Function(call) if is_plain(call, "multiplyDecimal") => {
+            match call.args.as_slice() {
+                [left, right] => {
+                    multiply_decimal(typed(left, columns)?, typed(right, columns)?, None)
+                }
+                [left, right, Expression::Literal(scale)] => multiply_decimal(
+                    typed(left, columns)?,
+                    typed(right, columns)?,
+                    Some(decimals(scale)?),
+                ),
                 _ => Err(Unread::Unsupported),
             }
         }

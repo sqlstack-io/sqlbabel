@@ -1,4 +1,4 @@
-//! `hypot`, `log1p`, `erf`, `erfc`, `tgamma` and `lgamma`.
+//! `hypot`, `log1p`, `erf`, `erfc`, `tgamma`, `lgamma` and `exp2`.
 
 use sqlbabel_tree::operations::models::{
     FloatSource, FloatWidth, MathsFunction, MathsRules, NumberType, Operation, PastFloat,

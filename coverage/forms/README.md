@@ -192,8 +192,8 @@ Between floating-point numbers the operations are `add floating-point numbers` a
 floating-point numbers`, `negate a floating-point number`, `absolute value of a floating-point number`, `sign of a
 floating-point number`, whose answer is floating point too and NaN for NaN, `remainder of floating-point numbers`, `greatest floating-point number`, `least
 floating-point number`, `square root`, `power`, `long side of a right triangle`, `logarithm of 1 plus a number`, `secant`, `cosecant`, `error function`,
-`1 less the error function`, `gamma`, `logarithm of gamma` and
-`round a floating-point number`. Each one's answer but that of a power and of the eight after it is
+`1 less the error function`, `gamma`, `logarithm of gamma`, `2 to the power of a number` and
+`round a floating-point number`. Each one's answer but that of a power and of the nine after it is
 rounded once, to the width `result` says, and of two numbers as near, to the one whose last bit is 0. They have:
 
 - `past`: what an answer too large for the width, or rounded to zero from another number, becomes:
@@ -246,7 +246,7 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   difference "last digits of a power". 0, infinity, NaN, NULL and failures have no such room, and neither has a power of 0, 1 or -1, or a number to the power of 0. Two equal answers still have to be within the target's own limit. Calculating with a power could make the
   gap any size, so that is refused. A column to a written 2 is one multiply on Snowflake, Databricks, BigQuery and
   ClickHouse, so it is required to be `multiply floating-point numbers` there, with no room at all.
-- `measured_max_ulps` of the eight maths functions from `long side of a right triangle` to `logarithm of gamma`: the same, for
+- `measured_max_ulps` of the nine maths functions from `long side of a right triangle` to `2 to the power of a number`: the same, for
   the known difference "last digits of a maths function". It is the most measured of the warehouse's own function, or of the SQL
   written there in its place. The checker allows no more, except that Snowflake and DuckDB lose digits of a secant or cosecant of an
   angle above 1 in size that is close to a pole. There the limit grows with the size of the exact answer: 6 from 10^12, 50 from 10^13,

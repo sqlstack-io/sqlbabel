@@ -65,6 +65,7 @@ pub fn operation_name(operation: Operation) -> &'static str {
             MathsFunction::ErrorFunctionRest => "1 less the error function",
             MathsFunction::Gamma(_) => "gamma",
             MathsFunction::LogGamma(_) => "logarithm of gamma",
+            MathsFunction::PowerOfTwo => "2 to the power of a number",
         },
         Operation::ListLength { .. } => "length of a list as a vector",
         Operation::ListProduct { .. } => "product of a list in order",

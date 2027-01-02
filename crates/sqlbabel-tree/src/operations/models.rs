@@ -882,6 +882,8 @@ pub enum MathsFunction {
     Gamma(AtPole),
     /// The natural logarithm of the size of gamma.
     LogGamma(AtPole),
+    /// 2 to the power of the operand. ClickHouse's `exp2` can differ from its `pow` in the last digit.
+    PowerOfTwo,
 }
 
 /// What gamma and its logarithm give where gamma has no value: for zero, for a whole number below it, and for minus infinity.

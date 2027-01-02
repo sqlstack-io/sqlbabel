@@ -24,6 +24,7 @@ pub(crate) fn maths(rules: MathsRules) -> Option<Vec<Piece>> {
         MathsFunction::LogOfOnePlus(MinusOneAndBelow::Float) => {
             "CASE WHEN # = -1 THEN -DOUBLE('Infinity') WHEN # < -1 THEN DOUBLE('NaN') ELSE LOG1P(#) END"
         }
+        MathsFunction::PowerOfTwo => "POWER(2, #)",
         MathsFunction::Secant => "1 / COS(#)",
         MathsFunction::Cosecant(AtZero::Error) => "1 / SIN(#)",
         MathsFunction::Cosecant(AtZero::Infinity) => "CSC(#)",

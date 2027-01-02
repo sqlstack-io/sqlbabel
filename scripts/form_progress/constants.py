@@ -119,6 +119,7 @@ ERROR_FUNCTION: str = "error function"
 ERROR_REST: str = "1 less the error function"
 GAMMA: str = "gamma"
 LOG_GAMMA: str = "logarithm of gamma"
+POWER_OF_TWO: str = "2 to the power of a number"
 MATHS_LIMITS: dict[str, dict[str, int]] = {
     LONG_SIDE: {
         "snowflake": 2,
@@ -146,6 +147,9 @@ MATHS_LIMITS: dict[str, dict[str, int]] = {
     ERROR_REST: {"postgres": 3, "clickhouse": 3},
     GAMMA: {"postgres": 9, "clickhouse": 6, "duckdb": 6},
     LOG_GAMMA: {"postgres": 3, "clickhouse": 3, "duckdb": 3},
+    POWER_OF_TWO: dict.fromkeys(
+        ("snowflake", "databricks", "bigquery", "postgres", "clickhouse", "duckdb"), 1
+    ),
 }
 LOG_GAMMA_GAP: float = 3e-13
 MAX_ULPS_NEAR_ONE: str = "measured_max_ulps_near_one"
@@ -337,6 +341,35 @@ HARD_NUMBERS: dict[str, tuple[tuple[str, ...], ...]] = {
         ("inf",),
         ("-inf",),
         ("nan",),
+    ),
+    POWER_OF_TWO: (
+        ("0",),
+        ("-0.0",),
+        ("inf",),
+        ("-inf",),
+        ("nan",),
+        ("1",),
+        ("-1",),
+        ("0.5",),
+        ("-0.5",),
+        ("3.3",),
+        ("-1.6253363429941814",),
+        ("5e-324",),
+        ("-5e-324",),
+        ("1e-20",),
+        ("1023",),
+        ("1023.9999999999999",),
+        ("1024",),
+        ("1024.0000000000002",),
+        ("-1022",),
+        ("-1024.717735564456",),
+        ("-1025.5158294320433",),
+        ("-1074",),
+        ("-1074.9999999999998",),
+        ("-1075",),
+        ("-1075.0000000000002",),
+        ("1.7976931348623157e308",),
+        ("-1.7976931348623157e308",),
     ),
     ERROR_FUNCTION: (
         ("0",),
@@ -773,6 +806,7 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     ERROR_REST: (PAST, MAX_ULPS),
     GAMMA: (AT_POLE, PAST, MAX_ULPS),
     LOG_GAMMA: (AT_POLE, PAST, MAX_ULPS),
+    POWER_OF_TWO: (PAST, MAX_ULPS),
     ROUND: (DIGITS, ROUNDING, PAST),
     **dict.fromkeys(EXTREMES, (NULLS,)),
     **dict.fromkeys(FLOAT_EXTREMES, (NULLS, NAN)),
