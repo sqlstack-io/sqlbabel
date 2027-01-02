@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.180.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.179.0...v0.180.0) (2027-01-02)
+
+
+### Features
+
+* **forms:** round floating-point columns to tens and to even, and read more ClickHouse functions ([40846d2](https://github.com/sqlstack-io/sqlbabel/commit/40846d2a52c507ae22cf12156aace0499079539f))
+
+
+### Bug Fixes
+
+* **forms:** name BigQuery's lost sign of a zero ([bca35c4](https://github.com/sqlstack-io/sqlbabel/commit/bca35c4956a71215e6b268e1a06ea6d3ce4a49d6))
+
 ## [0.179.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.178.0...v0.179.0) (2027-01-02)
 
 
