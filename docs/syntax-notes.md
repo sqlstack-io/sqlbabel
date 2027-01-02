@@ -2,6 +2,21 @@
 
 Explanations kept from multi-line doc comments that became one-line doc comments.
 
+## `quote_identifier`: BigQuery output names
+
+Use `sqlbabel_parse::quote_identifier` on each part of a dotted path. Quoting
+does not validate result field names. BigQuery accepts an escaped backtick in an
+intermediate alias but rejects it in the final schema. Give the column a valid
+name in the outer `SELECT`:
+
+```sql
+-- Returns 4 in safe_name.
+WITH src AS (SELECT 4 AS `a\`b`) SELECT `a\`b` AS safe_name FROM src;
+
+-- Fails with "Invalid field name" because SELECT * keeps the alias.
+WITH src AS (SELECT 4 AS `a\`b`) SELECT * FROM src;
+```
+
 ## `ast_children.rs`: (module)
 
 Canonical child traversal for the typed AST.

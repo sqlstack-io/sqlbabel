@@ -2,7 +2,7 @@
 
 use sqlbabel_syntax::Dialect;
 
-/// Quote and escape one valid decoded identifier part, preserving case. Quote dotted paths one part at a time.
+/// Quote and escape one decoded path part, preserving case. BigQuery accepts escaped backticks in intermediate aliases but rejects them in result field names.
 pub fn quote_identifier(name: &str, dialect: Dialect) -> String {
     match dialect {
         Dialect::SqlServer => format!("[{}]", name.replace(']', "]]")),
