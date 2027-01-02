@@ -123,3 +123,27 @@ answers = "aad2df02f3bc52b4a49d9c8cf18b1fbf9b457cbb9e74ebe45a4c2cacc4004c99"
 source = "576652980c036b3ae33eccb11f1e37bf7bc7031d8b0e54b487f6e44ee7710bbc"
 readers = { "duckdb" = { read = 1 } }
 directions = { "duckdb to snowflake" = { exact = 1 }, "duckdb to databricks" = { exact = 1 }, "duckdb to bigquery" = { exact = 1 }, "duckdb to postgres" = { exact = 1 }, "duckdb to clickhouse" = { exact = 1 }, "duckdb to duckdb" = { exact = 1 } }
+
+[[entry]]
+kind = "attempt"
+sealed = "e033ddefff3d86994f7ec20ae314da7ad7c8d94781e1bec8c81beccb3ef3a792"
+head = "a8e1dec0e0804c09c47c222e8d5fd322f7e52d21"
+source = "bdf31410bf15cdbcb8a6b5bec9ff4dcd26cc48764d31e128100776aebf8a11c9"
+
+[[entry]]
+kind = "attempt"
+sealed = "33705fbb1e0d4a6ed6b623ae4a0d1320d1d17ceb28bfb9be9b7749146ae608f3"
+head = "a8e1dec0e0804c09c47c222e8d5fd322f7e52d21"
+source = "bdf31410bf15cdbcb8a6b5bec9ff4dcd26cc48764d31e128100776aebf8a11c9"
+
+[[entry]]
+kind = "result"
+sealed = "33705fbb1e0d4a6ed6b623ae4a0d1320d1d17ceb28bfb9be9b7749146ae608f3"
+head = "a8e1dec0e0804c09c47c222e8d5fd322f7e52d21"
+outcome = "passed"
+problems = 0
+made = "dc01cb03efaaf0217f1a3a64492d1d7b00cbb729afe7424c5bb53416135f186b"
+answers = "2f1142e9f95a4c89d7616339ca1d2f4b0fb03bf917932fd930d9e8f206d3a31f"
+source = "bdf31410bf15cdbcb8a6b5bec9ff4dcd26cc48764d31e128100776aebf8a11c9"
+readers = { "databricks" = { read = 1 }, "duckdb" = { read = 1 } }
+directions = { "databricks to snowflake" = { exact = 1 }, "databricks to databricks" = { exact = 1 }, "databricks to bigquery" = { overflow_differs = 1 }, "databricks to postgres" = { exact = 1 }, "databricks to clickhouse" = { overflow_differs = 1 }, "databricks to duckdb" = { exact = 1 }, "duckdb to snowflake" = { exact = 1 }, "duckdb to databricks" = { exact = 1 }, "duckdb to bigquery" = { exact = 1 }, "duckdb to postgres" = { exact = 1 }, "duckdb to clickhouse" = { exact = 1 }, "duckdb to duckdb" = { exact = 1 } }
