@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.179.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.178.0...v0.179.0) (2027-01-02)
+
+
+### Features
+
+* **forms:** round and safely divide floating-point columns, and write shorter SQL ([#1200](https://github.com/sqlstack-io/sqlbabel/issues/1200)) ([1520d21](https://github.com/sqlstack-io/sqlbabel/commit/1520d21acfe67239cf0b73fdc8122f494156c1fd))
+* **forms:** translate remainders, rounded divides and calculations inside safe divides ([#1203](https://github.com/sqlstack-io/sqlbabel/issues/1203)) ([abd6ac6](https://github.com/sqlstack-io/sqlbabel/commit/abd6ac60f06a90e803a7d01eb18a6c504f88f73c))
+
+
+### Bug Fixes
+
+* **forms:** name a floating-point failure that ends as NULL ([#1202](https://github.com/sqlstack-io/sqlbabel/issues/1202)) ([e483870](https://github.com/sqlstack-io/sqlbabel/commit/e483870fbbd8aa16d22549861ce759ffdf3eceb8))
+* **snowflake:** distinguish syntax errors from unsupported SQL ([#1204](https://github.com/sqlstack-io/sqlbabel/issues/1204)) ([a06deaf](https://github.com/sqlstack-io/sqlbabel/commit/a06deaf14152d2ff53852e7294dadc451faf1f21))
+
 ## [0.178.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.177.0...v0.178.0) (2027-01-01)
 
 
