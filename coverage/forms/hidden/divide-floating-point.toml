@@ -75,3 +75,33 @@ answers = "899784c67f7c10d6091cf47be21c30a41c249d9e8d7761871427202c9a323edc"
 source = "a460d55e7f86c9e039eecdad9e181d800c4cc765d35f9d222d1cb25ff4f2f21b"
 readers = { "duckdb" = { read = 1 } }
 directions = { "duckdb to snowflake" = { exact = 1 }, "duckdb to databricks" = { exact = 1 }, "duckdb to bigquery" = { exact = 1 }, "duckdb to postgres" = { exact = 1 }, "duckdb to clickhouse" = { exact = 1 }, "duckdb to duckdb" = { exact = 1 } }
+
+[[entry]]
+kind = "attempt"
+sealed = "6fa105ffb12c75f0f8c3af3aa7b240d67afeb62160c187bca268ea16b5b9a10c"
+head = "9e0dae4d09a3584327a0e53ad6909d0dc425f6e6"
+source = "e2d631bd4a75fa5558006182ead950290806a0f817f06bf386e84d7672be3e75"
+
+[[entry]]
+kind = "result"
+sealed = "6fa105ffb12c75f0f8c3af3aa7b240d67afeb62160c187bca268ea16b5b9a10c"
+head = "9e0dae4d09a3584327a0e53ad6909d0dc425f6e6"
+outcome = "passed"
+problems = 0
+made = "d008bbc23533103bffcae3160dfd9e43490b210f2c49318bd400cbeb3cec7d3d"
+answers = "48b9d566c8169fd3823852a5c27ef9b6d8846467333ad3800d8ab6ada853949e"
+source = "e2d631bd4a75fa5558006182ead950290806a0f817f06bf386e84d7672be3e75"
+readers = { "duckdb" = { read = 1 } }
+directions = { "duckdb to snowflake" = { exact = 1 }, "duckdb to databricks" = { exact = 1 }, "duckdb to bigquery" = { known_difference = 1 }, "duckdb to postgres" = { exact = 1 }, "duckdb to clickhouse" = { exact = 1 }, "duckdb to duckdb" = { exact = 1 } }
+
+[[entry]]
+kind = "result"
+sealed = "6fa105ffb12c75f0f8c3af3aa7b240d67afeb62160c187bca268ea16b5b9a10c"
+head = "7a8756a0b3cba989aec83a097696f8b48394db40"
+outcome = "passed"
+problems = 0
+made = "d008bbc23533103bffcae3160dfd9e43490b210f2c49318bd400cbeb3cec7d3d"
+answers = "48b9d566c8169fd3823852a5c27ef9b6d8846467333ad3800d8ab6ada853949e"
+source = "17871fa54ae0f9321a5c599b454ed7478d0dd1b5e0205e9d4fbac7d6c818f18b"
+readers = { "duckdb" = { read = 1 } }
+directions = { "duckdb to snowflake" = { exact = 1 }, "duckdb to databricks" = { exact = 1 }, "duckdb to bigquery" = { known_difference = 1 }, "duckdb to postgres" = { exact = 1 }, "duckdb to clickhouse" = { exact = 1 }, "duckdb to duckdb" = { exact = 1 } }
