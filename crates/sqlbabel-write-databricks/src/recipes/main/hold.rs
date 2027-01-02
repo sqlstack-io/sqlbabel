@@ -26,7 +26,7 @@ pub fn hold(operands: usize, recipe: Vec<Piece>) -> Vec<Piece> {
     };
     let mut pieces = open;
     pieces.push(Piece::Sql(close));
-    pieces.extend(with_names(recipe, names));
+    pieces.extend(with_names(recipe, names.map(Piece::Sql)));
     pieces.push(Piece::Sql(")[0]"));
     pieces
 }

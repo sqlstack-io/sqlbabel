@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 from pathlib import Path
 from typing import Any
 
-from scripts.form_progress.constants import DECIMAL, FLOAT, FLOATS, WHOLE
+from scripts.form_progress.constants import BARE_FIELD, DECIMAL, FLOAT, FLOATS, QUOTED, WHOLE
 from scripts.form_progress.exceptions import ShowFormsError
 from scripts.form_progress.models import LeftOutExample, Requirement, Shown
 from scripts.form_requirements.models import DecimalType, FloatType, ListType, WholeType
@@ -37,6 +38,11 @@ def stored_columns(
         (name, _number_type(kind))
         for name, kind in zip(requirement.columns, written["columns"], strict=True)
     )
+
+
+def has_bare_field(sql: str) -> bool:
+    """A field such as `z.l`, which DuckDB reads as a column where a table is called `z`."""
+    return re.search(BARE_FIELD, re.sub(QUOTED, "''", sql)) is not None
 
 
 def _number_type(kind: dict[str, Any]) -> NumberType:

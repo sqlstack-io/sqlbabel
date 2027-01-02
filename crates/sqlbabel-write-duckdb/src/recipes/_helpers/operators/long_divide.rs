@@ -8,7 +8,7 @@ const MAX_PRECISION: u8 = 38;
 /// Every zero a last decimal can start with.
 const ZEROS: &str = "00000000000000000000000000000000000000";
 
-/// Divides into a whole number of last decimals and rounds by the remainder: over half the divisor, counted up, it is one or zero with the sign of the answer. DuckDB answers NULL for a whole number over zero, so zero raises its own error. `None` when a step could need more digits than a `HUGEINT` holds.
+/// Divides into a whole number of last decimals and rounds by the remainder: over half the divisor, counted up, it is one or zero with the sign of the answer. DuckDB answers NULL for a whole number over zero, so zero raises its own error. Without parentheses, `v.n` could be a column of a table called `v`. `None` when a step could need more digits than a `HUGEINT` holds.
 pub(crate) fn long_divide(
     dividend: DecimalType,
     divisor: DecimalType,
@@ -27,7 +27,7 @@ pub(crate) fn long_divide(
         pieces.extend(whole(0, dividend, added)?);
         pieces.push(Piece::Sql(", d: "));
         pieces.extend(whole(1, divisor, 0)?);
-        pieces.push(Piece::Sql("}], lambda v: CASE WHEN v.d = 0 AND v.n IS NOT NULL THEN error('Division by zero') ELSE CAST(CAST(v.n // v.d"));
+        pieces.push(Piece::Sql("}], lambda v: CASE WHEN (v).d = 0 AND (v).n IS NOT NULL THEN error('Division by zero') ELSE CAST(CAST((v).n // (v).d"));
         (pieces, ")) END)[1]")
     } else if divisor.precision.checked_add(added)? <= MAX_PRECISION {
         let mut pieces = vec![Piece::Sql("list_transform(list_transform([{n: ")];
@@ -35,18 +35,18 @@ pub(crate) fn long_divide(
         pieces.push(Piece::Sql(", d: "));
         pieces.extend(whole(1, divisor, 0)?);
         pieces.extend([
-            Piece::Sql("}], lambda v: {d: v.d, q: CASE WHEN v.d = 0 AND v.n IS NOT NULL THEN error('Division by zero') ELSE v.n // v.d END, n: v.n % v.d * "),
+            Piece::Sql("}], lambda v: {d: (v).d, q: CASE WHEN (v).d = 0 AND (v).n IS NOT NULL THEN error('Division by zero') ELSE (v).n // (v).d END, n: (v).n % (v).d * "),
             power(added),
-            Piece::Sql("}), lambda v: CAST(CAST(v.q * "),
+            Piece::Sql("}), lambda v: CAST(CAST((v).q * "),
             power(added),
-            Piece::Sql(" + v.n // v.d"),
+            Piece::Sql(" + (v).n // (v).d"),
         ]);
         (pieces, ")))[1]")
     } else {
         return None;
     };
     pieces.push(Piece::Sql(
-        " + v.n % v.d // (v.d - v.d // 2) AS DECIMAL(38,0)) * ",
+        " + (v).n % (v).d // ((v).d - (v).d // 2) AS DECIMAL(38,0)) * ",
     ));
     pieces.extend(last_decimal(result.scale)?);
     pieces.extend([

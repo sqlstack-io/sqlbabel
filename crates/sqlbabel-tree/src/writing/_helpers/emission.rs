@@ -10,6 +10,7 @@ use crate::tree::main::shapes::needs_parentheses::needs_parentheses;
 use crate::tree::models::Node;
 use crate::writing::_helpers::needless_nullif::without_needless_nullif;
 use crate::writing::_helpers::operand_count::operand_count;
+use crate::writing::_helpers::own_names::with_own_names;
 use crate::writing::_helpers::spelling::{column, value};
 use crate::writing::constants::{MAX_ADDED_CHARACTERS, MAX_HELD_OPERANDS};
 use crate::writing::errors::Refusal;
@@ -61,7 +62,8 @@ fn operation_sql(
     let is_too_long = added(name, &pieces, operands, &written)? > MAX_ADDED_CHARACTERS;
     let held = repeats_an_operand(&pieces, operands, is_too_long)
         .then(|| held(operation, &pieces, operands.len(), recipes))
-        .flatten();
+        .flatten()
+        .map(|held| with_own_names(held, &written));
     let pieces = match held {
         Some(held) if length(name, &held, &written)? < length(name, &pieces, &written)? => held,
         _ => pieces,
@@ -70,7 +72,7 @@ fn operation_sql(
     let mut sql = String::new();
     for piece in pieces {
         match piece {
-            Piece::Sql(text) => sql.push_str(text),
+            Piece::Sql(text) | Piece::Name(text) => sql.push_str(text),
             Piece::Number(number) => sql.push_str(&number.to_string()),
             Piece::Operand(position) => sql.push_str(operand_text(name, &written, position)?),
         }
@@ -126,7 +128,7 @@ fn length(operation: &'static str, pieces: &[Piece], written: &[String]) -> Resu
         .iter()
         .map(|piece| {
             Ok(match piece {
-                Piece::Sql(text) => text.chars().count(),
+                Piece::Sql(text) | Piece::Name(text) => text.chars().count(),
                 Piece::Number(number) => number.to_string().len(),
                 Piece::Operand(position) => {
                     operand_text(operation, written, *position)?.chars().count()
@@ -213,7 +215,7 @@ fn added(
     let mut used = vec![false; written.len()];
     for piece in pieces {
         let length = match piece {
-            Piece::Sql(text) => text.chars().count(),
+            Piece::Sql(text) | Piece::Name(text) => text.chars().count(),
             Piece::Number(number) => number.to_string().len(),
             Piece::Operand(position) => {
                 let length = operand_text(operation, written, *position)?.chars().count();

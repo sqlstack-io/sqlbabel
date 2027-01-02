@@ -6,9 +6,11 @@ from collections import Counter
 from itertools import product
 
 from scripts.form_progress._helpers.compare import direction_outcome
+from scripts.form_progress._helpers.shown import has_bare_field
 from scripts.form_progress._helpers.steps import shape_of
 from scripts.form_progress._helpers.trees import is_expected
 from scripts.form_progress.constants import (
+    DUCKDB,
     NOT_READ,
     NOT_TESTED,
     READ,
@@ -49,6 +51,8 @@ def work_out(
         readers[source][outcome] += 1
         if outcome == WRONG:
             problems.append(f"{where}: read as {one.tree}")
+        if has_bare_field(one.written.get(DUCKDB, {}).get("sql") or ""):
+            problems.append(f"{where}: DuckDB can read a field there as a column")
         for target in WAREHOUSES:
             if target != source:
                 written: str = one.written.get(target, {}).get("sql") or ""

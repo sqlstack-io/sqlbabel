@@ -1251,7 +1251,7 @@ fn given_a_divide_beside_a_column_when_writing_then_a_null_column_cannot_hide_it
             description: "DuckDB",
             node: column_times_divide(),
             warehouse: Warehouse::DuckDb,
-            expected_sql: r#"list_transform([{l: "n", r: (CAST(decimal_division(CAST("a" AS DECIMAL(1,0)), CAST("b" AS DECIMAL(1,0)), 0) AS DECIMAL(1,0)))}], lambda z: z.l * z.r)[1]"#,
+            expected_sql: r#"list_transform([{l: "n", r: (CAST(decimal_division(CAST("a" AS DECIMAL(1,0)), CAST("b" AS DECIMAL(1,0)), 0) AS DECIMAL(1,0)))}], lambda z: (z).l * (z).r)[1]"#,
         },
         HiddenErrorTestCase {
             description: "Databricks",
@@ -1281,7 +1281,7 @@ fn given_a_divide_beside_a_column_when_writing_then_a_null_column_cannot_hide_it
             description: "a written zero turned into floating point can",
             node: over(0),
             warehouse: Warehouse::DuckDb,
-            expected_sql: r#"list_transform([{l: (CAST((CAST(decimal_division(CAST("a" AS DECIMAL(1,0)), CAST("b" AS DECIMAL(1,0)), 0) AS DECIMAL(1,0))) AS DOUBLE)), r: 0e0}], lambda z: z.l / z.r)[1]"#,
+            expected_sql: r#"list_transform([{l: (CAST((CAST(decimal_division(CAST("a" AS DECIMAL(1,0)), CAST("b" AS DECIMAL(1,0)), 0) AS DECIMAL(1,0))) AS DOUBLE)), r: 0e0}], lambda z: (z).l / (z).r)[1]"#,
         },
     ];
 

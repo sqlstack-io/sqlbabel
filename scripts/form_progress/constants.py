@@ -28,11 +28,15 @@ DATABRICKS: str = "databricks"
 BIGQUERY: str = "bigquery"
 POSTGRES: str = "postgres"
 CLICKHOUSE: str = "clickhouse"
+DUCKDB: str = "duckdb"
 WHOLE_COLUMN_BITS: dict[str, tuple[int, ...]] = {
     DATABRICKS: (8, 16, 32, 64),
     BIGQUERY: (64,),
     "postgres": (16, 32, 64),
 }
+COLUMN_NAMES: tuple[str, ...] = ("a", "b")
+QUOTED: str = r"""'(?:[^']|'')*'|"(?:[^"]|"")*\""""
+BARE_FIELD: str = r"(?<![\w).])[A-Za-z_]\w*\.[A-Za-z_]"
 UPPER_CASE_NAMES: frozenset[str] = frozenset({"snowflake"})
 FORM_DIRECTORY: str = "coverage/forms"
 REQUIREMENTS_DIRECTORY: str = "coverage/forms/requirements"

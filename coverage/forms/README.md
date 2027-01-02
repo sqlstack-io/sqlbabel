@@ -380,7 +380,9 @@ Each entry of `types` holds the columns' digits and decimals, or a type's name s
 `"uint8"` or `"float64"`, and the answer's. `as_decimal` holds the decimal each whole number, or `inner`, is turned
 into beside another decimal, and `inner_as_decimal` the same inside `inner`. `result` is what the
 operation asks for, or `"by value"` when the values decide the decimals. `answer_type` is the
-warehouse's own type where that differs, or `"by value"` where it has none.
+warehouse's own type where that differs, or `"by value"` where it has none. The columns are called `a` and
+`b`, unless `columns` names them. Those names are ones the SQL we write uses itself, such as `l` and `z`, and it must
+still read the columns.
 
 `[not_covered.features]` names the features listed under the form that its requirements leave out, by
 their exact ids, and `[not_covered.columns]` the kinds of column, each with the reason. `progress.toml`
