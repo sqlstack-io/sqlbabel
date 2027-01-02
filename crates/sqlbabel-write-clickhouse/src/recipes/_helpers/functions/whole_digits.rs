@@ -48,6 +48,7 @@ pub(crate) fn whole_digits(operation: Operation) -> Option<Vec<Piece>> {
             mask(bits)?,
             Piece::Sql(")"),
         ],
+        DigitsBelowZero::Null if value.signed => filled("if(# < 0, NULL, #)"),
         DigitsBelowZero::Error if value.signed => {
             filled("if(throwIf(# < 0, 'number below zero'), NULL, #)")
         }

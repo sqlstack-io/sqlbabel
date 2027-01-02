@@ -345,7 +345,7 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   compared exactly, whatever its decimals are. `nan` of the second is the bucket of NaN: `NULL`, or `the last bucket`. A calculated number too large for the
   source's type fails there and may give its bucket elsewhere, which is the known difference "answer too large for its type".
 - `base`, `below_zero`, `letters` and `whole_groups_of` of the `digits of a whole number`. The answer is `text`, compared letter by
-  letter. `below_zero` is `"minus sign"`, `"error"`, or `{ bits = 64 }`, where a number below zero is written as 2 to that power more
+  letter. `below_zero` is `"minus sign"`, `"error"`, `"NULL"`, or `{ bits = 64 }`, where a number below zero is written as 2 to that power more
   than it is. `letters` is `capital` unless it says `small`, and always `capital` up to base 10, which has no letters. Zeros go in
   front until the number of digits is a multiple of `whole_groups_of`, which is 1 unless it says otherwise.
   Where a ClickHouse number went round before its digits were asked for, every other warehouse must fail, which is the known

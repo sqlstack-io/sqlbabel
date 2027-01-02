@@ -35,9 +35,10 @@ pub(crate) fn whole_digits(operation: Operation) -> Option<Vec<Piece>> {
             pieces.extend([Piece::Number(base.into()), Piece::Sql(")")]);
             pieces
         }
-        DigitsBelowZero::MinusSign | DigitsBelowZero::Bits(_) | DigitsBelowZero::Error => {
-            from_bits(held(value, below_zero)?, base)
-        }
+        DigitsBelowZero::MinusSign
+        | DigitsBelowZero::Bits(_)
+        | DigitsBelowZero::Error
+        | DigitsBelowZero::Null => from_bits(held(value, below_zero)?, base),
     };
     let digits = grouped(digits, whole_groups_of)?;
     Some(match letters {
@@ -66,6 +67,9 @@ fn held(value: WholeType, below_zero: DigitsBelowZero) -> Option<Vec<Piece>> {
         (NumberType::Decimal(_), _) => Some(filled(
             "CAST((# + 9223372036854775808) % 18446744073709551616 - 9223372036854775808 AS BIGINT)",
         )),
+        (NumberType::Whole(_), DigitsBelowZero::Null) if value.signed => {
+            Some(filled("CASE WHEN # < 0 THEN NULL ELSE # END"))
+        }
         (NumberType::Whole(_), DigitsBelowZero::Error) if value.signed => Some(filled(
             "CASE WHEN # < 0 THEN CAST(RAISE_ERROR('number below zero') AS BIGINT) ELSE # END",
         )),

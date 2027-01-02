@@ -33,6 +33,10 @@ pub(crate) fn whole_digits(operation: Operation) -> Option<Vec<Piece>> {
     column_type(value)?;
     let takes = value.bits < MOST || (value.signed && value.bits == MOST);
     let digits = match (base, below_zero) {
+        (_, DigitsBelowZero::Null) if value.signed && takes => {
+            based(filled("CASE WHEN # < 0 THEN NULL ELSE # END"), base)
+        }
+        (_, DigitsBelowZero::Null) if value.signed => return None,
         (_, DigitsBelowZero::Error) if value.signed && takes => based(filled("#"), base),
         (_, DigitsBelowZero::Error) if value.signed => return None,
         (2 | 16, DigitsBelowZero::MinusSign) if value.signed && takes => {

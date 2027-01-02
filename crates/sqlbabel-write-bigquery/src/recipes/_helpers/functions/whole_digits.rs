@@ -38,6 +38,7 @@ pub(crate) fn whole_digits(operation: Operation) -> Option<Vec<Piece>> {
         _ if is_decimal => filled(
             "CAST(MOD(# + NUMERIC '9223372036854775808', NUMERIC '18446744073709551616') - NUMERIC '9223372036854775808' AS INT64)",
         ),
+        DigitsBelowZero::Null if value.signed => filled("IF(# < 0, NULL, #)"),
         DigitsBelowZero::Error if value.signed => {
             filled("IF(# < 0, ERROR('number below zero'), #)")
         }

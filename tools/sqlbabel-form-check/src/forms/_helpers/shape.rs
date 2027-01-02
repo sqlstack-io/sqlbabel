@@ -355,6 +355,7 @@ fn operation_shape(operation: Operation) -> Json {
                 DigitsBelowZero::MinusSign => json!("minus sign"),
                 DigitsBelowZero::Bits(bits) => json!({"bits": bits}),
                 DigitsBelowZero::Error => json!("error"),
+                DigitsBelowZero::Null => json!("NULL"),
             },
             "letters": match letters {
                 Letters::Capital => "capital",

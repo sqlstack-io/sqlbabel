@@ -76,6 +76,12 @@ fn held(value: WholeType, below_zero: DigitsBelowZero) -> Option<Vec<Piece>> {
         NumberType::Decimal(_) => return None,
     };
     match below_zero {
+        DigitsBelowZero::Null if value.signed && kind.bits == LONG => {
+            Some(filled("CASE WHEN # < 0 THEN NULL ELSE # END"))
+        }
+        DigitsBelowZero::Null if value.signed => Some(filled(
+            "CASE WHEN # < 0 THEN NULL ELSE CAST(# AS BIGINT) END",
+        )),
         DigitsBelowZero::Error if value.signed => Some(filled(
             "CASE WHEN # < 0 THEN CAST(SQRT(#) AS BIGINT) ELSE # END",
         )),

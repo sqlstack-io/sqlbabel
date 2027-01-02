@@ -95,6 +95,16 @@ base = 16
 below_zero = { bits = 64 }
 whole_groups_of = 2
 types = [{ a = "uint64", inner = "uint64", result = "text" }]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["hex"]
+sql = "NULL below zero"
+operation = "digits of a whole number"
+operands = [{ operation = "add whole numbers", operands = ["a", "a"], past = "NULL" }]
+base = 2
+below_zero = "NULL"
+types = [{ a = "int8", inner = "int8", result = "text" }]
 """
 _REQUIREMENTS: dict[str, Requirement] = {one.sql: one for one in parse_requirements(_FILE)}
 _BELOW: dict[str, str] = {"error": "number below zero"}
@@ -159,6 +169,11 @@ def test_given_digits_when_their_own_warehouse_answers_then_only_the_exact_text_
         DigitsTestCase("one below it", "of a sum", ("-1073741825",), _PAST),
         DigitsTestCase("more bits would hold it", "of a sum in 64", ("1073741824",), _PAST),
         DigitsTestCase("NULL", "of a sum", (None,), None),
+        DigitsTestCase("zero has a digit", "NULL below zero", ("0",), "0"),
+        DigitsTestCase("the last that fits", "NULL below zero", ("63",), "1111110"),
+        DigitsTestCase("NULL for one too large", "NULL below zero", ("64",), None),
+        DigitsTestCase("NULL for one below zero", "NULL below zero", ("-1",), None),
+        DigitsTestCase("NULL for one too low", "NULL below zero", ("-65",), None),
     ),
     ids=lambda case: case.description,
 )
@@ -183,6 +198,8 @@ def test_given_digits_of_a_sum_when_it_is_too_large_then_only_the_failure_is_rig
         AskedRowTestCase("the last with one", "fails below zero", ("35",)),
         AskedRowTestCase("a byte more", "whole bytes", ("256",)),
         AskedRowTestCase("NULL", "minus sign", (None,)),
+        AskedRowTestCase("the first sum too large", "NULL below zero", ("64",)),
+        AskedRowTestCase("the last that fits", "NULL below zero", ("63",)),
     ),
     ids=lambda case: case.description,
 )

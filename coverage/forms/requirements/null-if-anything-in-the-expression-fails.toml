@@ -5,7 +5,6 @@ form = "NULL if anything in the expression fails"
 [not_covered.columns]
 "greatest or least around a calculation that can fail, inside TRY" = "TRY is NULL for all of it, and greatest and least would skip the NULL of the calculation"
 "a decimal add or subtract inside TRY with a side longer than the answer's type" = "it is NULL although the answer fits"
-"to_base inside TRY" = "it fails below zero, and that was not tested"
 "a calculation that can fail, after a TRY in the same expression" = "DuckDB misses its failure in a table of one row where the TRY is NULL, and fails in one of two rows"
 
 [[left_out]]
@@ -25,14 +24,6 @@ refused = [
   { sql = "TRY(a - b)", a = [38, 0], b = [5, 2] },
 ]
 read = { sql = "TRY(a + b)", a = [38, 0], b = [38, 0] }
-
-[[left_out]]
-claim = "to_base inside TRY"
-warehouse = "duckdb"
-refused = [
-  { sql = "TRY(to_base(a, 2))", a = "int64", b = "int64" },
-]
-read = { sql = "TRY(hex(a))", a = "int64", b = "int64" }
 
 [[left_out]]
 claim = "a calculation that can fail, after a TRY in the same expression"
@@ -407,4 +398,61 @@ rounding = "half to even"
 on_zero = "NULL"
 types = [
   { a = [10, 2], b = [5, 2], result = [18, 8] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "TRY(to_base(a, 2))"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 2
+below_zero = "NULL"
+types = [
+  { a = "int8", result = "text" },
+  { a = "int16", result = "text" },
+  { a = "int32", result = "text" },
+  { a = "int64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "TRY(to_base(a, 16))"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 16
+below_zero = "NULL"
+types = [
+  { a = "int8", result = "text" },
+  { a = "int16", result = "text" },
+  { a = "int32", result = "text" },
+  { a = "int64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "TRY(to_base(a, 16))"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 16
+below_zero = "error"
+types = [
+  { a = "uint32", result = "text" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.try.try"]
+sql = "TRY(to_base(a + a, 2))"
+operation = "digits of a whole number"
+operands = [{ operation = "add whole numbers", operands = ["a", "a"], past = "NULL" }]
+base = 2
+below_zero = "NULL"
+types = [
+  { a = "int8", inner = "int8", result = "text" },
+  { a = "int16", inner = "int16", result = "text" },
+  { a = "int32", inner = "int32", result = "text" },
+  { a = "int64", inner = "int64", result = "text" },
 ]

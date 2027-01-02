@@ -12,6 +12,7 @@ from scripts.form_progress.constants import (
     ERROR,
     LETTERS,
     MINUS_SIGN,
+    NULL_BELOW_ZERO,
     NUMBER_BELOW_ZERO,
     OUT_OF_RANGE,
     WHOLE_GROUPS_OF,
@@ -35,10 +36,12 @@ def text_answer(*, requirement: Requirement, step: Step, row: Row, wraps: bool =
 
 
 def _digits(*, step: Step, number: int) -> Answer:
-    """The digits of `number`, or the failure where the step has none below zero."""
+    """The digits of `number`, or the failure or NULL where the step has none below zero."""
     below_zero: str | dict[str, int] = step.settings[DIGITS_BELOW_ZERO]
     if number < 0 and below_zero == ERROR:
         return {"error": NUMBER_BELOW_ZERO}
+    if number < 0 and below_zero == NULL_BELOW_ZERO:
+        return None
     size: int = abs(number)
     if isinstance(below_zero, dict) and number < 0:
         size = number + 2 ** below_zero[BITS]

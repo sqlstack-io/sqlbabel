@@ -199,10 +199,10 @@ fn safe_step(operation: Operation, second: Option<&Node>) -> Result<Operation, U
             *on_zero = OnZero::Null;
         }
         Operation::WholeDigits {
-            value,
-            below_zero: DigitsBelowZero::Error,
-            ..
-        } if value.signed => return Err(Unread::Unsupported),
+            value, below_zero, ..
+        } if value.signed && *below_zero == DigitsBelowZero::Error => {
+            *below_zero = DigitsBelowZero::Null;
+        }
         Operation::Extreme {
             value:
                 ExtremeOf::Exact {

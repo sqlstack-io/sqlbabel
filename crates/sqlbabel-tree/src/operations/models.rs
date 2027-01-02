@@ -804,6 +804,8 @@ pub enum DigitsBelowZero {
     Bits(u16),
     /// The query fails.
     Error,
+    /// NULL.
+    Null,
 }
 
 /// The size of the letters used as digits.

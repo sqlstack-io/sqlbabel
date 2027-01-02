@@ -49,6 +49,9 @@ pub(crate) fn whole_digits(operation: Operation) -> Option<Vec<Piece>> {
         DigitsBelowZero::Error if value.signed => filled(
             "TO_CHAR(IFF(# < 0, CAST('number below zero' AS NUMBER(38, 0)), #), 'FMXXXXXXXXXXXXXXXX')",
         ),
+        DigitsBelowZero::Null if value.signed => {
+            filled("TO_CHAR(IFF(# < 0, NULL, #), 'FMXXXXXXXXXXXXXXXX')")
+        }
         _ => filled("TO_CHAR(#, 'FMXXXXXXXXXXXXXXXX')"),
     };
     let size = match base {

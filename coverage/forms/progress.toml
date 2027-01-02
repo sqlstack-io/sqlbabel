@@ -37,7 +37,7 @@ lowest-common-multiple = 446
 multiply-all-values-of-a-column-or-array = 468
 multiply = 643
 negate = 200
-null-if-anything-in-the-expression-fails = 375
+null-if-anything-in-the-expression-fails = 584
 plus-sign-in-front-of-a-value = 3
 power = 486
 random-number-from-a-fixed-seed = 0
@@ -1621,7 +1621,6 @@ duckdb = { read = 38 }
 [null-if-anything-in-the-expression-fails.not_covered]
 "greatest or least around a calculation that can fail, inside TRY" = "TRY is NULL for all of it, and greatest and least would skip the NULL of the calculation"
 "a decimal add or subtract inside TRY with a side longer than the answer's type" = "it is NULL although the answer fits"
-"to_base inside TRY" = "it fails below zero, and that was not tested"
 "a calculation that can fail, after a TRY in the same expression" = "DuckDB misses its failure in a table of one row where the TRY is NULL, and fails in one of two rows"
 
 [null-if-anything-in-the-expression-fails.readers]
@@ -1630,7 +1629,7 @@ databricks = {}
 bigquery = {}
 postgres = {}
 clickhouse = {}
-duckdb = { read = 52 }
+duckdb = { read = 65 }
 
 [null-if-anything-in-the-expression-fails.directions]
 "snowflake to snowflake" = {}
@@ -1663,12 +1662,12 @@ duckdb = { read = 52 }
 "clickhouse to postgres" = {}
 "clickhouse to clickhouse" = {}
 "clickhouse to duckdb" = {}
-"duckdb to snowflake" = { exact = 41, known_difference = 8, overflow_differs = 3 }
-"duckdb to databricks" = { exact = 42, known_difference = 6, refused = 4 }
-"duckdb to bigquery" = { exact = 42, known_difference = 6, overflow_differs = 2, refused = 2 }
-"duckdb to postgres" = { exact = 43, known_difference = 8, overflow_differs = 1 }
-"duckdb to clickhouse" = { exact = 44, known_difference = 8 }
-"duckdb to duckdb" = { exact = 44, known_difference = 8 }
+"duckdb to snowflake" = { exact = 54, known_difference = 8, overflow_differs = 3 }
+"duckdb to databricks" = { exact = 55, known_difference = 6, refused = 4 }
+"duckdb to bigquery" = { exact = 55, known_difference = 6, overflow_differs = 2, refused = 2 }
+"duckdb to postgres" = { exact = 56, known_difference = 8, overflow_differs = 1 }
+"duckdb to clickhouse" = { exact = 57, known_difference = 8 }
+"duckdb to duckdb" = { exact = 57, known_difference = 8 }
 
 [plus-sign-in-front-of-a-value.readers]
 snowflake = { read = 6 }
