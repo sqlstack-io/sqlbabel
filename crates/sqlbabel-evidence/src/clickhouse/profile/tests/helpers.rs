@@ -35,7 +35,7 @@ pub(crate) fn failure_kind(code: i64, message: &str) -> Option<Option<ErrorKind>
 
 /// The column ClickHouse wrote as `cells` of `type_name`, read as evidence; `None` when it cannot be.
 pub(crate) fn read(type_name: &str, cells: &[Option<&str>]) -> Option<Decoded> {
-    read_recorded(type_name, cells, &[])
+    read_recorded(type_name, cells, &[], None)
 }
 
 /// The column `r` ClickHouse wrote as `cells` of `type_name`, read as evidence with the `binary` columns its script recorded in hex.
@@ -43,6 +43,7 @@ pub(crate) fn read_recorded(
     type_name: &str,
     cells: &[Option<&str>],
     binary: &[String],
+    result_format: Option<&str>,
 ) -> Option<Decoded> {
     let column = WarehouseColumn {
         name: "r".to_owned(),
@@ -72,7 +73,7 @@ pub(crate) fn read_recorded(
         arrow_sha256: None,
         error: None,
         source_dialect: Default::default(),
-        result_format: None,
+        result_format: result_format.map(str::to_owned),
         clock: None,
     };
     let schema = Arc::new(Schema::new(vec![Field::new("r", DataType::Utf8, true)]));

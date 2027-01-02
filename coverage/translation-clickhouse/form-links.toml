@@ -1216,3 +1216,280 @@ forms = ["ch.functions.aggregate.topkweighted"]
 [[link]]
 constructs = ["node:parameterized_agg", "spelling:parameterized_welchttest"]
 forms = ["ch.functions.aggregate.welchttest"]
+
+[[link]]
+constructs = ["fn:LOOP", "spelling:loop_table"]
+forms = ["ch.functions.table.loop.loop-2"]
+
+# Effect cases distinguish operations by their written statement, not the setup or the probe.
+[[no_form]]
+constructs = ["node:alter_table", "node:create_table", "node:create_view", "node:delete", "node:engine_property", "node:insert", "node:order_by", "node:primary_key", "node:schema_comment_property", "node:truncate", "node:update", "node:utility_statement"]
+reason = "The statement spelling identifies the operation and the placement of engine, comment, sorting and key clauses."
+
+[[link]]
+constructs = ["spelling:stmt_add_column"]
+forms = ["ch.ddl.alter.column.add-column"]
+
+[[link]]
+constructs = ["spelling:stmt_add_constraint"]
+forms = ["ch.ddl.alter.constraint.add-constraint-check"]
+
+[[link]]
+constructs = ["spelling:stmt_add_index"]
+forms = ["ch.ddl.alter.skipping-index.add-index-type"]
+
+[[link]]
+constructs = ["spelling:stmt_add_projection"]
+forms = ["ch.ddl.alter.projection.add-projection-select"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_columns"]
+forms = ["ch.ddl.alter.column.alter-table-add-drop"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_delete"]
+forms = ["ch.dml.alter.delete"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_update"]
+forms = ["ch.dml.alter.update"]
+
+[[link]]
+constructs = ["spelling:stmt_attach_from"]
+forms = ["ch.ddl.alter.partition.attach-partition-from"]
+
+[[link]]
+constructs = ["spelling:stmt_attach_partition"]
+forms = ["ch.ddl.alter.partition.attach-partition-part"]
+
+[[link]]
+constructs = ["spelling:stmt_attach_table"]
+forms = ["ch.ddl.attach.table"]
+
+[[link]]
+constructs = ["spelling:stmt_clear_column"]
+forms = ["ch.ddl.alter.column.clear-column-in-partition", "ch.ddl.alter.partition.clear-column-in-partition"]
+
+[[link]]
+constructs = ["spelling:stmt_clone_table"]
+forms = ["ch.ddl.create.table.create-table-clone-as"]
+
+[[link]]
+constructs = ["spelling:stmt_codec_fpc"]
+forms = ["ch.ddl.create.table.fpc"]
+
+[[link]]
+constructs = ["spelling:stmt_codec_gcd"]
+forms = ["ch.ddl.create.table.gcd"]
+
+[[link]]
+constructs = ["spelling:stmt_comment_column"]
+forms = ["ch.ddl.alter.column.comment-column"]
+
+[[link]]
+constructs = ["spelling:stmt_copy_partitions"]
+forms = ["ch.ddl.create.table.create-table-as-alter"]
+
+[[link]]
+constructs = ["spelling:stmt_create_assume"]
+forms = ["ch.ddl.create.table.assume"]
+
+[[link]]
+constructs = ["spelling:stmt_create_check"]
+forms = ["ch.ddl.create.table.create-table-constraint-check"]
+
+[[link]]
+constructs = ["spelling:stmt_create_codec"]
+forms = ["ch.ddl.create.table.codec"]
+
+[[link]]
+constructs = ["spelling:stmt_create_comment"]
+forms = ["ch.ddl.create.table.create-table-engine-comment"]
+
+[[link]]
+constructs = ["spelling:stmt_create_engine"]
+forms = ["ch.ddl.create.table.create-table-engine"]
+
+[[link]]
+constructs = ["spelling:stmt_create_engine_primary"]
+forms = ["ch.ddl.create.table.create-table-engine-primary"]
+
+[[link]]
+constructs = ["spelling:stmt_create_ephemeral"]
+forms = ["ch.ddl.create.table.ephemeral"]
+
+[[link]]
+constructs = ["spelling:stmt_create_like"]
+forms = ["ch.ddl.create.table.create-table-as"]
+
+[[link]]
+constructs = ["spelling:stmt_create_materialized_view"]
+forms = ["ch.ddl.create.view.create-materialized-view-as"]
+
+[[link]]
+constructs = ["spelling:stmt_create_primary"]
+forms = ["ch.ddl.create.table.create-table-primary-key"]
+
+[[link]]
+constructs = ["spelling:stmt_create_select"]
+forms = ["ch.ddl.create.table.create-table-engine-as"]
+
+[[link]]
+constructs = ["spelling:stmt_create_view"]
+forms = ["ch.ddl.create.view.create-view-as-select"]
+
+[[link]]
+constructs = ["spelling:stmt_delete"]
+forms = ["ch.dml.delete"]
+
+[[link]]
+constructs = ["spelling:stmt_detach_partition"]
+forms = ["ch.ddl.alter.partition.detach-partition-part"]
+
+[[link]]
+constructs = ["spelling:stmt_detach_table"]
+forms = ["ch.ddl.detach"]
+
+[[link]]
+constructs = ["spelling:stmt_drop_column"]
+forms = ["ch.ddl.alter.column.drop-column"]
+
+[[link]]
+constructs = ["spelling:stmt_drop_constraint"]
+forms = ["ch.ddl.alter.constraint.drop-constraint"]
+
+[[link]]
+constructs = ["spelling:stmt_drop_index"]
+forms = ["ch.ddl.alter.skipping-index.drop-index"]
+
+[[link]]
+constructs = ["spelling:stmt_drop_partition"]
+forms = ["ch.ddl.alter.partition.drop-partition-part"]
+
+[[link]]
+constructs = ["spelling:stmt_drop_projection"]
+forms = ["ch.ddl.alter.projection.drop-projection"]
+
+[[link]]
+constructs = ["spelling:stmt_drop_table"]
+forms = ["ch.ddl.drop.table"]
+
+[[link]]
+constructs = ["spelling:stmt_drop_view"]
+forms = ["ch.ddl.drop.view"]
+
+[[link]]
+constructs = ["spelling:stmt_exchange_tables"]
+forms = ["ch.ddl.exchange.tables-and", "ch.ddl.exchange.tables-dictionaries-and"]
+
+[[link]]
+constructs = ["spelling:stmt_insert_except"]
+forms = ["ch.dml.insert-into.except-values"]
+
+[[link]]
+constructs = ["spelling:stmt_insert_format"]
+forms = ["ch.dml.insert-into.format"]
+
+[[link]]
+constructs = ["spelling:stmt_insert_select"]
+forms = ["ch.dml.insert-into.select"]
+
+[[link]]
+constructs = ["spelling:stmt_insert_settings_format"]
+forms = ["ch.dml.insert-into.settings-format"]
+
+[[link]]
+constructs = ["spelling:stmt_insert_values"]
+forms = ["ch.dml.insert-into.values"]
+
+[[link]]
+constructs = ["spelling:stmt_materialize_column"]
+forms = ["ch.ddl.alter.column.alter-table-materialize-column"]
+
+[[link]]
+constructs = ["spelling:stmt_modify_column"]
+forms = ["ch.ddl.alter.column.modify-column-alter-column"]
+
+[[link]]
+constructs = ["spelling:stmt_modify_column_setting"]
+forms = ["ch.ddl.alter.column.alter-table-modify-column.modify-column-modify-setting"]
+
+[[link]]
+constructs = ["spelling:stmt_modify_order"]
+forms = ["ch.ddl.alter.order-by"]
+
+[[link]]
+constructs = ["spelling:stmt_modify_query"]
+forms = ["ch.ddl.alter.view"]
+
+[[link]]
+constructs = ["spelling:stmt_modify_sample"]
+forms = ["ch.ddl.alter.sample-by.modify-sample-by"]
+
+[[link]]
+constructs = ["spelling:stmt_modify_setting"]
+forms = ["ch.ddl.alter.setting.alter-table-modify-reset", "ch.ddl.alter.setting.modify-setting"]
+
+[[link]]
+constructs = ["spelling:stmt_modify_ttl"]
+forms = ["ch.ddl.alter.ttl.modify-ttl"]
+
+[[link]]
+constructs = ["spelling:stmt_move_partition"]
+forms = ["ch.ddl.alter.partition.move-partition-to-table"]
+
+[[link]]
+constructs = ["spelling:stmt_partition_delete"]
+forms = ["ch.ddl.alter.partition.delete-where"]
+
+[[link]]
+constructs = ["spelling:stmt_partition_update"]
+forms = ["ch.ddl.alter.partition.update-where"]
+
+[[link]]
+constructs = ["spelling:stmt_remove_property"]
+forms = ["ch.ddl.alter.column.alter-table-modify-column"]
+
+[[link]]
+constructs = ["spelling:stmt_remove_sample"]
+forms = ["ch.ddl.alter.sample-by.remove-sample-by"]
+
+[[link]]
+constructs = ["spelling:stmt_remove_ttl"]
+forms = ["ch.ddl.alter.ttl.remove-ttl"]
+
+[[link]]
+constructs = ["spelling:stmt_rename_column"]
+forms = ["ch.ddl.alter.column.rename-column-to"]
+
+[[link]]
+constructs = ["spelling:stmt_rename_table"]
+forms = ["ch.ddl.rename.table-to", "ch.ddl.rename.to"]
+
+[[link]]
+constructs = ["spelling:stmt_replace_partition"]
+forms = ["ch.ddl.alter.partition.replace-partition-from"]
+
+[[link]]
+constructs = ["spelling:stmt_replace_table"]
+forms = ["ch.ddl.create.table.create-replace-table"]
+
+[[link]]
+constructs = ["spelling:stmt_reset_column_setting"]
+forms = ["ch.ddl.alter.column.alter-table-modify-column.modify-column-reset-setting"]
+
+[[link]]
+constructs = ["spelling:stmt_reset_setting"]
+forms = ["ch.ddl.alter.setting.reset-setting"]
+
+[[link]]
+constructs = ["spelling:stmt_table_comment"]
+forms = ["ch.ddl.alter.comment"]
+
+[[link]]
+constructs = ["spelling:stmt_truncate_table"]
+forms = ["ch.ddl.truncate.table"]
+
+[[link]]
+constructs = ["spelling:stmt_update"]
+forms = ["ch.dml.update"]

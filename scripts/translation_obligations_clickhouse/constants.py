@@ -18,9 +18,13 @@ KINDS: dict[str, tuple[str, str]] = {
         "null_argument",
         "a NULL argument returning a value, or raising where ClickHouse returns NULL",
     ),
+    "effect": (
+        "effect",
+        "a different statement outcome, affected-row count, error kind or state",
+    ),
 }
 READING: str = "the argument types the function's page documents, as ClickHouse accepted them"
-READINGS: dict[str, str] = {}
+READINGS: dict[str, str] = {"effect": "the statements and state probes of the recorded case"}
 NO_INPUT: str = "no input"
 HEADER: str = (
     "# Translation obligations of family {family}: per form, the generated cases' type\n"

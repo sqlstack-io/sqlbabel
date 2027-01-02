@@ -4,9 +4,9 @@ use std::sync::Arc;
 
 use arrow::array::{
     Array, ArrayRef, AsArray, BinaryArray, BooleanArray, Date32Array, Decimal128Array,
-    Decimal256Array, Float32Array, Float64Array, IntervalMonthDayNanoArray, ListArray, StringArray,
-    StructArray, Time64MicrosecondArray, Time64NanosecondArray, TimestampMicrosecondArray,
-    TimestampNanosecondArray,
+    Decimal256Array, Float32Array, Float64Array, IntervalMonthDayNanoArray, ListArray, MapArray,
+    StringArray, StructArray, Time64MicrosecondArray, Time64NanosecondArray,
+    TimestampMicrosecondArray, TimestampNanosecondArray,
 };
 use arrow::buffer::OffsetBuffer;
 use arrow::compute::kernels::cast::{CastOptions, cast_with_options};
@@ -23,9 +23,10 @@ use crate::clickhouse::profile::constants::{
     DATETIME_TYPE, DATETIME_ZONED_START, DATETIME64_START, DECIMAL_POINT, DECIMAL_START,
     FALSE_TEXT, FEBRUARY, FIXED_STRING_START, FLOAT_MARKS, HOURS_PER_DAY, INT128_TYPE,
     INTERVAL_FIELDS, INTERVAL_RECORDED_TYPE, INTERVAL_TUPLE_TYPE, ISO_TIME_START, ISO_UTC_END,
-    MAX_DECIMAL_DIGITS, MICROS_PER_SECOND, MICROSECOND_DIGITS, MINUTES_PER_HOUR, NANOS_PER_MICRO,
-    NANOSECOND_DIGITS, NOTHING_TYPE, NULLABLE_ELEMENT_START, SECONDS_PER_MINUTE, SPECIAL_FLOATS,
-    TEXT_TYPES, TIME64_START, TRUE_TEXT, TUPLE_START, UINT128_DIGITS, UINT128_TYPE, UNNAMED_FIELD,
+    MAP_PAIRS, MAX_DECIMAL_DIGITS, MICROS_PER_SECOND, MICROSECOND_DIGITS, MINUTES_PER_HOUR,
+    NANOS_PER_MICRO, NANOSECOND_DIGITS, NOTHING_TYPE, NULLABLE_ELEMENT_START, SECONDS_PER_MINUTE,
+    SPECIAL_FLOATS, TEXT_TYPES, TIME64_START, TRUE_TEXT, TUPLE_START, UINT128_DIGITS, UINT128_TYPE,
+    UNNAMED_FIELD,
 };
 use crate::errors::EvidenceError;
 use crate::results::models::ResultMetadata;
@@ -72,6 +73,13 @@ enum Cells {
     Interval,
     /// An unnamed `Tuple(T1, T2, ...)` of scalars other kinds read, written as a JSON array; DuckDB's unnamed STRUCT.
     Tuple(Vec<Cells>),
+    /// Ordered key/value pairs, never a decoded JSON object.
+    Map {
+        types: String,
+        key: Box<Cells>,
+        value: Box<Cells>,
+        nullable: bool,
+    },
     /// `Array(T)` of a scalar `T` another kind reads: a JSON array whose elements are written as that kind's cells, strings quoted and other values bare.
     List(Box<Cells>),
 }
@@ -102,7 +110,19 @@ pub(crate) fn text_result(
         .iter()
         .map(|column| canonical_type(&column.type_name))
         .collect();
-    let kinds: Vec<Cells> = canonical.iter().map(|name| cells(name)).collect();
+    let kinds: Vec<Cells> = match metadata.result_format.as_deref() {
+        None => canonical.iter().map(|name| cells(name)).collect(),
+        Some(MAP_PAIRS) => canonical
+            .iter()
+            .map(|name| map_kind(name))
+            .collect::<Result<_, _>>()
+            .map_err(invalid)?,
+        Some(format) => {
+            return Err(invalid(format!(
+                "unsupported ClickHouse result format {format}"
+            )));
+        }
+    };
     let fields: Vec<Field> = columns
         .iter()
         .zip(&kinds)
@@ -132,6 +152,7 @@ pub(crate) fn text_result(
         .map(|((column, canonical), kind)| RecordedColumn {
             name: column.name.clone(),
             snowflake_type: match (kind, element(&canonical)) {
+                (Cells::Map { types, .. }, _) => types.clone(),
                 (Cells::List(_), Some(element)) => format!("ARRAY<{element}>"),
                 (Cells::Interval, _) => INTERVAL_RECORDED_TYPE.to_owned(),
                 (Cells::Tuple(_), _) => format!(
@@ -380,6 +401,12 @@ fn data_type(kind: &Cells) -> DataType {
         Cells::Text | Cells::Nothing => DataType::Utf8,
         Cells::List(kind) => DataType::List(Arc::new(Field::new("item", data_type(kind), true))),
         Cells::Tuple(kinds) => DataType::Struct(tuple_fields(kinds)),
+        Cells::Map {
+            key,
+            value,
+            nullable,
+            ..
+        } => DataType::Map(map_field(key, value, *nullable), false),
     }
 }
 
@@ -429,7 +456,92 @@ fn decoded(array: &dyn Array, kind: &Cells) -> Result<ArrayRef, String> {
         },
         Cells::List(kind) => list(texts, kind)?,
         Cells::Tuple(kinds) => tuple(texts, kinds)?,
+        Cells::Map {
+            key,
+            value,
+            nullable,
+            ..
+        } => map_pairs(texts, key, value, *nullable)?,
     })
+}
+
+/// Only the ordered transport can turn a top-level map into comparable evidence.
+fn map_kind(name: &str) -> Result<Cells, String> {
+    let Some(inner) = arguments(name, "MAP(") else {
+        return Ok(cells(name));
+    };
+    let Some((key, value)) = inner.split_once(',') else {
+        return Err(format!("invalid map type {name}"));
+    };
+    let wrapped = arguments(value, NULLABLE_ELEMENT_START);
+    let value = wrapped.unwrap_or(value);
+    let scalar = |ty: &str| match cells(ty) {
+        kind @ Cells::Cast(_) => Ok(Box::new(kind)),
+        Cells::Text if matches!(ty, "STRING") => Ok(Box::new(Cells::Text)),
+        _ => Err(format!("unsupported map member {ty}")),
+    };
+    Ok(Cells::Map {
+        types: format!("MAP<{key},{value}>"),
+        key: scalar(key)?,
+        value: scalar(value)?,
+        nullable: wrapped.is_some(),
+    })
+}
+
+fn map_field(key: &Cells, value: &Cells, nullable: bool) -> Arc<Field> {
+    let fields = Fields::from(vec![
+        Field::new("key", data_type(key), false),
+        Field::new("value", data_type(value), nullable),
+    ]);
+    Arc::new(Field::new("entries", DataType::Struct(fields), false))
+}
+
+fn map_pairs(
+    texts: &StringArray,
+    key: &Cells,
+    value: &Cells,
+    nullable: bool,
+) -> Result<ArrayRef, String> {
+    let mut offsets = vec![0_i32];
+    let mut keys: Vec<String> = Vec::new();
+    let mut values: Vec<Option<String>> = Vec::new();
+    for text in texts.iter() {
+        let pairs: Vec<(String, Option<String>)> =
+            serde_json::from_str(text.ok_or("NULL map")?).map_err(|error| error.to_string())?;
+        let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+        for (k, v) in pairs {
+            if matches!(key, Cells::Cast(_)) && !k.parse::<i128>().is_ok_and(|n| n.to_string() == k)
+            {
+                return Err("noncanonical integer map key".to_owned());
+            }
+            if !seen.insert(k.clone()) || (!nullable && v.is_none()) {
+                return Err("duplicate map key or unexpected NULL value".to_owned());
+            }
+            keys.push(k);
+            values.push(v);
+        }
+        offsets.push(i32::try_from(keys.len()).map_err(|error| error.to_string())?);
+    }
+    let field = map_field(key, value, nullable);
+    let DataType::Struct(fields) = field.data_type() else {
+        return Err("invalid map fields".to_owned());
+    };
+    let columns = vec![
+        decoded(&StringArray::from(keys), key)?,
+        decoded(&StringArray::from_iter(values), value)?,
+    ];
+    let entries =
+        StructArray::try_new(fields.clone(), columns, None).map_err(|error| error.to_string())?;
+    Ok(Arc::new(
+        MapArray::try_new(
+            field,
+            OffsetBuffer::new(offsets.into()),
+            entries,
+            None,
+            false,
+        )
+        .map_err(|error| error.to_string())?,
+    ))
 }
 
 /// The Arrow fields of an unnamed tuple's members, each named by its position as the comparator pairs DuckDB's unnamed fields.

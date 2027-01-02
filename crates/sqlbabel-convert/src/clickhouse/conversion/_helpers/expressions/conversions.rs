@@ -168,14 +168,18 @@ pub(crate) fn converted(
             "only ordinary UUID conversions from String are supported".to_owned(),
         ));
     }
-    let zero = zero_sql(target)
+    let zero = zero_sql(&target)
         .ok_or_else(|| refuse(format!("no rule gives the zero of {}", target.written())))?;
     let fallback = match (mode, default) {
         (Mode::Default | Mode::AccurateDefault, Some(default)) => {
             if default.data_type.naive() != target.naive() || default.nullable {
                 let _rule = site.log.rule(CONVERSION_RULE);
                 site.scope.reject(ARGUMENT_ERROR);
-                return Ok(Emitted::typed(raise(ARGUMENT_ERROR, target), target, false));
+                return Ok(Emitted::typed(
+                    raise(ARGUMENT_ERROR, &target),
+                    target,
+                    false,
+                ));
             }
             match default.data_type.is_zoned() == target.is_zoned() {
                 true => default.sql.clone(),
@@ -200,15 +204,15 @@ pub(crate) fn converted(
         Mode::Default => Mode::AccurateDefault,
         mode => mode,
     };
-    if let Some(folded) = folded(value, target, mode) {
-        return Ok(folded);
-    }
     let nullable = match mode {
         Mode::Default | Mode::AccurateDefault => false,
         Mode::AccurateNull => true,
         _ => value.nullable,
     };
-    let (sql, test) = number_conversion(value, target, mode).ok_or_else(|| {
+    if let Some(folded) = folded(value, &target, mode) {
+        return Ok(Emitted { nullable, ..folded });
+    }
+    let (sql, test) = number_conversion(value, &target, mode).ok_or_else(|| {
         refuse(format!(
             "no rule converts {} to {} as ClickHouse does",
             value.data_type.written(),
@@ -222,7 +226,7 @@ pub(crate) fn converted(
         (None, _) => sql,
         (Some(test), Mode::Accurate) => format!(
             "CASE WHEN NOT ({test}) THEN {} ELSE {sql} END",
-            raise(OVERFLOW_ERROR, target)
+            raise(OVERFLOW_ERROR, &target)
         ),
         (Some(test), Mode::AccurateNull) => format!("CASE WHEN {test} THEN {sql} END"),
         (Some(test), _) => format!("coalesce(CASE WHEN {test} THEN {sql} END, {fallback})"),
@@ -239,11 +243,11 @@ pub(crate) fn converted(
 }
 
 /// The DuckDB zero of `target`, `None` for a type with none a rule writes.
-fn zero_sql(target: ClickHouseType) -> Option<String> {
+fn zero_sql(target: &ClickHouseType) -> Option<String> {
     match target {
         ClickHouseType::Uuid => Some("UUID '00000000-0000-0000-0000-000000000000'".to_owned()),
         ClickHouseType::String => Some("''".to_owned()),
-        ClickHouseType::FixedString { length } => Some(zero_padded("''", length as usize)),
+        ClickHouseType::FixedString { length } => Some(zero_padded("''", *length as usize)),
         ClickHouseType::Date => Some(format!("DATE '{}'", DATE_RANGE.0)),
         ClickHouseType::Date32 => Some(format!("DATE '{}'", DATE32_RANGE.0)),
         ClickHouseType::DateTime => Some(format!("TIMESTAMP '{}'", DATETIME_RANGE.0)),
@@ -260,8 +264,8 @@ fn zero_sql(target: ClickHouseType) -> Option<String> {
 }
 
 /// A constant converted at convert time: an integer into an integer type, wrapping, or a float, truncating where the target holds it.
-fn folded(value: &Emitted, target: ClickHouseType, mode: Mode) -> Option<Emitted> {
-    let (low, high) = target.range().filter(|_| target != ClickHouseType::Bool)?;
+fn folded(value: &Emitted, target: &ClickHouseType, mode: Mode) -> Option<Emitted> {
+    let (low, high) = target.range().filter(|_| *target != ClickHouseType::Bool)?;
     let number = match value.literal {
         Some(Literal::Integer(number)) => number,
         Some(Literal::Float(bits)) => {
@@ -275,10 +279,11 @@ fn folded(value: &Emitted, target: ClickHouseType, mode: Mode) -> Option<Emitted
         _ => return None,
     };
     match (low..=high).contains(&number) {
-        true => Some(typed_integer(number, target)),
-        false if mode == Mode::Plain && value.data_type.bits().is_some() => {
-            Some(typed_integer(wrapped_constant(number, target)?, target))
-        }
+        true => Some(typed_integer(number, target.clone())),
+        false if mode == Mode::Plain && value.data_type.bits().is_some() => Some(typed_integer(
+            wrapped_constant(number, target)?,
+            target.clone(),
+        )),
         false => None,
     }
 }
@@ -286,10 +291,10 @@ fn folded(value: &Emitted, target: ClickHouseType, mode: Mode) -> Option<Emitted
 /// A number, boolean or date converted: the DuckDB SQL, and for an accurate conversion the test its value must pass; `None` where no rule converts it.
 fn number_conversion(
     value: &Emitted,
-    target: ClickHouseType,
+    target: &ClickHouseType,
     mode: Mode,
 ) -> Option<(String, Option<String>)> {
-    let source = value.data_type;
+    let source = &value.data_type;
     let sql = &value.sql;
     let duckdb = target.duckdb_name();
     let bounds = range_of(value);
@@ -299,7 +304,7 @@ fn number_conversion(
     }
     match (source, target) {
         (_, ClickHouseType::String) => match source {
-            ClickHouseType::Integer { bits, .. } if bits <= MAX_INTEGER_BITS => {
+            ClickHouseType::Integer { bits, .. } if *bits <= MAX_INTEGER_BITS => {
                 exact(format!("CAST({sql} AS VARCHAR)"))
             }
             ClickHouseType::Float64 => exact(float_text(value)),
@@ -340,7 +345,7 @@ fn number_conversion(
                 _ => EXACT_FLOAT,
             };
             let within = bounds.is_some_and(|(low, high)| -limit <= low && high <= limit);
-            (bits <= MAX_INTEGER_BITS && (within || !mode.accurate()))
+            (*bits <= MAX_INTEGER_BITS && (within || !mode.accurate()))
                 .then(|| (format!("CAST({sql} AS {duckdb})"), None))
         }
         (ClickHouseType::Float32, ClickHouseType::Float64) => {
@@ -373,13 +378,13 @@ fn number_conversion(
             let (least, most) = value.bounds?;
             let limit = 10i128.checked_pow(u32::from(precision - scale))?;
             let scaled = 10i128
-                .checked_pow(u32::from(scale))?
+                .checked_pow(u32::from(*scale))?
                 .checked_mul(least.abs().max(most.abs()) + 1)?;
             (least.abs().max(most.abs()) < limit && scaled < EXACT_DOUBLE / 2).then(|| {
                 let sql = match scale {
                     0 => format!("CAST(trunc({sql}) AS {duckdb})"),
                     _ => {
-                        let factor = 10i128.pow(u32::from(scale));
+                        let factor = 10i128.pow(u32::from(*scale));
                         format!("CAST(trunc({sql} * {factor}) / {factor} AS {duckdb})")
                     }
                 };
@@ -395,7 +400,7 @@ fn number_conversion(
         (ClickHouseType::Decimal { precision, scale }, ClickHouseType::Float64)
             if !mode.accurate() =>
         {
-            (usize::from(precision) <= DOUBLE_EXACT_DIGITS && scale <= precision)
+            (usize::from(*precision) <= DOUBLE_EXACT_DIGITS && scale <= precision)
                 .then(|| (format!("CAST({sql} AS DOUBLE)"), None))
         }
         (
@@ -430,7 +435,7 @@ pub(crate) fn float_text(value: &Emitted) -> String {
         true => written,
         false => format!(
             "CASE WHEN abs({x}) >= {least} AND abs({x}) < {most} OR {x} = 0 OR NOT isfinite({x}) THEN {written} ELSE {} END",
-            raise(FLOAT_WRITE_ERROR, ClickHouseType::String)
+            raise(FLOAT_WRITE_ERROR, &ClickHouseType::String)
         ),
     }
 }
@@ -472,7 +477,7 @@ fn padded(value: &Emitted, length: u32) -> Option<Emitted> {
             let x = &value.sql;
             format!(
                 "CASE WHEN strlen({x}) > {length} THEN {} ELSE {x} || repeat(chr(0), {length} - strlen({x})) END",
-                raise(ARGUMENT_ERROR, ClickHouseType::String)
+                raise(ARGUMENT_ERROR, &ClickHouseType::String)
             )
         }
     };
@@ -540,7 +545,7 @@ fn from_text(
         }
         let hex = "[0-9a-fA-F]";
         let pattern = format!("{hex}{{32}}|{hex}{{8}}-({hex}{{4}}-){{3}}{hex}{{12}}");
-        let invalid = raise(UNREAD_TEXT_ERROR, target);
+        let invalid = raise(UNREAD_TEXT_ERROR, &target);
         let missing = if mode == Mode::Default {
             fallback
         } else {
@@ -606,11 +611,17 @@ fn from_text(
         ));
     }
     if let Some(Literal::Text(text)) = &value.literal {
-        return folded_text(text, target, (mode, fallback), (&pattern, unread)).ok_or_else(|| {
-            refuse(format!(
-                "no rule reads '{text}' as {} as ClickHouse does",
-                target.written()
-            ))
+        let folded =
+            folded_text(text, &target, (mode, fallback), (&pattern, unread)).ok_or_else(|| {
+                refuse(format!(
+                    "no rule reads '{text}' as {} as ClickHouse does",
+                    target.written()
+                ))
+            })?;
+        return Ok(Emitted {
+            nullable: matches!(mode, Mode::Null | Mode::AccurateNull)
+                || (value.nullable && matches!(mode, Mode::Plain | Mode::Zero)),
+            ..folded
         });
     }
     let matched = format!("regexp_full_match({x}, {})", quoted_text(&pattern));
@@ -618,7 +629,7 @@ fn from_text(
         Some(unread) => format!(
             " WHEN regexp_matches({x}, {}) THEN {}",
             quoted_text(unread),
-            raise(UNREAD_TEXT_ERROR, target)
+            raise(UNREAD_TEXT_ERROR, &target)
         ),
         None => String::new(),
     };
@@ -630,7 +641,7 @@ fn from_text(
                         -(10i128.pow(WRAPPED_TEXT_DIGITS)) + 1,
                         10i128.pow(WRAPPED_TEXT_DIGITS) - 1,
                     );
-                    narrowed((&format!("CAST({x} AS BIGINT)"), "BIGINT"), range, target)
+                    narrowed((&format!("CAST({x} AS BIGINT)"), "BIGINT"), range, &target)
                         .ok_or_else(|| refuse("no rule wraps this text's value".to_owned()))?
                 }
                 _ => format!("CAST({x} AS {duckdb})"),
@@ -638,7 +649,7 @@ fn from_text(
             (
                 format!(
                     "CASE WHEN NOT {matched} THEN {} ELSE {read} END",
-                    raise(NUMBER_TEXT_ERROR, target)
+                    raise(NUMBER_TEXT_ERROR, &target)
                 ),
                 value.nullable,
             )
@@ -685,10 +696,10 @@ fn date_from_text(
     ));
     whens.push(format!(
         "WHEN regexp_matches({x}, '[0-9]') THEN {}",
-        raise(UNREAD_TEXT_ERROR, target)
+        raise(UNREAD_TEXT_ERROR, &target)
     ));
     let (otherwise, nullable) = match mode {
-        Mode::Plain => (format!(" ELSE {}", raise(error, target)), value.nullable),
+        Mode::Plain => (format!(" ELSE {}", raise(error, &target)), value.nullable),
         Mode::Null | Mode::AccurateNull => (String::new(), true),
         Mode::Zero => (format!(" ELSE {fallback}"), value.nullable),
         _ => (format!(" ELSE {fallback}"), false),
@@ -729,11 +740,11 @@ fn datetime64_from_text(value: &Emitted, precision: u8, (mode, fallback): (Mode,
     ));
     whens.push(format!(
         "WHEN regexp_matches({x}, '[0-9]') THEN {}",
-        raise(UNREAD_TEXT_ERROR, target)
+        raise(UNREAD_TEXT_ERROR, &target)
     ));
     let (otherwise, nullable) = match mode {
         Mode::Plain => (
-            format!(" ELSE {}", raise(TIMESTAMP_TEXT_ERROR, target)),
+            format!(" ELSE {}", raise(TIMESTAMP_TEXT_ERROR, &target)),
             value.nullable,
         ),
         Mode::Null | Mode::AccurateNull => (String::new(), true),
@@ -792,11 +803,11 @@ fn zoned_from_text(
     ));
     whens.push(format!(
         "WHEN regexp_matches({x}, '[0-9]') THEN {}",
-        raise(UNREAD_TEXT_ERROR, target)
+        raise(UNREAD_TEXT_ERROR, &target)
     ));
     let (otherwise, nullable) = match mode {
         Mode::Plain => (
-            format!(" ELSE {}", raise(TIMESTAMP_TEXT_ERROR, target)),
+            format!(" ELSE {}", raise(TIMESTAMP_TEXT_ERROR, &target)),
             value.nullable,
         ),
         Mode::Null | Mode::AccurateNull => (String::new(), true),
@@ -871,7 +882,7 @@ fn datetime64_constant(text: &str, precision: u8) -> Option<String> {
 }
 
 /// Whether ClickHouse may read `text`, which the target's pattern does not read whole, as a number of `target`: what [`FLOAT_UNREAD_TEXT`] or [`DECIMAL_UNREAD_TEXT`] match.
-fn may_read(text: &str, target: ClickHouseType) -> bool {
+fn may_read(text: &str, target: &ClickHouseType) -> bool {
     match target {
         ClickHouseType::Float32 | ClickHouseType::Float64 => {
             let body = text.trim_start_matches(['+', '-']);
@@ -891,7 +902,7 @@ fn may_read(text: &str, target: ClickHouseType) -> bool {
 /// A text constant read at convert time: its value when the pattern reads it whole, the fallback when ClickHouse reads it as no number, `None` when it may read it as one no rule shows.
 fn folded_text(
     text: &str,
-    target: ClickHouseType,
+    target: &ClickHouseType,
     (mode, fallback): (Mode, &str),
     (pattern, unread): (&str, Option<&str>),
 ) -> Option<Emitted> {
@@ -900,10 +911,10 @@ fn folded_text(
         Mode::Plain => None,
         Mode::Null | Mode::AccurateNull => Some(Emitted::typed(
             format!("CAST(NULL AS {})", target.duckdb_name()),
-            target,
+            target.clone(),
             true,
         )),
-        _ => Some(Emitted::typed(fallback.to_owned(), target, false)),
+        _ => Some(Emitted::typed(fallback.to_owned(), target.clone(), false)),
     };
     if !whole {
         return match unread.is_some() && may_read(text, target) {
@@ -918,10 +929,11 @@ fn folded_text(
             };
             let (low, high) = target.range()?;
             match ((low..=high).contains(&number), mode) {
-                (true, _) => Some(typed_integer(number, target)),
-                (false, Mode::Plain) => {
-                    Some(typed_integer(wrapped_constant(number, target)?, target))
-                }
+                (true, _) => Some(typed_integer(number, target.clone())),
+                (false, Mode::Plain) => Some(typed_integer(
+                    wrapped_constant(number, target)?,
+                    target.clone(),
+                )),
                 (false, _) => fail(),
             }
         }
@@ -931,19 +943,19 @@ fn folded_text(
         },
         _ => Some(Emitted::typed(
             format!("CAST({} AS {})", quoted_text(text), target.duckdb_name()),
-            target,
+            target.clone(),
             false,
         )),
     }
 }
 
 /// Whether `text` matches the conversion's pattern whole, checked by hand for the patterns a constant may meet; `None` where conversion cannot tell.
-fn whole_match(text: &str, target: ClickHouseType, pattern: &str) -> Option<bool> {
+fn whole_match(text: &str, target: &ClickHouseType, pattern: &str) -> Option<bool> {
     let digits = |body: &str| !body.is_empty() && body.bytes().all(|byte| byte.is_ascii_digit());
     match target {
         ClickHouseType::Integer { signed, .. } => {
             let body = match (text.strip_prefix('-'), text.strip_prefix('+')) {
-                (Some(body), _) if signed => body,
+                (Some(body), _) if *signed => body,
                 (Some(_), _) => return Some(false),
                 (None, Some(body)) => body,
                 (None, None) => text,
@@ -1095,8 +1107,8 @@ pub(crate) fn parse_datetime(
     );
     let invalid = match mode {
         Mode::Null => "NULL".to_owned(),
-        Mode::Zero => zero_sql(target).ok_or_else(|| refused_arguments(name))?,
-        _ => raise(TIMESTAMP_TEXT_ERROR, target),
+        Mode::Zero => zero_sql(&target).ok_or_else(|| refused_arguments(name))?,
+        _ => raise(TIMESTAMP_TEXT_ERROR, &target),
     };
     let mut sql = format!("CASE WHEN {x} IS NULL THEN NULL ");
     let unread = if format.is_none() {
@@ -1130,7 +1142,7 @@ pub(crate) fn parse_datetime(
         Some(zone) => format!("timezone({}, {wall})", quoted_text(zone)),
         None => wall.clone(),
     };
-    sql.push_str(&format!("WHEN {shape} AND {wall} BETWEEN TIMESTAMP '{low}' AND TIMESTAMP '{high}' THEN {instant} ELSE {} END", raise(UNREAD_TEXT_ERROR, target)));
+    sql.push_str(&format!("WHEN {shape} AND {wall} BETWEEN TIMESTAMP '{low}' AND TIMESTAMP '{high}' THEN {instant} ELSE {} END", raise(UNREAD_TEXT_ERROR, &target)));
     Ok(Emitted::typed(
         sql,
         target,
@@ -1211,7 +1223,7 @@ pub(crate) fn conversion_call(
             )
         }
         (ClickHouseType::DateTime, _) => match time_zone(name, rest)? {
-            (None, rest) => (target, rest),
+            (None, rest) => (ClickHouseType::DateTime, rest),
             (Some(zone), rest) => (ClickHouseType::ZonedDateTime { zone }, rest),
         },
         (ClickHouseType::DateTime64 { .. }, _) => {
@@ -1238,7 +1250,7 @@ pub(crate) fn conversion_call(
                 (Some(zone), rest) => (ClickHouseType::ZonedDateTime64 { precision, zone }, rest),
             }
         }
-        _ => (target, rest),
+        (target, _) => (target, rest),
     };
     let default = match (rest, mode) {
         ([], _) => None,
@@ -1305,7 +1317,7 @@ pub(crate) fn accurate_call(
             sql: format!(
                 "CASE WHEN {} IS NULL THEN {} ELSE {} END",
                 value.sql,
-                raise(ARGUMENT_ERROR, target),
+                raise(ARGUMENT_ERROR, &converted.data_type),
                 converted.sql
             ),
             nullable: false,

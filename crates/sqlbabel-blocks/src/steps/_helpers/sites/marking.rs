@@ -6,6 +6,11 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use crate::steps::constants::{CLOSING, MARKER_CLOSE, MARKER_OPEN, OPERAND_TAG, SITE_TAG};
 use crate::steps::models::{Step, StepTypes};
 
+/// The same exact proof key for a typed descriptor and its recorded site.
+pub(crate) fn typed_key(id: &str, families: &[String]) -> String {
+    format!("{id}({})", families.join(","))
+}
+
 /// Registers a site of `step` over `operands` of `types`, or finds the one already over the same text, giving its index for [`closed`] and each operand marked, to pass to the step's block in place of the operand.
 pub(crate) fn opened(
     step: &Step,
@@ -25,7 +30,17 @@ pub(crate) fn opened(
         StepTypes::Fixed => step.operands.iter().map(|o| o.ty.family()).collect(),
         StepTypes::Numbers => number_families(step, types)?,
     };
-    let site = log.marked_site(step.id, families, operands);
+    Ok(mark_operands(step.id, families, operands, log))
+}
+
+/// Mark operands after the descriptor has validated their ordered types.
+pub(crate) fn mark_operands(
+    id: &str,
+    families: Vec<String>,
+    operands: &[&str],
+    log: &ProvenanceLog,
+) -> (usize, Vec<String>) {
+    let site = log.marked_site(id, families, operands);
     let open = opening(log);
     let marked: Vec<String> = operands
         .iter()
@@ -36,7 +51,7 @@ pub(crate) fn opened(
             )
         })
         .collect();
-    Ok((site, marked))
+    (site, marked)
 }
 
 /// `sql`, the lowering the step's block gave site `site`, marked as that site.

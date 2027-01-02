@@ -175,7 +175,7 @@ pub(crate) fn quoted_text(text: &str) -> String {
 }
 
 /// DuckDB SQL raising `message` as a value of `data_type`.
-pub(crate) fn raise(message: &str, data_type: ClickHouseType) -> String {
+pub(crate) fn raise(message: &str, data_type: &ClickHouseType) -> String {
     format!(
         "CAST(error({}) AS {})",
         quoted_text(message),
@@ -197,7 +197,7 @@ pub(crate) fn condition(value: &Emitted, kind: &str) -> Result<String, Refusal> 
     if let Some(condition) = &value.condition {
         return Ok(condition.clone());
     }
-    match (value.data_type, &value.literal) {
+    match (&value.data_type, &value.literal) {
         (ClickHouseType::Bool, _) => Ok(value.sql.clone()),
         (ClickHouseType::Nothing, _) => Ok("CAST(NULL AS BOOLEAN)".to_owned()),
         (_, Some(Literal::Integer(number))) => Ok((*number != 0).to_string()),

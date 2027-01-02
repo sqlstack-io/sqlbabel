@@ -1,10 +1,157 @@
 use crate::steps::_helpers::sites::marking::opened;
 use crate::steps::constants::{MARKER_CLOSE, MARKER_OPEN};
+use crate::steps::main::site_step::site_step;
 use crate::steps::main::sites::sites;
+use crate::steps::models::{ArrayStep, ElementKind, MapStep, ScalarOperand, TupleStep};
 use crate::steps::tests::helpers::{PAIR, forged, lowered, marked_pair, spanned};
 use crate::steps::tests::test_types::{
-    MarkedOperandTestCase, RefusalTestCase, SitesTestCase, SpannedSite,
+    ConstructorSignatureTestCase, MarkedOperandTestCase, RefusalTestCase, SitesTestCase,
+    SpannedSite,
 };
+
+#[test]
+fn given_resolved_map_keys_when_marking_then_changed_literals_fail_and_positions_stay_paired() {
+    let text = ScalarOperand {
+        kind: ElementKind::String,
+        nullable: false,
+    };
+    let integer = |signed, bits| ScalarOperand {
+        kind: ElementKind::Integer { signed, bits },
+        nullable: false,
+    };
+    let left = ("CAST(1 AS UTINYINT)", integer(false, 8));
+    let right = ("CAST(-2 AS SMALLINT)", integer(true, 16));
+    let pair = |other| vec![left, ("'a'", text), other, ("'b'", text)];
+    let step = MapStep::resolve(&pair(right)).expect("two distinct keys");
+    let test_cases = [
+        ConstructorSignatureTestCase {
+            description: "distinct signed and unsigned keys",
+            operands: pair(right),
+            expected_accepted: true,
+        },
+        ConstructorSignatureTestCase {
+            description: "same type, different literal",
+            operands: pair(("CAST(-3 AS SMALLINT)", right.1)),
+            expected_accepted: false,
+        },
+        ConstructorSignatureTestCase {
+            description: "duplicate after widening",
+            operands: pair(("CAST(1 AS SMALLINT)", right.1)),
+            expected_accepted: false,
+        },
+    ];
+    for test_case in test_cases {
+        let log = sqlbabel_diagnostics::provenance::models::ProvenanceLog::default();
+        let marked = step.marked(&test_case.operands, &log).ok().map(|sql| {
+            let (plain, found) = sites(&sql, &log).expect(test_case.description);
+            (site_step(&found[0]), spanned(&plain, &found[0]).1, plain)
+        });
+        let expected = test_case.expected_accepted.then(|| (
+            step.key(),
+            test_case.operands.iter().map(|(sql, _)| vec![(*sql).to_owned()]).collect::<Vec<_>>(),
+            "map([CAST(CAST(1 AS UTINYINT) AS SMALLINT), CAST(CAST(-2 AS SMALLINT) AS SMALLINT)], [CAST('a' AS VARCHAR), CAST('b' AS VARCHAR)])".to_owned()
+        ));
+        assert_eq!(
+            (marked, step.lower(&test_case.operands).is_ok()),
+            (expected, test_case.expected_accepted),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_constructor_signature_when_marking_or_lowering_then_every_operand_must_match() {
+    let left = ScalarOperand {
+        kind: ElementKind::Float32,
+        nullable: false,
+    };
+    let right = ScalarOperand {
+        kind: ElementKind::Integer {
+            signed: true,
+            bits: 32,
+        },
+        nullable: true,
+    };
+    let step = ArrayStep::resolve(&[left, right]).expect("Float32 and nullable Int32");
+    let tuple = TupleStep::resolve(&[left, right]).expect("two positional fields");
+    let integer = |signed, bits| ScalarOperand {
+        kind: ElementKind::Integer { signed, bits },
+        ..right
+    };
+    let test_cases = [
+        ConstructorSignatureTestCase {
+            description: "the resolved signature",
+            operands: vec![("a", left), ("1", right)],
+            expected_accepted: true,
+        },
+        ConstructorSignatureTestCase {
+            description: "same value but a narrower signed integer",
+            operands: vec![("a", left), ("1", integer(true, 16))],
+            expected_accepted: false,
+        },
+        ConstructorSignatureTestCase {
+            description: "same value but an unsigned integer",
+            operands: vec![("a", left), ("1", integer(false, 32))],
+            expected_accepted: false,
+        },
+        ConstructorSignatureTestCase {
+            description: "missing operand",
+            operands: vec![("a", left)],
+            expected_accepted: false,
+        },
+        ConstructorSignatureTestCase {
+            description: "reordered operands",
+            operands: vec![("a", right), ("b", left)],
+            expected_accepted: false,
+        },
+        ConstructorSignatureTestCase {
+            description: "different nullability",
+            operands: vec![
+                ("a", left),
+                (
+                    "b",
+                    ScalarOperand {
+                        nullable: false,
+                        ..right
+                    },
+                ),
+            ],
+            expected_accepted: false,
+        },
+    ];
+    for test_case in test_cases {
+        let log = sqlbabel_diagnostics::provenance::models::ProvenanceLog::default();
+        let site_key = |marked: Result<String, String>| {
+            let (_, found) = sites(&marked.ok()?, &log).expect(test_case.description);
+            let [site] = found.as_slice() else {
+                return None;
+            };
+            Some(site_step(site))
+        };
+        assert_eq!(
+            (
+                step.lower(&test_case.operands)
+                    .ok()
+                    .map(|sql| (step.result(), sql)),
+                site_key(step.marked(&test_case.operands, &log)),
+                tuple.lower(&test_case.operands).ok(),
+                site_key(tuple.marked(&test_case.operands, &log)),
+            ),
+            (
+                test_case.expected_accepted.then(|| (
+                    ("Float64", true, "DOUBLE"),
+                    "[CAST(a AS DOUBLE), CAST(1 AS DOUBLE)]".to_owned()
+                )),
+                test_case.expected_accepted.then(|| step.key()),
+                test_case.expected_accepted.then(|| "row(a, 1)".to_owned()),
+                test_case.expected_accepted.then(|| tuple.key()),
+            ),
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_marked_step_sites_when_stripping_then_the_sql_is_unmarked_and_spans_hold_each_lowering_and_operand()

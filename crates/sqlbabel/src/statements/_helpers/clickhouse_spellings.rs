@@ -39,6 +39,11 @@ const QUERY_STARTS: &[&str] = &["SELECT", "WITH"];
 /// The bare words ClickHouse reads as float literals.
 const FLOAT_WORDS: &[&str] = &["inf", "nan"];
 
+/// Boundaries and clause names in the local effect grammar.
+const DELIMITER: &str = ";";
+const FORMAT_KEYWORD: &str = "FORMAT";
+const EXCEPT_KEYWORD: &str = "EXCEPT";
+
 /// The key of a token whose spelling names a form of its own.
 fn token_key(token: &Token) -> Option<&'static str> {
     let text = token.value.as_str();
@@ -341,4 +346,202 @@ pub(crate) fn clickhouse_token_spellings(sql: &str) -> BTreeSet<String> {
     keys.into_iter()
         .map(|key| format!("{SPELLING}{key}"))
         .collect()
+}
+
+/// Action arguments represented as function nodes in the shared tree are not calls in the SQL.
+pub(crate) fn remove_action_calls(mut keys: BTreeSet<String>) -> BTreeSet<String> {
+    for (statement, keyword) in [
+        ("remove_property", "REMOVE"),
+        ("modify_column_setting", "MODIFY SETTING"),
+        ("reset_column_setting", "RESET SETTING"),
+        ("attach_from", "FROM"),
+        ("exchange_tables", "AND"),
+        ("rename_table", "TO"),
+        ("alter_update", "WHERE"),
+        ("insert_except", "EXCEPT"),
+        ("insert_format", "FORMAT"),
+        ("insert_settings_format", "FORMAT"),
+        ("clear_column", "IN PARTITION"),
+        ("partition_delete", "IN PARTITION"),
+        ("partition_delete", "WHERE"),
+        ("partition_update", "IN PARTITION"),
+        ("partition_update", "WHERE"),
+        ("move_partition", "TO TABLE"),
+        ("add_constraint", "CHECK"),
+        ("add_projection", "SELECT"),
+        ("add_projection", "ORDER BY"),
+        ("add_index", "TYPE"),
+        ("add_index", "GRANULARITY"),
+        ("codec_fpc", "FPC"),
+        ("codec_gcd", "GCD"),
+    ] {
+        if keys.contains(&format!("{SPELLING}stmt_{statement}")) {
+            keys.remove(&format!("fn:{keyword}"));
+            keys.remove(&format!("call:{keyword}"));
+            if keyword == FORMAT_KEYWORD {
+                keys.remove("spelling:format_scalar");
+            }
+            if keyword == EXCEPT_KEYWORD {
+                keys.remove("spelling:plain_star");
+                keys.remove("spelling:star_except");
+            }
+        }
+    }
+    keys
+}
+
+/// The written operations, including the documented two-statement partition copy.
+pub(crate) fn clickhouse_effect_spellings(sql: &str) -> BTreeSet<String> {
+    let tokens: Vec<String> = lex(sql)
+        .into_iter()
+        .filter(|token| token.kind.is_significant())
+        .map(|token| token.value.to_ascii_uppercase())
+        .collect();
+    let words: Vec<&str> = tokens.iter().map(String::as_str).collect();
+    let mut keys: BTreeSet<String> = words
+        .split(|word| *word == DELIMITER)
+        .filter_map(operation)
+        .map(|key| format!("{SPELLING}stmt_{key}"))
+        .collect();
+    if matches!(words.as_slice(), ["CREATE", "TABLE", target, "AS", source, ";", "ALTER", "TABLE", into, "ATTACH", "PARTITION", "ALL", "FROM", origin] if target == into && source == origin)
+    {
+        keys.insert(format!("{SPELLING}stmt_copy_partitions"));
+    }
+    keys
+}
+
+/// One operation on an unqualified table or view, without a trailing delimiter.
+fn operation(words: &[&str]) -> Option<&'static str> {
+    match words {
+        ["CREATE", "TABLE", _, "AS", _] => Some("create_like"),
+        ["CREATE", "TABLE", _, "CLONE", "AS", _] => Some("clone_table"),
+        ["CREATE", "OR", "REPLACE", "TABLE", ..] => Some("replace_table"),
+        ["CREATE", "TABLE", _, tail @ ..] => create_table(tail),
+        ["CREATE", "VIEW", _, "AS", "SELECT", ..] => Some("create_view"),
+        [
+            "CREATE",
+            "MATERIALIZED",
+            "VIEW",
+            _,
+            "TO",
+            _,
+            "AS",
+            "SELECT",
+            ..,
+        ] => Some("create_materialized_view"),
+        ["ALTER", "TABLE", _, tail @ ..] => alter_table(tail),
+        ["DROP", "TABLE", ..] => Some("drop_table"),
+        ["DROP", "VIEW", ..] => Some("drop_view"),
+        ["ATTACH", "TABLE", _] => Some("attach_table"),
+        ["DETACH", "TABLE", _] => Some("detach_table"),
+        ["RENAME", "TABLE", _, "TO", _] => Some("rename_table"),
+        ["EXCHANGE", "TABLES", _, "AND", _] => Some("exchange_tables"),
+        ["TRUNCATE", "TABLE", _] => Some("truncate_table"),
+        ["UPDATE", _, "SET", ..] => Some("update"),
+        ["DELETE", "FROM", ..] => Some("delete"),
+        ["INSERT", "INTO", _, "SELECT", ..] => Some("insert_select"),
+        ["INSERT", "INTO", _, "FORMAT", ..] => Some("insert_format"),
+        ["INSERT", "INTO", _, "SETTINGS", tail @ ..] if tail.contains(&"FORMAT") => {
+            Some("insert_settings_format")
+        }
+        ["INSERT", "INTO", _, "(", "*", "EXCEPT", ..] if words.contains(&"VALUES") => {
+            Some("insert_except")
+        }
+        ["INSERT", "INTO", _, "VALUES", ..] => Some("insert_values"),
+        _ => None,
+    }
+}
+
+/// A primary key inside the column list and one after ENGINE have different catalogue forms.
+fn create_table(words: &[&str]) -> Option<&'static str> {
+    let engine = words.windows(2).position(|pair| pair == ["ENGINE", "="])?;
+    let tail = &words[engine..];
+    let columns = &words[..engine];
+    let primary = |part: &[&str]| part.windows(2).any(|pair| pair == ["PRIMARY", "KEY"]);
+    if tail.windows(2).any(|pair| pair == ["AS", "SELECT"]) {
+        Some("create_select")
+    } else if matches!(tail, [.., "COMMENT", text] if text.starts_with('\'')) {
+        Some("create_comment")
+    } else if primary(tail) {
+        Some("create_engine_primary")
+    } else if primary(columns) {
+        Some("create_primary")
+    } else if columns.windows(4).any(|part| {
+        matches!(
+            part,
+            [
+                "(" | ",",
+                _,
+                "INT32" | "INT64" | "UINT32" | "FLOAT64" | "STRING",
+                "EPHEMERAL"
+            ]
+        )
+    }) {
+        Some("create_ephemeral")
+    } else {
+        columns
+            .windows(3)
+            .find_map(|part| match part {
+                ["CONSTRAINT", _, "ASSUME"] => Some("create_assume"),
+                ["CONSTRAINT", _, "CHECK"] => Some("create_check"),
+                ["CODEC", "(", "FPC"] => Some("codec_fpc"),
+                ["CODEC", "(", "GCD"] => Some("codec_gcd"),
+                ["CODEC", "(", _] => Some("create_codec"),
+                _ => None,
+            })
+            .or(Some("create_engine"))
+    }
+}
+
+/// The action following the table name, keeping mutations apart from column changes.
+fn alter_table(words: &[&str]) -> Option<&'static str> {
+    match words {
+        ["UPDATE", ..] if words.windows(2).any(|pair| pair == ["IN", "PARTITION"]) => {
+            Some("partition_update")
+        }
+        ["DELETE", "IN", "PARTITION", ..] => Some("partition_delete"),
+        ["CLEAR", "COLUMN", _, "IN", "PARTITION", ..] => Some("clear_column"),
+        ["MATERIALIZE", "COLUMN", ..] => Some("materialize_column"),
+        ["ADD", "CONSTRAINT", ..] => Some("add_constraint"),
+        ["DROP", "CONSTRAINT", ..] => Some("drop_constraint"),
+        ["ADD", "PROJECTION", ..] => Some("add_projection"),
+        ["DROP", "PROJECTION", ..] => Some("drop_projection"),
+        ["ADD", "INDEX", ..] => Some("add_index"),
+        ["DROP", "INDEX", ..] => Some("drop_index"),
+        ["MODIFY", "COMMENT", ..] => Some("table_comment"),
+        ["MODIFY", "SETTING", ..] => Some("modify_setting"),
+        ["RESET", "SETTING", ..] => Some("reset_setting"),
+        ["ATTACH", "PARTITION", _] => Some("attach_partition"),
+        ["DETACH", "PARTITION", _] => Some("detach_partition"),
+        ["DROP", "PARTITION", _] => Some("drop_partition"),
+        ["MOVE", "PARTITION", _, "TO", "TABLE", _] => Some("move_partition"),
+        ["REPLACE", "PARTITION", _, "FROM", _] => Some("replace_partition"),
+        ["ADD", "COLUMN", ..]
+            if words
+                .windows(3)
+                .any(|part| part == ["MODIFY", "ORDER", "BY"]) =>
+        {
+            Some("modify_order")
+        }
+        ["UPDATE", ..] => Some("alter_update"),
+        ["DELETE", "WHERE", ..] => Some("alter_delete"),
+        ["ATTACH", "PARTITION", _, "FROM", _] => Some("attach_from"),
+        ["ADD", "COLUMN", ..] if words.windows(3).any(|part| part == [",", "DROP", "COLUMN"]) => {
+            Some("alter_columns")
+        }
+        ["ADD", "COLUMN", ..] => Some("add_column"),
+        ["DROP", "COLUMN", ..] => Some("drop_column"),
+        ["COMMENT", "COLUMN", ..] => Some("comment_column"),
+        ["MODIFY", "SAMPLE", "BY", ..] => Some("modify_sample"),
+        ["REMOVE", "SAMPLE", "BY"] => Some("remove_sample"),
+        ["MODIFY", "TTL", ..] => Some("modify_ttl"),
+        ["REMOVE", "TTL"] => Some("remove_ttl"),
+        ["MODIFY", "QUERY", "SELECT", ..] => Some("modify_query"),
+        ["MODIFY", "COLUMN", _, "MODIFY", "SETTING", ..] => Some("modify_column_setting"),
+        ["MODIFY", "COLUMN", _, "RESET", "SETTING", ..] => Some("reset_column_setting"),
+        ["MODIFY", "COLUMN", _, "REMOVE", ..] => Some("remove_property"),
+        ["MODIFY", "COLUMN", ..] => Some("modify_column"),
+        ["RENAME", "COLUMN", _, "TO", _] => Some("rename_column"),
+        _ => None,
+    }
 }

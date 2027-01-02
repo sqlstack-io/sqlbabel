@@ -2,6 +2,18 @@
 
 /// DuckDB type names: `duckdb.type`.
 pub const TYPE_NAME: &str = "duckdb.type";
+/// An array with each element cast to the resolved type.
+pub const TYPED_ARRAY: &str = "duckdb.typed_array";
+/// A unary list transformation retaining order and NULL elements.
+pub const LIST_TRANSFORM: &str = "duckdb.list_transform";
+/// Discrete order statistics without interpolation.
+pub const QUANTILE_DISC: &str = "duckdb.quantile_disc";
+/// Whole-group integer reductions with explicit empty-group defaults.
+pub const INTEGER_REDUCTION: &str = "duckdb.integer_reduction";
+/// A positional row without field coercion.
+pub const POSITIONAL_ROW: &str = "duckdb.positional_row";
+/// An ordered map with distinct keys and separately typed values.
+pub const TYPED_MAP: &str = "duckdb.typed_map";
 /// Explicit casts: `duckdb.cast`.
 pub const CAST: &str = "duckdb.cast";
 /// Truncating timestamp precision changes: `duckdb.truncate_timestamp`.

@@ -50,7 +50,7 @@ pub(crate) fn nothing() -> Emitted {
 fn numeric(value: &Emitted) -> ClickHouseType {
     match value.data_type {
         ClickHouseType::Bool => ClickHouseType::integer(false, 8),
-        data_type => data_type,
+        ref data_type => data_type.clone(),
     }
 }
 
@@ -70,7 +70,7 @@ pub(crate) fn arithmetic(
     {
         return decimal_arithmetic(symbol, kind, (&left, &right), site);
     }
-    let Some(result) = arithmetic_type(symbol, left_type, right_type) else {
+    let Some(result) = arithmetic_type(symbol, &left_type, &right_type) else {
         return Err(outside(
             kind,
             format!(
@@ -106,7 +106,7 @@ pub(crate) fn arithmetic(
             "-" => x.checked_sub(y),
             _ => x.checked_mul(y),
         }
-        && let Some(value) = wrapped_constant(value, result)
+        && let Some(value) = wrapped_constant(value, &result)
     {
         return Ok(typed_integer(value, result));
     }
@@ -139,7 +139,7 @@ pub(crate) fn integer_result(
         .range()
         .ok_or_else(|| refused(kind, "the result is no integer".to_owned()))?;
     let fits = low <= exact.0 && exact.1 <= high;
-    let Some(sql) = narrowed((&format!("({wide})"), working), exact, result) else {
+    let Some(sql) = narrowed((&format!("({wide})"), working), exact, &result) else {
         return Err(outside(
             kind,
             "no rule wraps this result as ClickHouse does".to_owned(),
@@ -189,7 +189,7 @@ pub(crate) fn float_value(value: &Emitted) -> Option<f64> {
 
 /// `value` as a DuckDB DOUBLE, as ClickHouse converts a number to `Float64`: an integer constant as its digits, which DuckDB reads beside a DOUBLE.
 pub(crate) fn as_double(value: &Emitted) -> String {
-    match (&value.literal, value.data_type) {
+    match (&value.literal, &value.data_type) {
         (Some(Literal::Integer(number)), _) if number.abs() <= EXACT_DOUBLE_INTEGER => {
             match *number < 0 {
                 true => format!("({number})"),
@@ -208,7 +208,7 @@ fn decimal_arithmetic(
     (left, right): (&Emitted, &Emitted),
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
-    let as_decimal = |data_type: ClickHouseType| match data_type {
+    let as_decimal = |data_type: &ClickHouseType| match *data_type {
         ClickHouseType::Decimal { precision, scale } => Some((precision, scale, true)),
         ClickHouseType::Integer { bits, signed } if bits <= MAX_INTEGER_BITS => Some((
             match (bits, signed) {
@@ -225,7 +225,7 @@ fn decimal_arithmetic(
         _ => None,
     };
     let (Some(left_decimal), Some(right_decimal)) =
-        (as_decimal(left.data_type), as_decimal(right.data_type))
+        (as_decimal(&left.data_type), as_decimal(&right.data_type))
     else {
         return Err(outside(
             kind,
@@ -339,7 +339,7 @@ fn float_quotient(left: &Emitted, right: &Emitted, nullable: bool) -> Emitted {
         false => format!(
             "CASE WHEN NOT ({}) THEN {} ELSE {truncated} END",
             tests.join(" AND "),
-            raise(DIVISION_ERROR, result)
+            raise(DIVISION_ERROR, &result)
         ),
     };
     Emitted::typed(sql, result, nullable)
@@ -383,7 +383,7 @@ pub(crate) fn integer_division(
     {
         return Ok(float_quotient(&left, &right, nullable));
     }
-    let result = arithmetic_type(operator, left_type, right_type)
+    let result = arithmetic_type(operator, &left_type, &right_type)
         .filter(|result| result.bits().is_some())
         .ok_or_else(|| {
             outside(
@@ -456,7 +456,7 @@ pub(crate) fn integer_division(
         guards.push((
             format!("{left_sql} = {} AND {right_sql} = -1", dividend.0),
             match zero {
-                ZeroDivisor::Raises => raise(DIVISION_ERROR, result),
+                ZeroDivisor::Raises => raise(DIVISION_ERROR, &result),
                 _ => "0".to_owned(),
             },
         ));
@@ -550,7 +550,7 @@ pub(crate) fn comparable(
             ClickHouseType::DateTime | ClickHouseType::DateTime64 { .. }
         )
     };
-    let operand = |value: &Emitted| match value.data_type {
+    let operand = |value: &Emitted| match &value.data_type {
         ClickHouseType::Float32 => format!("CAST({} AS DOUBLE)", value.sql),
         data_type if zoned && !data_type.is_zoned() => format!("timezone('UTC', {})", value.sql),
         _ => as_duckdb(value, value.data_type.duckdb_name().as_str()),
@@ -643,7 +643,7 @@ pub(crate) fn not(value: &Emitted, site: Site<'_>) -> Result<Emitted, Refusal> {
 /// `value IS [NOT] NULL`, never NULL; a value of a type that is not `Nullable` folds.
 pub(crate) fn null_test(value: &Emitted, negated: bool, site: Site<'_>) -> Emitted {
     let _rule = site.log.rule(NULL_RULE);
-    let test = match (value.nullable, value.data_type, negated) {
+    let test = match (value.nullable, &value.data_type, negated) {
         (_, ClickHouseType::Nothing, false) => "true".to_owned(),
         (_, ClickHouseType::Nothing, true) | (false, _, false) => "false".to_owned(),
         (false, _, true) => "true".to_owned(),
@@ -774,11 +774,11 @@ pub(crate) fn conditional(
     if let Some(otherwise) = &otherwise {
         values.push(otherwise);
     }
-    let types: Vec<ClickHouseType> = values.iter().map(|value| value.data_type).collect();
+    let types: Vec<&ClickHouseType> = values.iter().map(|value| &value.data_type).collect();
     let Some(result) = supertype(&types).or_else(|| {
         types
             .iter()
-            .all(|data_type| *data_type == ClickHouseType::Nothing)
+            .all(|data_type| **data_type == ClickHouseType::Nothing)
             .then_some(ClickHouseType::Nothing)
     }) else {
         return Err(outside(
@@ -798,7 +798,7 @@ pub(crate) fn conditional(
         ClickHouseType::Nothing => format!("CAST(NULL AS {})", result.duckdb_name()),
         _ => match integer_literal(value) {
             Some(number) => format!("CAST({number} AS {})", result.duckdb_name()),
-            None => coerced(value, result),
+            None => coerced(value, &result),
         },
     };
     let mut whens: Vec<String> = Vec::new();
@@ -814,6 +814,24 @@ pub(crate) fn conditional(
         None => String::new(),
     };
     let nullable = otherwise.is_none() || values.iter().any(|value| value.nullable);
+    if nullable && matches!(result, ClickHouseType::Tuple(_)) {
+        return Err(outside(
+            kind,
+            "clickhouse.tuple: unproved NULL branch".to_owned(),
+        ));
+    }
+    if nullable && matches!(result, ClickHouseType::Map(_)) {
+        return Err(outside(
+            kind,
+            "clickhouse.map: unproved NULL branch".to_owned(),
+        ));
+    }
+    if nullable && matches!(result, ClickHouseType::Array { .. }) {
+        return Err(outside(
+            kind,
+            "clickhouse.array: a NULL branch needs a Variant result".to_owned(),
+        ));
+    }
     Ok(Emitted::typed(
         format!("CASE {}{otherwise_sql} END", whens.join(" ")),
         result,

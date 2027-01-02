@@ -16,7 +16,7 @@ pub(crate) fn url_call(name: &str, value: &Emitted) -> Option<Emitted> {
                 "decodeURLFormComponent" => format!("replace({x}, '+', ' ')"),
                 _ => x.clone(),
             };
-            let failure = raise(UNREAD_TEXT_ERROR, ClickHouseType::String);
+            let failure = raise(UNREAD_TEXT_ERROR, &ClickHouseType::String);
             format!(
                 "CASE WHEN {x} IS NULL THEN NULL WHEN regexp_full_match({x}, '([^%]|%[0-9a-fA-F]{{2}})*') THEN url_decode({encoded}) ELSE {failure} END"
             )
@@ -59,7 +59,7 @@ fn http_component(name: &str, value: &Emitted) -> Option<Emitted> {
         }
         _ => return None,
     };
-    let failure = raise(UNREAD_TEXT_ERROR, result);
+    let failure = raise(UNREAD_TEXT_ERROR, &result);
     Some(Emitted::typed(
         format!(
             "CASE WHEN {x} IS NULL THEN NULL WHEN {x} = '' OR regexp_full_match({x}, '{HTTP_URL}') THEN {sql} ELSE {failure} END"

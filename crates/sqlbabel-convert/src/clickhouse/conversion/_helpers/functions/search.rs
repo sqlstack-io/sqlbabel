@@ -8,7 +8,7 @@ use crate::clickhouse::conversion::models::{ClickHouseType, Emitted, Literal};
 
 /// Restrict byte offsets and case mappings to text where DuckDB agrees character for character.
 pub(super) fn ascii_text(x: &str) -> String {
-    let error = raise(UNREAD_TEXT_ERROR, ClickHouseType::String);
+    let error = raise(UNREAD_TEXT_ERROR, &ClickHouseType::String);
     format!("CASE WHEN octet_length(encode({x})) <> length({x}) THEN {error} ELSE {x} END")
 }
 

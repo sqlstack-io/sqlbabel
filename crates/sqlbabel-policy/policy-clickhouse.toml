@@ -169,3 +169,7 @@ USE_VARIANT_AS_COMMON_TYPE = "1"
 [edge_cases.translation]
 description = "Per-form translation obligations: each documented form's cases, measured against ClickHouse's recorded results."
 required = ["type-combination"]
+
+[edge_cases.effect]
+description = "Statement outcomes and state before and after each operation in a fresh ClickHouse database."
+required = ["effect"]

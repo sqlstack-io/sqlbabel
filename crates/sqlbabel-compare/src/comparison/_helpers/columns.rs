@@ -47,8 +47,19 @@ pub(crate) fn check_columns(
             });
         }
         let duckdb_type = duckdb_type_name(field.data_type());
-        let matches = if column.snowflake_type == crate::comparison::constants::SPATIAL_INTEGER_TYPE
+        let original = recorded.rows.schema.field(index).data_type();
+        let matches = if matches!(original, DataType::Map(..))
+            || matches!(field.data_type(), DataType::Map(..))
         {
+            matches!(original, DataType::Map(..))
+                && matches!(field.data_type(), DataType::Map(..))
+                && admitted(&comparator.type_equality, &column.snowflake_type, original)
+                && admitted(
+                    &comparator.type_equality,
+                    &column.snowflake_type,
+                    field.data_type(),
+                )
+        } else if column.snowflake_type == crate::comparison::constants::SPATIAL_INTEGER_TYPE {
             matching_type_equality(
                 &comparator.type_equality,
                 &column.snowflake_type,
@@ -92,6 +103,23 @@ pub(crate) fn check_columns(
 
 /// Whether a declared type equality admits the recorded type `recorded` and DuckDB's `data_type`: as written, or, for a recorded `ARRAY<element>` or `STRUCT<name type, ...>` beside a DuckDB list or struct, element by element and field by field, each field of the same name or both unnamed.
 fn admitted(type_equality: &[TypeEquality], recorded: &str, data_type: &DataType) -> bool {
+    if let DataType::Map(entries, _) = data_type {
+        let Some(inner) = recorded
+            .strip_prefix("MAP<")
+            .and_then(|ty| ty.strip_suffix('>'))
+        else {
+            return false;
+        };
+        let DataType::Struct(fields) = entries.data_type() else {
+            return false;
+        };
+        let parts = top_level_parts(inner);
+        let ([key, value], [keys, values]) = (parts.as_slice(), fields.as_ref()) else {
+            return false;
+        };
+        return admitted(type_equality, key, keys.data_type())
+            && admitted(type_equality, value, values.data_type());
+    }
     if matching_type_equality(type_equality, recorded, &duckdb_type_name(data_type)).is_some() {
         return true;
     }

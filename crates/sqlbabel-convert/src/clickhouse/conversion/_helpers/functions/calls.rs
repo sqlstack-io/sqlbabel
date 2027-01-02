@@ -1,18 +1,25 @@
 //! Function calls: the operators' functions, comparisons, logic, NULLs, conditionals and conversions by name.
 
 use serde_json::Value;
+use sqlbabel_blocks::steps::models::ArrayStep;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::clickhouse::conversion::_helpers::expressions::conversions::{
     accurate_call, conversion_call, conversion_function, parse_datetime, same_value,
 };
-use crate::clickhouse::conversion::_helpers::expressions::dispatch::{distinct, expression};
+use crate::clickhouse::conversion::_helpers::expressions::dispatch::{
+    constructor, distinct, expression,
+};
 use crate::clickhouse::conversion::_helpers::expressions::literals::{condition, predicate};
 use crate::clickhouse::conversion::_helpers::expressions::operators::{
     ZeroDivisor, arithmetic, comparison, conditional, divide, integer_division, logical, negate,
     not, nothing, null_test, xor,
 };
 use crate::clickhouse::conversion::_helpers::expressions::strings::{concat_call, cut_to_zero};
+use crate::clickhouse::conversion::_helpers::functions::collections::{
+    bitmap, element_type, list_operation, tuple_operation,
+};
+use crate::clickhouse::conversion::_helpers::functions::lambdas::array_map;
 use crate::clickhouse::conversion::_helpers::functions::numbers::number_call;
 use crate::clickhouse::conversion::_helpers::functions::strings::{multi_search, string_call};
 use crate::clickhouse::conversion::_helpers::support::scope::Site;
@@ -41,6 +48,29 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     }
     let wrong = || outside_function(&name, "no rule takes these arguments".to_owned());
     let args = list(function, "args");
+    if args.is_empty()
+        && let Some((sql, element, target)) = ArrayStep::empty(&name, site.log)
+    {
+        return Ok(Emitted::typed(
+            sql,
+            ClickHouseType::Array {
+                element,
+                nullable: false,
+                target,
+            },
+            false,
+        ));
+    }
+    if name.starts_with("bitmap")
+        && let Some(value) = bitmap(&name, args, site)?
+    {
+        return Ok(value);
+    }
+    if let ("arrayMap", [lambda, input]) = (name.as_str(), args)
+        && let Some(("lambda", payload)) = node_kind(lambda)
+    {
+        return array_map(payload, input, site);
+    }
     if name.starts_with("multiSearch")
         && let [input, needles] = args
         && let Some(("array", array)) = node_kind(needles)
@@ -56,6 +86,27 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         .iter()
         .map(|argument| expression(argument, site))
         .collect::<Result<Vec<_>, _>>()?;
+    if let Some(value) = list_operation(&name, &arguments, site) {
+        return Ok(value);
+    }
+    if let Some(value) = tuple_operation(&name, args, &arguments, site) {
+        return Ok(value);
+    }
+    if let [value] = arguments.as_slice()
+        && let Some(element) = element_type(value)
+        && let Some((sql, output)) = element.project_array(&name, &value.sql, site.log)
+    {
+        let (element, nullable, target) = output.result();
+        return Ok(Emitted::typed(
+            sql,
+            ClickHouseType::Array {
+                element,
+                nullable,
+                target,
+            },
+            false,
+        ));
+    }
     let pair = |arguments: Vec<Emitted>| -> Result<(Emitted, Emitted), Refusal> {
         match <[Emitted; 2]>::try_from(arguments) {
             Ok([left, right]) => Ok((left, right)),
@@ -69,6 +120,9 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         }
     };
     match name.as_str() {
+        "array" | "tuple" | "map" => {
+            constructor(&name, &arguments, site).map_err(|reason| outside_function(&name, reason))
+        }
         "plus" => arithmetic(("+", "add"), pair(arguments)?, site),
         "minus" => arithmetic(("-", "sub"), pair(arguments)?, site),
         "multiply" => arithmetic(("*", "mul"), pair(arguments)?, site),
@@ -118,13 +172,25 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             let _rule = site.log.rule(NULL_RULE);
             Ok(predicate(value.nullable.to_string(), false))
         }
-        "toNullable" => {
-            let _rule = site.log.rule(NULL_RULE);
-            Ok(same_value(one(arguments)?, true))
-        }
-        "toLowCardinality" => {
+        "toNullable" | "toLowCardinality" => {
             let value = one(arguments)?;
             match value.data_type {
+                ClickHouseType::Map(_) => Err(outside_function(
+                    &name,
+                    format!("clickhouse.map: {name} cannot wrap a Map"),
+                )),
+                ClickHouseType::Tuple(_) => Err(outside_function(
+                    &name,
+                    format!("clickhouse.tuple: {name} cannot wrap a Tuple"),
+                )),
+                ClickHouseType::Array { .. } => Err(outside_function(
+                    &name,
+                    format!("clickhouse.array: {name} cannot wrap an Array"),
+                )),
+                _ if matches!(name.as_str(), "toNullable") => {
+                    let _rule = site.log.rule(NULL_RULE);
+                    Ok(same_value(value, true))
+                }
                 ClickHouseType::Nothing => Err(wrong()),
                 _ => Ok(value),
             }
@@ -139,17 +205,7 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         }
         "nullIf" => {
             let (left, right) = pair(arguments)?;
-            if left.data_type == ClickHouseType::Nothing {
-                return Ok(nothing());
-            }
-            let test = comparison(("=", &name), (left.clone(), right), site)?;
-            let _rule = site.log.rule(NULL_RULE);
-            let test = condition(&test, &name)?;
-            Ok(Emitted::typed(
-                format!("CASE WHEN {test} THEN NULL ELSE {} END", left.sql),
-                left.data_type,
-                true,
-            ))
+            null_if(&name, left, right, site)
         }
         "if" => match <[Emitted; 3]>::try_from(arguments) {
             Ok([test, then, otherwise]) => {
@@ -199,13 +255,38 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     }
 }
 
+/// Check the nullable result type even when comparison with NULL needs no coercion.
+fn null_if(name: &str, left: Emitted, right: Emitted, site: Site<'_>) -> Result<Emitted, Refusal> {
+    match left.data_type {
+        ClickHouseType::Nothing => return Ok(nothing()),
+        ClickHouseType::Array { .. } | ClickHouseType::Map(_) => {
+            return Err(outside_function(
+                name,
+                format!(
+                    "{name} cannot return Nullable({})",
+                    left.data_type.written()
+                ),
+            ));
+        }
+        _ => {}
+    }
+    let test = comparison(("=", name), (left.clone(), right), site)?;
+    let _rule = site.log.rule(NULL_RULE);
+    let test = condition(&test, name)?;
+    Ok(Emitted::typed(
+        format!("CASE WHEN {test} THEN NULL ELSE {} END", left.sql),
+        left.data_type,
+        true,
+    ))
+}
+
 /// `coalesce` or `ifNull`: the first value not NULL, in the supertype of the values.
 fn coalesce(name: &str, values: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
-    let types: Vec<ClickHouseType> = values.iter().map(|value| value.data_type).collect();
+    let types: Vec<&ClickHouseType> = values.iter().map(|value| &value.data_type).collect();
     let Some(result) = supertype(&types) else {
         return match types
             .iter()
-            .all(|data_type| *data_type == ClickHouseType::Nothing)
+            .all(|data_type| **data_type == ClickHouseType::Nothing)
         {
             true => Ok(nothing()),
             false => Err(outside_function(
@@ -222,7 +303,7 @@ fn coalesce(name: &str, values: &[Emitted], site: Site<'_>) -> Result<Emitted, R
     let nullable = present.iter().all(|value| value.nullable);
     let mut parts: Vec<String> = Vec::new();
     for value in present {
-        parts.push(coerced(value, result));
+        parts.push(coerced(value, &result));
         if !value.nullable {
             break;
         }

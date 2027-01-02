@@ -3,8 +3,9 @@
 use sqlbabel_compare::comparison::models::RecordedResult;
 use sqlbabel_compare::values::models::ResultSet;
 
-use crate::cases::models::{CaseDefinition, Spelling};
+use crate::cases::models::{CaseDefinition, Spelling, StateProbe};
 use crate::clickhouse::profile::_helpers::cells::{hex_bytes, text_result};
+use crate::clickhouse::profile::_helpers::effects::{local_statement, probe_sql};
 use crate::clickhouse::profile::_helpers::failures::clickhouse_kind;
 use crate::clickhouse::profile::_helpers::source_sql::values_source_sql;
 use crate::clickhouse::profile::_helpers::type_names::canonical_type;
@@ -67,6 +68,35 @@ impl ClickHouseEvidence {
 }
 
 impl EvidenceProfile for ClickHouseEvidence {
+    fn effect_problems(&self, label: &str, case: &CaseDefinition) -> Vec<String> {
+        let Some(effect) = &case.effect else {
+            return Vec::new();
+        };
+        let mut problems: Vec<String> = Vec::new();
+        if effect.returning {
+            problems.push(format!(
+                "{label}: ClickHouse effect receipts keep no returned rows"
+            ));
+        }
+        for sql in case.setup.iter().chain(&effect.statements) {
+            if !local_statement(sql) {
+                problems.push(format!(
+                    "{label}: `{sql}` is outside the local ClickHouse effect scope"
+                ));
+            }
+        }
+        for probe in &effect.state {
+            if let Err(reason) = probe_sql(probe) {
+                problems.push(format!("{label}: {reason}"));
+            }
+        }
+        problems
+    }
+
+    fn probe_sql(&self, probe: &StateProbe) -> Result<String, String> {
+        probe_sql(probe)
+    }
+
     fn source_sql(&self, case: &CaseDefinition, spelling: Spelling) -> Option<String> {
         Some(values_source_sql(case, spelling))
     }

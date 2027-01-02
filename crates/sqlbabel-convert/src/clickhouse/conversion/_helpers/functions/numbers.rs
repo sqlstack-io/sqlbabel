@@ -81,7 +81,7 @@ pub(crate) fn number_call(
                     let default = if value.nullable { "NULL" } else { "0" };
                     Emitted::typed(
                         format!("CAST({default} AS {})", value.data_type.duckdb_name()),
-                        value.data_type,
+                        value.data_type.clone(),
                         value.nullable,
                     )
                 }
@@ -166,11 +166,11 @@ fn abs(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Ref
         ClickHouseType::Float32 | ClickHouseType::Float64 | ClickHouseType::Decimal { .. } => {
             Ok(Emitted::typed(
                 format!("abs({})", value.sql),
-                value.data_type,
+                value.data_type.clone(),
                 value.nullable,
             ))
         }
-        data_type => Err(outside_function(
+        ref data_type => Err(outside_function(
             name,
             format!("no rule takes abs of {}", data_type.written()),
         )),
@@ -248,7 +248,7 @@ fn float_test(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitt
 /// `ifNotFinite(x, y)`: `x` when it is finite, else `y`, in their supertype; a NULL `x` gives `y`.
 fn if_not_finite(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [value, otherwise] = exactly(name, arguments)?;
-    let result = supertype(&[value.data_type, otherwise.data_type])
+    let result = supertype(&[&value.data_type, &otherwise.data_type])
         .filter(|result| result.is_float() && value.data_type.is_float())
         .ok_or_else(|| outside_function(name, "no rule takes these arguments".to_owned()))?;
     let _rule = site.log.rule(NUMBER_FUNCTION_RULE);
@@ -256,8 +256,8 @@ fn if_not_finite(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Em
         format!(
             "CASE WHEN isfinite({}) THEN {} ELSE {} END",
             value.sql,
-            coerced(value, result),
-            coerced(otherwise, result)
+            coerced(value, &result),
+            coerced(otherwise, &result)
         ),
         result,
         otherwise.nullable,
@@ -271,7 +271,7 @@ fn mean(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Re
         [left, right] if left.nullable || right.nullable => {
             let as_result = |value: &Emitted| match integer_literal(value) {
                 Some(number) => format!("CAST({number} AS {})", mean.data_type.duckdb_name()),
-                None => coerced(value, mean.data_type),
+                None => coerced(value, &mean.data_type),
             };
             let mut whens: Vec<String> = Vec::new();
             if left.nullable {
@@ -347,7 +347,7 @@ fn plain_mean(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitt
             nullable,
         ));
     }
-    let types: Vec<ClickHouseType> = arguments.iter().map(|value| value.data_type).collect();
+    let types: Vec<&ClickHouseType> = arguments.iter().map(|value| &value.data_type).collect();
     let result = supertype(&types)
         .filter(|result| result.bits().is_some())
         .ok_or_else(wrong)?;
@@ -432,7 +432,7 @@ fn extreme(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted,
         .iter()
         .filter(|value| value.data_type != ClickHouseType::Nothing)
         .collect();
-    let types: Vec<ClickHouseType> = present.iter().map(|value| value.data_type).collect();
+    let types: Vec<&ClickHouseType> = present.iter().map(|value| &value.data_type).collect();
     let Some(result) = supertype(&types).filter(|result| {
         result.is_number() || matches!(result, ClickHouseType::String | ClickHouseType::Bool)
     }) else {
@@ -453,12 +453,12 @@ fn extreme(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted,
     let _rule = site.log.rule(NUMBER_FUNCTION_RULE);
     let nullable = present.iter().all(|value| value.nullable) || present.len() < arguments.len();
     let sql = match present.as_slice() {
-        [only] => coerced(only, result),
+        [only] => coerced(only, &result),
         values => format!(
             "{name}({})",
             values
                 .iter()
-                .map(|value| coerced(value, result))
+                .map(|value| coerced(value, &result))
                 .collect::<Vec<_>>()
                 .join(", ")
         ),
@@ -475,7 +475,7 @@ fn clamp(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, R
     {
         return Ok(nothing());
     }
-    let result = supertype(&[value.data_type, low.data_type, high.data_type])
+    let result = supertype(&[&value.data_type, &low.data_type, &high.data_type])
         .filter(|result| result.is_number() || *result == ClickHouseType::String)
         .ok_or_else(|| outside_function(name, "no rule takes these arguments".to_owned()))?;
     if [value, low, high]
@@ -489,9 +489,9 @@ fn clamp(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, R
     }
     let _rule = site.log.rule(NUMBER_FUNCTION_RULE);
     let (x, lo, hi) = (
-        coerced(value, result),
-        coerced(low, result),
-        coerced(high, result),
+        coerced(value, &result),
+        coerced(low, &result),
+        coerced(high, &result),
     );
     let nullable = value.nullable || low.nullable || high.nullable;
     let ordered = match (integer_literal(low), integer_literal(high)) {
@@ -511,7 +511,7 @@ fn clamp(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, R
     if !ordered {
         whens.push(format!(
             "WHEN {lo} > {hi} THEN {}",
-            raise(ARGUMENT_ERROR, result)
+            raise(ARGUMENT_ERROR, &result)
         ));
     }
     let sql = match whens.is_empty() {
@@ -565,7 +565,7 @@ fn width_bucket(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emi
     let [x, a, b] = [value, low, high].map(|v| as_duckdb(v, "BIGINT"));
     let n = as_duckdb(count, "BIGINT");
     let result = ClickHouseType::integer(false, 64);
-    let error = raise(ARGUMENT_ERROR, result);
+    let error = raise(ARGUMENT_ERROR, &result);
     let _rule = site.log.rule(NUMBER_FUNCTION_RULE);
     Ok(Emitted::typed(
         format!(
@@ -595,7 +595,7 @@ fn common_factor(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Em
     let min = -(1i128 << (bits - 1));
     let x = as_duckdb(left, "BIGINT");
     let y = as_duckdb(right, "BIGINT");
-    let error = raise(DIVISION_ERROR, result);
+    let error = raise(DIVISION_ERROR, &result);
     let _rule = site.log.rule(DIVISION_RULE);
     Ok(Emitted::typed(
         format!(
@@ -626,15 +626,15 @@ fn positive_modulo(
         return Ok(float_positive_modulo(left, right, or_null, site));
     }
     let (
-        ClickHouseType::Integer {
+        &ClickHouseType::Integer {
             signed: left_signed,
             bits: left_bits,
         },
-        ClickHouseType::Integer {
+        &ClickHouseType::Integer {
             signed: right_signed,
             bits: right_bits,
         },
-    ) = (left.data_type, right.data_type)
+    ) = (&left.data_type, &right.data_type)
     else {
         return Err(outside_function(
             name,
@@ -668,18 +668,18 @@ fn positive_modulo(
     let right_min = -(1i128 << (right_bits - 1));
     let mut whens: Vec<String> = vec![match or_null {
         true => format!("WHEN {y} = 0 THEN NULL"),
-        false => format!("WHEN {y} = 0 THEN {}", raise(DIVISION_ERROR, result)),
+        false => format!("WHEN {y} = 0 THEN {}", raise(DIVISION_ERROR, &result)),
     }];
     match or_null {
         true => whens.push(format!("WHEN {y} = -1 THEN 0")),
         false => whens.push(format!(
             "WHEN {y} = -1 AND {x} = {left_min} THEN {}",
-            raise(DIVISION_ERROR, result)
+            raise(DIVISION_ERROR, &result)
         )),
     }
     whens.push(format!(
         "WHEN {y} = {right_min} AND {x} % {y} < 0 THEN {}",
-        raise(DIVISION_ERROR, result)
+        raise(DIVISION_ERROR, &result)
     ));
     let remainder = format!("{x} % {y}");
     let sql = format!(
@@ -727,7 +727,11 @@ fn factorial(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitte
     if let Some(number) = integer_literal(value) {
         if number > MAX_FACTORIAL {
             site.scope.reject(ARGUMENT_ERROR);
-            return Ok(Emitted::typed(raise(ARGUMENT_ERROR, result), result, false));
+            return Ok(Emitted::typed(
+                raise(ARGUMENT_ERROR, &result),
+                result,
+                false,
+            ));
         }
         let product: i128 = (FACTORIAL_ONE_BELOW..=number).product();
         return Ok(typed_integer(product, result));
@@ -739,7 +743,7 @@ fn factorial(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitte
     if high > MAX_FACTORIAL {
         whens.push(format!(
             "WHEN {x} > {MAX_FACTORIAL} THEN {}",
-            raise(ARGUMENT_ERROR, result)
+            raise(ARGUMENT_ERROR, &result)
         ));
     }
     if low < FACTORIAL_ONE_BELOW {
@@ -791,7 +795,7 @@ fn assume_not_null(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<
         let _rule = site.log.rule(NULL_RULE);
         return Ok(value.clone());
     }
-    let zero = match value.data_type {
+    let zero = match &value.data_type {
         ClickHouseType::String => "''".to_owned(),
         data_type if data_type.is_number() => format!("CAST(0 AS {})", data_type.duckdb_name()),
         _ => String::new(),
@@ -805,7 +809,7 @@ fn assume_not_null(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<
     let _rule = site.log.rule(NULL_RULE);
     Ok(Emitted::typed(
         format!("coalesce({}, {zero})", value.sql),
-        value.data_type,
+        value.data_type.clone(),
         false,
     ))
 }

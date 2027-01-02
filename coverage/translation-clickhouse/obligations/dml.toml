@@ -1,0 +1,103 @@
+# Translation obligations of family dml: per form, the generated cases' type
+# combinations and NULL arguments, each met by its one case. Written by
+# scripts/build_translation_obligations_clickhouse.py from the published cases' tags;
+# boundary cases are uncited. See README.md.
+
+[[obligation]]
+id = "ch.dml.alter.delete.t001"
+form = "ch.dml.alter.delete"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items DELETE WHERE id = 2"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/dml/alter.delete.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.dml.alter.update.t001"
+form = "ch.dml.alter.update"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items UPDATE units = units + 1 WHERE id = 2"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/dml/alter.update.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.dml.delete.t001"
+form = "ch.dml.delete"
+kind = "effect"
+target = "no input"
+note = "DELETE FROM items WHERE id = 2"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/dml/delete.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.dml.insert-into.except-values.t001"
+form = "ch.dml.insert-into.except-values"
+kind = "effect"
+target = "no input"
+note = "INSERT INTO items (* EXCEPT (units)) VALUES (7)"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/dml/insert-into.except-values.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.dml.insert-into.format.t001"
+form = "ch.dml.insert-into.format"
+kind = "effect"
+target = "no input"
+note = "INSERT INTO items FORMAT CSV\n4,9\n"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/dml/insert-into.format.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.dml.insert-into.select.t001"
+form = "ch.dml.insert-into.select"
+kind = "effect"
+target = "no input"
+note = "INSERT INTO items SELECT 5, 9"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/dml/insert-into.select.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.dml.insert-into.settings-format.t001"
+form = "ch.dml.insert-into.settings-format"
+kind = "effect"
+target = "no input"
+note = "INSERT INTO items SETTINGS input_format_defaults_for_omitted_fields = 1 FORMAT CSV\n5,7\n"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/dml/insert-into.settings-format.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.dml.insert-into.values.t001"
+form = "ch.dml.insert-into.values"
+kind = "effect"
+target = "no input"
+note = "Insert two distinct rows into an empty table."
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/dml/insert-into.values.toml#e001_insert"]
+required = true
+
+[[obligation]]
+id = "ch.dml.update.t001"
+form = "ch.dml.update"
+kind = "effect"
+target = "no input"
+note = "UPDATE items SET units = units + 1 WHERE id = 2"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/dml/update.toml#e001"]
+required = true

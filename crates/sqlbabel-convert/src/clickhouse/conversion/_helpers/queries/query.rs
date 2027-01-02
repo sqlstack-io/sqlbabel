@@ -74,9 +74,11 @@ fn block(
         sql.push_str(&format!("WITH {} ", definitions.join(", ")));
     }
     let mut outputs: Vec<(String, Emitted)> = Vec::new();
-    for item in list(select, "expressions") {
+    let items = list(select, "expressions");
+    let filter = clause(select, "where_clause")?;
+    for (index, item) in items.iter().enumerate() {
         let site = Site { log, scope: &scope };
-        let projected = projected(item, site)?;
+        let projected = projected(item, site, (&items[..index], items.len() == 1), filter)?;
         for (name, emitted) in &projected {
             if scope.alias(name).is_some() {
                 return Err(refused("alias", format!("`{name}` is defined twice")));
@@ -98,7 +100,7 @@ fn block(
         sql.push_str(&format!(" FROM {}", quoted(relation)));
     }
     let site = Site { log, scope: &scope };
-    if let Some(filter) = clause(select, "where_clause")? {
+    if let Some(filter) = filter {
         let filtered = expression(filter, site)?;
         sql.push_str(&format!(" WHERE {}", condition(&filtered, "where")?));
     }
@@ -198,8 +200,117 @@ fn from(node: &Value, tables: &[Table]) -> Result<Scope, Refusal> {
     }
 }
 
+/// Bind a single whole-group column. A scalar context must never absorb an aggregate.
+fn aggregate(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    use sqlbabel_blocks::steps::models::{ElementKind, ScalarOperand};
+
+    let unsupported = || {
+        refused(
+            "parameterized_agg",
+            "no rule converts parameterized_agg".to_owned(),
+        )
+    };
+    let call = understood(
+        payload,
+        "parameterized_agg",
+        &["this", "params", "expressions"],
+    )?;
+    let (Some(("identifier", label)), [param], [input]) = (
+        node_kind(field(call, "this")),
+        list(call, "params"),
+        list(call, "expressions"),
+    ) else {
+        return Err(unsupported());
+    };
+    let (Some(("literal", level)), Some(("column", _))) = (node_kind(param), node_kind(input))
+    else {
+        return Err(unsupported());
+    };
+    let level = understood(level, "literal", &["literal_type", "value"])?;
+    if !matches!(field(level, "literal_type").as_str(), Some("number")) {
+        return Err(unsupported());
+    }
+    let value = expression(input, site)?;
+    let ClickHouseType::Integer { signed, bits } = value.data_type else {
+        return Err(unsupported());
+    };
+    let operand = ScalarOperand {
+        kind: ElementKind::Integer { signed, bits },
+        nullable: value.nullable,
+    };
+    let sql = operand
+        .exact_median(
+            &identifier(label)?,
+            field(level, "value").as_str().unwrap_or_default(),
+            &value.sql,
+            site.log,
+        )
+        .ok_or_else(unsupported)?;
+    Ok(Emitted::typed(sql, value.data_type, value.nullable))
+}
+
+/// Bind only direct column arguments. All other calls retain scalar dispatch and its refusals.
+fn reduction(payload: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refusal> {
+    use sqlbabel_blocks::steps::models::{ElementKind, ScalarOperand};
+
+    let call = understood(payload, "function", &["name", "args", "set_quantifier"])?;
+    let [input] = list(call, "args") else {
+        return Ok(None);
+    };
+    if !matches!(node_kind(input), Some(("column", _)))
+        || !matches!(field(call, "set_quantifier").as_str(), None | Some("none"))
+    {
+        return Ok(None);
+    }
+    let name = field(call, "name").as_str().unwrap_or_default();
+    let value = expression(input, site)?;
+    let ClickHouseType::Integer { signed, bits } = value.data_type else {
+        return Ok(None);
+    };
+    let ty = ScalarOperand {
+        kind: ElementKind::Integer { signed, bits },
+        nullable: value.nullable,
+    };
+    let Some((sql, result)) = ty.integer_aggregate(name, &value.sql, site.log) else {
+        return Ok(None);
+    };
+    let ElementKind::Integer { signed, bits } = result.kind else {
+        return Ok(None);
+    };
+    Ok(Some(Emitted::typed(
+        sql,
+        ClickHouseType::Integer { signed, bits },
+        result.nullable,
+    )))
+}
+
+/// Aliases hide same-named inputs throughout a block, but a lambda binds its own parameter.
+fn references(node: &Value, name: &str) -> bool {
+    match node {
+        Value::Object(_)
+            if node
+                .pointer("/lambda/parameters/0/name")
+                .and_then(Value::as_str)
+                == Some(name) =>
+        {
+            false
+        }
+        Value::Object(fields) => {
+            node.pointer("/column/name/name").and_then(Value::as_str) == Some(name)
+                || fields.values().any(|child| references(child, name))
+        }
+        Value::Array(items) => items.iter().any(|child| references(child, name)),
+        _ => false,
+    }
+}
+
 /// A projection item's result columns: an aliased expression, a column, or `*`.
-fn projected(item: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted)>, Refusal> {
+fn projected(
+    item: &Value,
+    site: Site<'_>,
+    (earlier, single): (&[Value], bool),
+    filter: Option<&Value>,
+) -> Result<Vec<(String, Emitted)>, Refusal> {
     let mut item = item;
     while let Some(("annotated", payload)) = node_kind(item) {
         let annotation = understood(payload, "annotated", &["this"])?;
@@ -209,7 +320,30 @@ fn projected(item: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted)>, Ref
         Some(("alias", payload)) => {
             let alias = understood(payload, "alias", &["this", "alias"])?;
             let name = identifier(field(alias, "alias"))?;
-            Ok(vec![(name, expression(field(alias, "this"), site)?)])
+            if site.scope.column(&name).is_some()
+                && earlier.iter().any(|item| references(item, &name))
+            {
+                return Err(refused(
+                    "alias",
+                    format!("forward alias `{name}` hides an input column"),
+                ));
+            }
+            let value = field(alias, "this");
+            let reduced = match (single, node_kind(value)) {
+                (true, Some(("parameterized_agg", payload))) => Some(aggregate(payload, site)?),
+                (true, Some(("function", payload))) => reduction(payload, site)?,
+                _ => None,
+            };
+            if let Some(reduced) = reduced {
+                if filter.is_some_and(|node| references(node, &name)) {
+                    return Err(refused(
+                        "parameterized_agg",
+                        "WHERE cannot reference an aggregate alias".to_owned(),
+                    ));
+                }
+                return Ok(vec![(name, reduced)]);
+            }
+            Ok(vec![(name, expression(value, site)?)])
         }
         Some(("column", payload)) => {
             let column = understood(payload, "column", &["name"])?;
@@ -234,7 +368,7 @@ fn projected(item: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted)>, Ref
                             bounds: column.bounds,
                             ..Emitted::typed(
                                 quoted(&column.name),
-                                column.data_type,
+                                column.data_type.clone(),
                                 column.nullable,
                             )
                         },

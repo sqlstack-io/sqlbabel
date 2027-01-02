@@ -3,7 +3,7 @@
 use crate::clickhouse::analysis::main::analyze::analyze;
 use crate::clickhouse::conversion::models::ClickHouseType;
 use crate::clickhouse::conversion::tests::test_types::{
-    ConstructTestCase, ConvertTestCase, FieldTestCase,
+    ConstructTestCase, ConstructorTestCase, ConvertTestCase, FieldTestCase,
 };
 
 const FIXTURE: &str = "WITH input AS (SELECT * FROM values('ordinal UInt32, x1 Int32, s String, d Float64, \
@@ -29,6 +29,291 @@ const UINT64: ClickHouseType = ClickHouseType::Integer {
     signed: false,
     bits: 64,
 };
+
+#[test]
+fn given_typed_steps_when_converted_then_each_proof_names_the_ordered_types() {
+    let test_cases = [
+        ConstructorTestCase {
+            description: "a zero in just one denominator prevents row division",
+            query: "SELECT tupleIntDiv((4, 5), (2, 0)) AS r",
+            expected_signature: Err("tupleIntDiv"),
+        },
+        ConstructorTestCase {
+            description: "a constant zero index has no ordinary out-of-bounds default",
+            query: "SELECT arrayElement([4, 5], 0) AS r",
+            expected_signature: Err("arrayElement"),
+        },
+        ConstructorTestCase {
+            description: "wrapping sum retains the signed nullable input width",
+            query: "SELECT sumWithOverflow(n) AS r FROM input",
+            expected_signature: Ok(
+                "clickhouse.integer_aggregate(Aggregate(sumWithOverflow,Nullable(Int8))->Nullable(Int8))",
+            ),
+        },
+        ConstructorTestCase {
+            description: "a typed empty array has no synthetic operand",
+            query: "SELECT emptyArrayUInt64() AS r",
+            expected_signature: Ok("clickhouse.empty_array_uint64"),
+        },
+        ConstructorTestCase {
+            description: "enumeration returns unsigned positions, not the input values",
+            query: "SELECT arrayEnumerate(a) AS r FROM input",
+            expected_signature: Ok(
+                "clickhouse.array_project(arrayEnumerate(Array(Int32))->Array(UInt32))",
+            ),
+        },
+        ConstructorTestCase {
+            description: "bitmap states cannot escape through an alias",
+            query: "SELECT bitmapBuild([1, 2]) AS b, bitmapCardinality(b) AS r",
+            expected_signature: Err("bitmapBuild"),
+        },
+        ConstructorTestCase {
+            description: "small bitmap iteration does not sort its elements",
+            query: "SELECT bitmapToArray(bitmapBuild([4, 2, 4])) AS r",
+            expected_signature: Err("bitmapBuild"),
+        },
+        ConstructorTestCase {
+            description: "different bitmap widths cannot share a signature",
+            query: "SELECT bitmapHasAll(bitmapBuild([1]), bitmapBuild([256])) AS r",
+            expected_signature: Err("bitmapBuild"),
+        },
+        ConstructorTestCase {
+            description: "the aggregate alias hides an input even inside a folded NULL test",
+            query: "SELECT quantileExact(0.5)(x1) AS x1 FROM input WHERE isNotNull(x1)",
+            expected_signature: Err("aggregate alias"),
+        },
+        ConstructorTestCase {
+            description: "the lower middle preserves the nullable input type",
+            query: "SELECT medianExactLow(0.5)(n) AS r FROM input WHERE isNotNull(x1)",
+            expected_signature: Ok(
+                "clickhouse.exact_median(Aggregate(medianExactLow,0.5,Nullable(Int8))->Nullable(Int8))",
+            ),
+        },
+        ConstructorTestCase {
+            description: "an arbitrary quantile is not a median",
+            query: "SELECT quantileExact(0.25)(x1) AS r FROM input",
+            expected_signature: Err("parameterized_agg"),
+        },
+        ConstructorTestCase {
+            description: "the lambda parameter shadows the outer column",
+            query: "SELECT arrayMap(x1 -> x1, a) AS r FROM input",
+            expected_signature: Ok("clickhouse.array_identity(Array(Int32))"),
+        },
+        ConstructorTestCase {
+            description: "a later alias hides a captured input",
+            query: "SELECT arrayMap(x -> x + x1, [1]) AS r, 9 AS x1 FROM input",
+            expected_signature: Err("forward alias"),
+        },
+        ConstructorTestCase {
+            description: "a later alias hides an array element",
+            query: "SELECT [x1] AS r, 9 AS x1 FROM input",
+            expected_signature: Err("forward alias"),
+        },
+        ConstructorTestCase {
+            description: "a later alias hides a tuple field",
+            query: "SELECT tuple(x1, 1) AS r, 9 AS x1 FROM input",
+            expected_signature: Err("forward alias"),
+        },
+        ConstructorTestCase {
+            description: "a later alias hides a map value",
+            query: "SELECT map('k', x1) AS r, 9 AS x1 FROM input",
+            expected_signature: Err("forward alias"),
+        },
+        ConstructorTestCase {
+            description: "a later alias cannot hide a lambda parameter",
+            query: "SELECT arrayMap(x1 -> x1, a) AS r, 9 AS x1 FROM input",
+            expected_signature: Ok("clickhouse.array_identity(Array(Int32))"),
+        },
+        ConstructorTestCase {
+            description: "a literal capture keeps its unsigned width",
+            query: "SELECT arrayMap(x -> x + 1, a) AS r FROM input",
+            expected_signature: Ok("clickhouse.array_add(Array(Int32),UInt8)"),
+        },
+        ConstructorTestCase {
+            description: "capture nullability belongs to the second operand",
+            query: "SELECT arrayMap(x -> x * n, a) AS r FROM input",
+            expected_signature: Ok("clickhouse.array_multiply(Array(Int32),Nullable(Int8))"),
+        },
+        ConstructorTestCase {
+            description: "the binder cannot be captured as an outer column",
+            query: "SELECT arrayMap(x1 -> x1 + x1, a) AS r FROM input",
+            expected_signature: Err("arrayMap"),
+        },
+        ConstructorTestCase {
+            description: "a negative week count is a signed day offset",
+            query: "SELECT toDate('1970-01-01') + INTERVAL -2 WEEK AS r",
+            expected_signature: Ok("clickhouse.shift_days(Date,Int64)"),
+        },
+        ConstructorTestCase {
+            description: "timestamp shifts preserve nullability",
+            query: "SELECT CAST('1970-01-01 00:00:00' AS Nullable(DateTime)) - INTERVAL 3 HOUR AS r",
+            expected_signature: Ok("clickhouse.shift_seconds(Nullable(DateTime),Int64)"),
+        },
+        ConstructorTestCase {
+            description: "calendar days are not fixed UTC durations at the timestamp bounds",
+            query: "SELECT toDateTime('1970-01-01 00:00:00') + INTERVAL 1 DAY AS r",
+            expected_signature: Err("clickhouse.shift_seconds"),
+        },
+        ConstructorTestCase {
+            description: "normalization would overflow Int64",
+            query: "SELECT toDateTime('1970-01-01 00:00:00') + INTERVAL 2562047788015216 HOUR AS r",
+            expected_signature: Err("clickhouse.shift_seconds"),
+        },
+        ConstructorTestCase {
+            description: "a dynamic count cannot bind a constant shift",
+            query: "SELECT toDate('1970-01-01') + INTERVAL x1 DAY AS r FROM input",
+            expected_signature: Err("clickhouse.shift_days"),
+        },
+        ConstructorTestCase {
+            description: "the row keeps field nullability and position",
+            query: "SELECT (n, s, x1) AS r FROM input",
+            expected_signature: Ok("clickhouse.tuple(Nullable(Int8),String,Int32)"),
+        },
+        ConstructorTestCase {
+            description: "a singleton is still a tuple",
+            query: "SELECT tuple(x1) AS r FROM input",
+            expected_signature: Ok("clickhouse.tuple(Int32)"),
+        },
+        ConstructorTestCase {
+            description: "map keys alternate with values in the proof",
+            query: "SELECT map('z', x1, 'a', 2) AS r FROM input",
+            expected_signature: Ok("clickhouse.map(String,Int32,String,UInt8)"),
+        },
+        ConstructorTestCase {
+            description: "keys coincide after widening",
+            query: "SELECT map(1, 'a', toInt16(1), 'b') AS r",
+            expected_signature: Err("clickhouse.map"),
+        },
+        ConstructorTestCase {
+            description: "one non-null column key is unique by construction",
+            query: "SELECT map(s, x1) AS r FROM input",
+            expected_signature: Ok("clickhouse.map(String,Int32)"),
+        },
+        ConstructorTestCase {
+            description: "a single nullable key is still invalid",
+            query: "SELECT map(n, x1) AS r FROM input",
+            expected_signature: Err("clickhouse.map"),
+        },
+        ConstructorTestCase {
+            description: "a successful OrNull conversion is still a nullable map key",
+            query: "SELECT map(toUInt8OrNull('1'), 'x') AS r",
+            expected_signature: Err("clickhouse.map"),
+        },
+        ConstructorTestCase {
+            description: "folding preserves the declared nullability of text and numeric casts",
+            query: "SELECT [toUInt8OrNull('1'), accurateCastOrNull(1, 'UInt8'), toUInt8(1)] AS r",
+            expected_signature: Ok("clickhouse.array(Nullable(UInt8),Nullable(UInt8),UInt8)"),
+        },
+        ConstructorTestCase {
+            description: "a column could equal the other key",
+            query: "SELECT map(s, x1, 'a', 2) AS r FROM input",
+            expected_signature: Err("clickhouse.map"),
+        },
+        ConstructorTestCase {
+            description: "a computed key is not a column",
+            query: "SELECT map(x1 + 1, s) AS r FROM input",
+            expected_signature: Err("clickhouse.map"),
+        },
+        ConstructorTestCase {
+            description: "a bare NULL is not a typed field",
+            query: "SELECT tuple(NULL) AS r",
+            expected_signature: Err("clickhouse.tuple"),
+        },
+        ConstructorTestCase {
+            description: "typed array call",
+            query: "SELECT array(x1, n, 2) AS r FROM input",
+            expected_signature: Ok("clickhouse.array(Int32,Nullable(Int8),UInt8)"),
+        },
+        ConstructorTestCase {
+            description: "brackets reverse the argument order",
+            query: "SELECT [2, n, x1] AS r FROM input",
+            expected_signature: Ok("clickhouse.array(UInt8,Nullable(Int8),Int32)"),
+        },
+        ConstructorTestCase {
+            description: "empty",
+            query: "SELECT [] AS r",
+            expected_signature: Err("clickhouse.array"),
+        },
+        ConstructorTestCase {
+            description: "no concrete type",
+            query: "SELECT array(NULL, NULL) AS r",
+            expected_signature: Err("clickhouse.array"),
+        },
+        ConstructorTestCase {
+            description: "mixed boolean and number",
+            query: "SELECT [true, 1] AS r",
+            expected_signature: Err("clickhouse.array"),
+        },
+        ConstructorTestCase {
+            description: "no common signed width",
+            query: "SELECT [x1, toUInt64(1)] AS r FROM input",
+            expected_signature: Err("clickhouse.array"),
+        },
+        ConstructorTestCase {
+            description: "a NULL branch produces Variant",
+            query: "SELECT if(true, [1], NULL) AS r",
+            expected_signature: Err("clickhouse.array"),
+        },
+        ConstructorTestCase {
+            description: "Nullable cannot wrap an array",
+            query: "SELECT toNullable([1]) AS r",
+            expected_signature: Err("clickhouse.array"),
+        },
+        ConstructorTestCase {
+            description: "a NULL comparison cannot create a nullable array",
+            query: "SELECT isNullable(nullIf([s], NULL)) AS r FROM input",
+            expected_signature: Err("Nullable(Array"),
+        },
+        ConstructorTestCase {
+            description: "a NULL comparison cannot create a nullable map",
+            query: "SELECT isNullable(nullIf(map('a', s), NULL)) AS r FROM input",
+            expected_signature: Err("Nullable(Map"),
+        },
+        ConstructorTestCase {
+            description: "LowCardinality cannot wrap an array",
+            query: "SELECT toLowCardinality([1]) AS r",
+            expected_signature: Err("clickhouse.array"),
+        },
+    ];
+    let input = "WITH input AS (SELECT * FROM values('ordinal UInt32, x1 Int32, s String, d Float64, \
+        n Nullable(Int8), m Decimal(9, 2), f FixedString(4), a Array(Int32)', (1, -7, 'a', 2.5, NULL, '1.25', '12', [2, -3]))) ";
+    for test_case in test_cases {
+        let result = analyze(&format!("{input}{}", test_case.query));
+        let actual = result.map(|done| done.steps).map_err(|error| {
+            test_case
+                .expected_signature
+                .is_err_and(|id| error.reason.contains(id))
+        });
+        assert_eq!(
+            actual,
+            test_case
+                .expected_signature
+                .map(|signature| vec![signature.to_owned()])
+                .map_err(|_| true),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_replaced_fixture_values_when_aggregating_then_original_bounds_are_not_used() {
+    let test_cases = [ConstructTestCase {
+        description: "the replaced column has different values",
+        query: "WITH input AS (SELECT * REPLACE (if(x=1,-2147483648,0)::Int32 AS x) \
+                FROM values('x Int32',1,2)) SELECT sum(x) AS r FROM input",
+        expected_construct: "node:star",
+    }];
+    for test_case in test_cases {
+        let refusal = analyze(test_case.query).expect_err(test_case.description);
+        assert_eq!(
+            refusal.construct.map(|item| item.key()).as_deref(),
+            Some(test_case.expected_construct),
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_extra_fields_when_checking_a_node_then_only_its_own_spellings_pass() {
@@ -157,7 +442,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_cli
             description: "valid unary, binary and variadic bit functions propagate an untyped NULL",
             query: "SELECT bitCount(NULL) AS a, bitRotateRight(NULL, 1) AS b, bitTestAny(NULL, 1, 2) AS c FROM input ORDER BY ordinal",
             expected_sql: &["CAST(NULL AS VARCHAR)"],
-            expected_types: &[ClickHouseType::Nothing; 3],
+            expected_types: &[const { ClickHouseType::Nothing }; 3],
         },
         ConvertTestCase {
             description: "a constant bit position outside the width raises for the whole query in bitTestAll",
@@ -321,8 +606,8 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_cli
         }
         let types: Vec<ClickHouseType> = converted
             .columns
-            .iter()
-            .map(|(_, data_type)| *data_type)
+            .into_iter()
+            .map(|(_, data_type)| data_type)
             .collect();
         assert_eq!(types, test_case.expected_types, "{}", test_case.description);
     }

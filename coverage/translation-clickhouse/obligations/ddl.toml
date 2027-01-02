@@ -1,0 +1,708 @@
+# Translation obligations of family ddl: per form, the generated cases' type
+# combinations and NULL arguments, each met by its one case. Written by
+# scripts/build_translation_obligations_clickhouse.py from the published cases' tags;
+# boundary cases are uncited. See README.md.
+
+[[obligation]]
+id = "ch.ddl.alter.column.add-column.t001"
+form = "ch.ddl.alter.column.add-column"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items ADD COLUMN total Int32 DEFAULT 9"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.column.add-column.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.column.alter-table-add-drop.t001"
+form = "ch.ddl.alter.column.alter-table-add-drop"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items ADD COLUMN total Int32, DROP COLUMN units"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.column.alter-table-add-drop.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.column.alter-table-materialize-column.t001"
+form = "ch.ddl.alter.column.alter-table-materialize-column"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items MATERIALIZE COLUMN units"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.column.alter-table-materialize-column.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.column.alter-table-modify-column.t001"
+form = "ch.ddl.alter.column.alter-table-modify-column"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items MODIFY COLUMN units REMOVE DEFAULT"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.column.alter-table-modify-column.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.column.alter-table-modify-column.modify-column-modify-setting.t001"
+form = "ch.ddl.alter.column.alter-table-modify-column.modify-column-modify-setting"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items MODIFY COLUMN units MODIFY SETTING max_compress_block_size = 65536"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.column.alter-table-modify-column.modify-column-modify-setting.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.column.alter-table-modify-column.modify-column-reset-setting.t001"
+form = "ch.ddl.alter.column.alter-table-modify-column.modify-column-reset-setting"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items MODIFY COLUMN units RESET SETTING max_compress_block_size"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.column.alter-table-modify-column.modify-column-reset-setting.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.column.clear-column-in-partition.t001"
+form = "ch.ddl.alter.column.clear-column-in-partition"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items CLEAR COLUMN units IN PARTITION 1"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.column.clear-column-in-partition.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.column.comment-column.t001"
+form = "ch.ddl.alter.column.comment-column"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items COMMENT COLUMN units 'Counts'"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.column.comment-column.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.column.drop-column.t001"
+form = "ch.ddl.alter.column.drop-column"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items DROP COLUMN units"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.column.drop-column.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.t001"
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items MODIFY COLUMN units Int64"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.column.modify-column-alter-column.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.column.rename-column-to.t001"
+form = "ch.ddl.alter.column.rename-column-to"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items RENAME COLUMN units TO total"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.column.rename-column-to.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.comment.t001"
+form = "ch.ddl.alter.comment"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items MODIFY COMMENT 'Counts'"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.comment.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.constraint.add-constraint-check.t001"
+form = "ch.ddl.alter.constraint.add-constraint-check"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items ADD CONSTRAINT positive CHECK units > 0"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.constraint.add-constraint-check.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.constraint.drop-constraint.t001"
+form = "ch.ddl.alter.constraint.drop-constraint"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items DROP CONSTRAINT positive"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.constraint.drop-constraint.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.order-by.t001"
+form = "ch.ddl.alter.order-by"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items ADD COLUMN total Int32, MODIFY ORDER BY (id, total)"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.order-by.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.partition.attach-partition-from.t001"
+form = "ch.ddl.alter.partition.attach-partition-from"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items ATTACH PARTITION 3 FROM archive"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.partition.attach-partition-from.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.partition.attach-partition-part.t001"
+form = "ch.ddl.alter.partition.attach-partition-part"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items ATTACH PARTITION 1"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.partition.attach-partition-part.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.partition.clear-column-in-partition.t001"
+form = "ch.ddl.alter.partition.clear-column-in-partition"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items CLEAR COLUMN units IN PARTITION 2"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.partition.clear-column-in-partition.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.partition.delete-where.t001"
+form = "ch.ddl.alter.partition.delete-where"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items DELETE IN PARTITION 1 WHERE units > 2"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.partition.delete-where.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.partition.detach-partition-part.t001"
+form = "ch.ddl.alter.partition.detach-partition-part"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items DETACH PARTITION 1"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.partition.detach-partition-part.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.partition.detach-partition-part.t002"
+form = "ch.ddl.alter.partition.detach-partition-part"
+kind = "effect"
+target = "no input"
+note = "Reattaching partition 1 recovers its rows alongside the untouched partition."
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.partition.detach-partition-part.toml#e002"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.partition.drop-partition-part.t001"
+form = "ch.ddl.alter.partition.drop-partition-part"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items DROP PARTITION 2"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.partition.drop-partition-part.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.partition.move-partition-to-table.t001"
+form = "ch.ddl.alter.partition.move-partition-to-table"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items MOVE PARTITION 2 TO TABLE archive"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.partition.move-partition-to-table.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.partition.replace-partition-from.t001"
+form = "ch.ddl.alter.partition.replace-partition-from"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items REPLACE PARTITION 1 FROM archive"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.partition.replace-partition-from.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.partition.update-where.t001"
+form = "ch.ddl.alter.partition.update-where"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items UPDATE units = 17 IN PARTITION 1 WHERE units > 2"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.partition.update-where.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.projection.add-projection-select.t001"
+form = "ch.ddl.alter.projection.add-projection-select"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items ADD PROJECTION ordered (SELECT id, units ORDER BY units)"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.projection.add-projection-select.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.projection.drop-projection.t001"
+form = "ch.ddl.alter.projection.drop-projection"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items DROP PROJECTION ordered"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.projection.drop-projection.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.sample-by.modify-sample-by.t001"
+form = "ch.ddl.alter.sample-by.modify-sample-by"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items MODIFY SAMPLE BY id"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.sample-by.modify-sample-by.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.sample-by.remove-sample-by.t001"
+form = "ch.ddl.alter.sample-by.remove-sample-by"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items REMOVE SAMPLE BY"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.sample-by.remove-sample-by.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.setting.alter-table-modify-reset.t001"
+form = "ch.ddl.alter.setting.alter-table-modify-reset"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items MODIFY SETTING max_parts_in_total = 2300"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.setting.alter-table-modify-reset.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.setting.modify-setting.t001"
+form = "ch.ddl.alter.setting.modify-setting"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items MODIFY SETTING max_parts_in_total = 1200"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.setting.modify-setting.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.setting.reset-setting.t001"
+form = "ch.ddl.alter.setting.reset-setting"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items RESET SETTING max_parts_in_total"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.setting.reset-setting.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.skipping-index.add-index-type.t001"
+form = "ch.ddl.alter.skipping-index.add-index-type"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items ADD INDEX bounds units TYPE minmax GRANULARITY 1"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.skipping-index.add-index-type.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.skipping-index.drop-index.t001"
+form = "ch.ddl.alter.skipping-index.drop-index"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items DROP INDEX bounds"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.skipping-index.drop-index.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.ttl.modify-ttl.t001"
+form = "ch.ddl.alter.ttl.modify-ttl"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items MODIFY TTL toDate(40000) + INTERVAL id DAY"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.ttl.modify-ttl.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.ttl.remove-ttl.t001"
+form = "ch.ddl.alter.ttl.remove-ttl"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE items REMOVE TTL"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.ttl.remove-ttl.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.alter.view.t001"
+form = "ch.ddl.alter.view"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE totals MODIFY QUERY SELECT id, units + 1 AS units FROM items"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.view.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.attach.table.t001"
+form = "ch.ddl.attach.table"
+kind = "effect"
+target = "no input"
+note = "ATTACH TABLE items"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/attach.table.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.create.table.assume.t001"
+form = "ch.ddl.create.table.assume"
+kind = "effect"
+target = "no input"
+note = "CREATE TABLE items (id Int32, units Int32, CONSTRAINT positive ASSUME units > 0) ENGINE = MergeTree ORDER BY id"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/create.table.assume.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.create.table.codec.t001"
+form = "ch.ddl.create.table.codec"
+kind = "effect"
+target = "no input"
+note = "CREATE TABLE items (id Int32, units Int32 CODEC(ZSTD)) ENGINE = MergeTree ORDER BY id"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/create.table.codec.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.create.table.create-replace-table.t001"
+form = "ch.ddl.create.table.create-replace-table"
+kind = "effect"
+target = "no input"
+note = "CREATE OR REPLACE TABLE items (id Int64) ENGINE = Memory"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/create.table.create-replace-table.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.create.table.create-table-as.t001"
+form = "ch.ddl.create.table.create-table-as"
+kind = "effect"
+target = "no input"
+note = "CREATE TABLE items AS archive"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/create.table.create-table-as.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.create.table.create-table-as-alter.t001"
+form = "ch.ddl.create.table.create-table-as-alter"
+kind = "effect"
+target = "no input"
+note = "CREATE TABLE items AS archive; ALTER TABLE items ATTACH PARTITION ALL FROM archive"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/create.table.create-table-as-alter.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.create.table.create-table-clone-as.t001"
+form = "ch.ddl.create.table.create-table-clone-as"
+kind = "effect"
+target = "no input"
+note = "CREATE TABLE items CLONE AS archive"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/create.table.create-table-clone-as.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.create.table.create-table-constraint-check.t001"
+form = "ch.ddl.create.table.create-table-constraint-check"
+kind = "effect"
+target = "no input"
+note = "CREATE TABLE items (id Int32, units Int32, CONSTRAINT positive CHECK units > 0) ENGINE = MergeTree ORDER BY id"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/create.table.create-table-constraint-check.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.create.table.create-table-engine.t001"
+form = "ch.ddl.create.table.create-table-engine"
+kind = "effect"
+target = "no input"
+note = "CREATE TABLE items (id Int32, units Int32) ENGINE = Memory"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/create.table.create-table-engine.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.create.table.create-table-engine-as.t001"
+form = "ch.ddl.create.table.create-table-engine-as"
+kind = "effect"
+target = "no input"
+note = "CREATE TABLE items ENGINE = Memory AS SELECT 7 AS id"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/create.table.create-table-engine-as.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.create.table.create-table-engine-comment.t001"
+form = "ch.ddl.create.table.create-table-engine-comment"
+kind = "effect"
+target = "no input"
+note = "CREATE TABLE items (id Int32, units Int32) ENGINE = Memory COMMENT 'Counts'"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/create.table.create-table-engine-comment.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.create.table.create-table-engine-primary.t001"
+form = "ch.ddl.create.table.create-table-engine-primary"
+kind = "effect"
+target = "no input"
+note = "CREATE TABLE items (id Int32, units Int32) ENGINE = MergeTree PRIMARY KEY (id)"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/create.table.create-table-engine-primary.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.create.table.create-table-primary-key.t001"
+form = "ch.ddl.create.table.create-table-primary-key"
+kind = "effect"
+target = "no input"
+note = "CREATE TABLE items (id Int32, units Int32, PRIMARY KEY (id)) ENGINE = MergeTree"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/create.table.create-table-primary-key.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.create.table.ephemeral.t001"
+form = "ch.ddl.create.table.ephemeral"
+kind = "effect"
+target = "no input"
+note = "CREATE TABLE items (id Int32, units Int32 EPHEMERAL, total Int32 DEFAULT units + 1) ENGINE = MergeTree ORDER BY id"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/create.table.ephemeral.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.create.table.fpc.t001"
+form = "ch.ddl.create.table.fpc"
+kind = "effect"
+target = "no input"
+note = "CREATE TABLE items (id Int32, units Float64 CODEC(FPC(12, 8), ZSTD)) ENGINE = MergeTree ORDER BY id"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/create.table.fpc.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.create.table.gcd.t001"
+form = "ch.ddl.create.table.gcd"
+kind = "effect"
+target = "no input"
+note = "CREATE TABLE items (id Int32, units Int32 CODEC(GCD(), ZSTD)) ENGINE = MergeTree ORDER BY id"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/create.table.gcd.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-as.t001"
+form = "ch.ddl.create.view.create-materialized-view-as"
+kind = "effect"
+target = "no input"
+note = "CREATE MATERIALIZED VIEW totals TO archive AS SELECT id, units FROM items"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/create.view.create-materialized-view-as.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.create.view.create-view-as-select.t001"
+form = "ch.ddl.create.view.create-view-as-select"
+kind = "effect"
+target = "no input"
+note = "CREATE VIEW archive AS SELECT id FROM items"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/create.view.create-view-as-select.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.detach.t001"
+form = "ch.ddl.detach"
+kind = "effect"
+target = "no input"
+note = "DETACH TABLE items"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/detach.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.detach.t002"
+form = "ch.ddl.detach"
+kind = "effect"
+target = "no input"
+note = "Reattaching a detached table recovers its rows before the next insert."
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/detach.toml#e002"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.drop.table.t001"
+form = "ch.ddl.drop.table"
+kind = "effect"
+target = "no input"
+note = "DROP TABLE items"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/drop.table.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.drop.view.t001"
+form = "ch.ddl.drop.view"
+kind = "effect"
+target = "no input"
+note = "DROP VIEW archive"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/drop.view.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.exchange.tables-and.t001"
+form = "ch.ddl.exchange.tables-and"
+kind = "effect"
+target = "no input"
+note = "EXCHANGE TABLES items AND archive"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/exchange.tables-and.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.exchange.tables-dictionaries-and.t001"
+form = "ch.ddl.exchange.tables-dictionaries-and"
+kind = "effect"
+target = "no input"
+note = "EXCHANGE TABLES archive AND items"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/exchange.tables-dictionaries-and.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.rename.table-to.t001"
+form = "ch.ddl.rename.table-to"
+kind = "effect"
+target = "no input"
+note = "RENAME TABLE items TO archive"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/rename.table-to.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.rename.to.t001"
+form = "ch.ddl.rename.to"
+kind = "effect"
+target = "no input"
+note = "RENAME TABLE items TO archive"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/rename.to.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.truncate.table.t001"
+form = "ch.ddl.truncate.table"
+kind = "effect"
+target = "no input"
+note = "TRUNCATE TABLE items"
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/truncate.table.toml#e001"]
+required = true

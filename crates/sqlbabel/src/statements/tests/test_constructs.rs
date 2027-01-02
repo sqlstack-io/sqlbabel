@@ -1,7 +1,8 @@
 use sha2::Digest;
 use sqlbabel_convert::snowflake::session::main::conversion_options::conversion_options;
 use sqlbabel_evidence::cases::main::load_cases::load_cases;
-use sqlbabel_evidence::verify::models::{CaseVerdict, Verdict};
+use sqlbabel_evidence::verify::models::{CaseVerdict, EffectConversion, Verdict};
+use sqlbabel_evidence::verify::types::CaseConverter;
 use sqlbabel_policy::policy::constants::EVIDENCE_FILE;
 use sqlbabel_policy::policy::main::load_policy::load_policy;
 use sqlbabel_policy::policy::models::DuckdbTarget;
@@ -11,8 +12,8 @@ use crate::statements::_helpers::constructs::{column_types, constructs};
 use crate::statements::_helpers::outcomes::{case_statement, effect_citation, refused_statement};
 use crate::statements::models::Outcome;
 use crate::statements::tests::test_types::{
-    ColumnTypesTestCase, ConstructsTestCase, ProbedConstructsTestCase, RefusedStatementTestCase,
-    ReverseCitationTestCase, StructColumnTypesTestCase,
+    ColumnTypesTestCase, ConstructsTestCase, EffectRefusalTestCase, ProbedConstructsTestCase,
+    RefusedStatementTestCase, ReverseCitationTestCase, StructColumnTypesTestCase,
 };
 
 /// Keys of the Snowflake numeric and text types whose forms differ only in the type name a cast writes.
@@ -1049,6 +1050,123 @@ fn given_a_struct_input_column_when_a_field_of_it_is_read_then_its_type_counts_u
             !types.is_empty(),
             test_case.expected_counted,
             "{}: {types:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_clickhouse_effects_when_the_operation_is_unsupported_then_the_report_keeps_nested_expressions_without_refusing_them()
+ {
+    let test_cases = [
+        EffectRefusalTestCase {
+            description: "an update keeps arithmetic and the predicate",
+            operation: "update",
+            sql: "ALTER TABLE items UPDATE units = units + 1 WHERE id = 2",
+            expected_refused: "spelling:stmt_alter_update",
+            expected_node: "node:eq",
+            expected_add: true,
+        },
+        EffectRefusalTestCase {
+            description: "a delete keeps just the predicate",
+            operation: "delete",
+            sql: "ALTER TABLE items DELETE WHERE id = 2",
+            expected_refused: "spelling:stmt_alter_delete",
+            expected_node: "node:eq",
+            expected_add: false,
+        },
+        EffectRefusalTestCase {
+            description: "column names do not declare a codec or table comment",
+            operation: "create",
+            sql: "CREATE TABLE items (comment Int32, codec Int32) ENGINE = MergeTree ORDER BY comment",
+            expected_refused: "spelling:stmt_create_engine",
+            expected_node: "node:order_by",
+            expected_add: false,
+        },
+        EffectRefusalTestCase {
+            description: "a default reading ephemeral does not define an ephemeral column",
+            operation: "create",
+            sql: "CREATE TABLE items (ephemeral Int32, units Int32 DEFAULT ephemeral) ENGINE = Memory",
+            expected_refused: "spelling:stmt_create_engine",
+            expected_node: "node:create_table",
+            expected_add: false,
+        },
+    ];
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let policy = load_policy(&root.join("crates/sqlbabel-policy/policy-clickhouse.toml"))
+        .expect("the ClickHouse policy loads");
+    let converter = PipelineConverter {
+        duckdb_target: Default::default(),
+        options: conversion_options(&policy, false),
+        python: None,
+    };
+    for test_case in test_cases {
+        let directory = tempfile::tempdir().expect("a temporary directory");
+        let toml = format!(
+            r#"category = "effect"
+construct = "ch.dml.alter.{}"
+session_profile = "clickhouse-default-v1"
+[[case]]
+id = "e001"
+description = "{}"
+columns = []
+rows = []
+setup = ["CREATE TABLE items (id Int32, units Int32) ENGINE = MergeTree ORDER BY id"]
+tags = ["effect"]
+[case.effect]
+statements = ["{}"]
+state = [{{ table = "items" }}]"#,
+            test_case.operation, test_case.description, test_case.sql
+        );
+        std::fs::write(directory.path().join("effect.toml"), toml).expect("the case file writes");
+        let cases = load_cases(directory.path(), &policy).expect("the case loads");
+        let case = &cases[0];
+        let EffectConversion::Refused {
+            reasons,
+            constructs,
+        } = converter.convert_effect(case)
+        else {
+            panic!("the ClickHouse effect has no conversion rule");
+        };
+        let verdict = CaseVerdict {
+            reference: case.reference.clone(),
+            hash: case.hash.clone(),
+            verdict: Verdict::Refused {
+                reasons,
+                constructs,
+                snowflake_rejected: false,
+            },
+            provenance: None,
+            error_check: None,
+            snowflake_message: None,
+            float64_ulps: None,
+            microsecond_receipt: None,
+        };
+        let statement =
+            case_statement(case, &verdict, &converter, (None, None)).expect("a statement report");
+        assert_eq!(
+            statement.refused,
+            [test_case.expected_refused],
+            "{}",
+            test_case.description
+        );
+        assert_eq!(
+            statement.constructs.iter().any(|key| key == "node:add"),
+            test_case.expected_add,
+            "{}",
+            test_case.description
+        );
+        assert!(
+            statement
+                .constructs
+                .iter()
+                .any(|key| key == test_case.expected_node),
+            "{}",
+            test_case.description
+        );
+        assert!(
+            !statement.constructs.iter().any(|key| key == "fn:WHERE"),
+            "{}",
             test_case.description
         );
     }

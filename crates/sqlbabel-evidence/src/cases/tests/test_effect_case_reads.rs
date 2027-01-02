@@ -4,6 +4,80 @@ use crate::cases::tests::helpers::{observed_problem_in, pending_effects_in};
 use crate::cases::tests::test_types::{LoadTestCase, PendingProbeTestCase};
 
 #[test]
+fn given_clickhouse_effects_when_loading_then_setup_statements_and_probes_stay_local() {
+    let test_cases = [
+        PendingProbeTestCase {
+            description: "the probe reads every row in a deterministic order",
+            with: r#"tags = ["effect"]
+setup = ["CREATE TABLE items (id Int32) ENGINE = Memory"]
+[case.effect]
+statements = ["INSERT INTO items VALUES (7), (12)"]
+state = [{ table = "items" }]"#,
+            expected_effect: Ok((
+                &["INSERT INTO items VALUES (7), (12)"],
+                &["SELECT * FROM `items` ORDER BY ALL"],
+            )),
+        },
+        PendingProbeTestCase {
+            description: "setup cannot use a remote engine",
+            with: r#"tags = ["effect"]
+setup = ["CREATE TABLE items (id Int32) ENGINE = URL('https://example.com', CSV)"]
+[case.effect]
+statements = ["INSERT INTO items VALUES (7)"]
+state = [{ table = "items" }]"#,
+            expected_effect: Err("outside the local ClickHouse effect scope"),
+        },
+        PendingProbeTestCase {
+            description: "an operation cannot qualify a table with another database",
+            with: r#"tags = ["effect"]
+[case.effect]
+statements = ["DROP TABLE archive.items"]
+state = [{ catalogue = "tables" }]"#,
+            expected_effect: Err("outside the local ClickHouse effect scope"),
+        },
+        PendingProbeTestCase {
+            description: "the state reader cannot qualify a table either",
+            with: r#"tags = ["effect"]
+[case.effect]
+statements = ["INSERT INTO items VALUES (7)"]
+state = [{ table = "archive.items" }]"#,
+            expected_effect: Err("needs an unqualified table"),
+        },
+    ];
+    for test_case in test_cases {
+        let observed = pending_effects_in(
+            "clickhouse",
+            (
+                "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+                test_case.with,
+            ),
+            test_case.expected_effect.err(),
+        )
+        .map(|effects| {
+            effects
+                .into_iter()
+                .map(|effect| (effect.statements, effect.probes))
+                .collect::<Vec<_>>()
+        });
+        let owned = |items: &[&str]| {
+            items
+                .iter()
+                .map(|item| (*item).to_owned())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            observed,
+            test_case
+                .expected_effect
+                .map(|(statements, probes)| vec![(owned(statements), owned(probes))])
+                .map_err(str::to_owned),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_databricks_effect_case_recording_returned_rows_when_loading_then_it_reaches_only_its_own_schemas_and_catalogs()
  {
     let test_cases = [

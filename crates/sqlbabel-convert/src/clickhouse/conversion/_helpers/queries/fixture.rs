@@ -39,10 +39,13 @@ pub(crate) fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<T
         return Err(not_fixture());
     };
     let select = understood(payload, "select", &["expressions", "from"])?;
-    match list(select, "expressions") {
-        [star] if matches!(node_kind(star), Some(("star", _))) => {}
-        _ => return Err(not_fixture()),
-    }
+    let [item] = list(select, "expressions") else {
+        return Err(not_fixture());
+    };
+    let Some(("star", star)) = node_kind(item) else {
+        return Err(not_fixture());
+    };
+    understood(star, "star", &[])?;
     let from = understood(field(select, "from"), "from", &["expressions"])?;
     let [source] = list(from, "expressions") else {
         return Err(not_fixture());
@@ -94,6 +97,23 @@ pub(crate) fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<T
         }
         let mut written: Vec<String> = Vec::with_capacity(cells.len());
         for ((value, column), seen) in cells.into_iter().zip(&columns).zip(&mut bounds) {
+            if let ClickHouseType::Array { .. } = column.data_type {
+                let invalid = || refused("values", "expected an Array(Int32) literal".to_owned());
+                let Some(("array", array)) = node_kind(value) else {
+                    return Err(invalid());
+                };
+                let array = understood(array, "array", &["expressions"])?;
+                let mut elements: Vec<String> = Vec::new();
+                for item in list(array, "expressions") {
+                    let Some(Cell::Number(digits)) = cell(item) else {
+                        return Err(invalid());
+                    };
+                    let number = digits.parse::<i32>().map_err(|_| invalid())?;
+                    elements.push(number.to_string());
+                }
+                written.push(format!("CAST([{}] AS INTEGER[])", elements.join(", ")));
+                continue;
+            }
             let Some(value) = cell(value) else {
                 return Err(refused(
                     "values",
@@ -103,7 +123,7 @@ pub(crate) fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<T
                     ),
                 ));
             };
-            let number = match (&value, column.data_type) {
+            let number = match (&value, &column.data_type) {
                 (Cell::Number(digits), _) => Some(digits),
                 (Cell::Text(digits), ClickHouseType::Decimal { .. }) => Some(digits),
                 _ => None,
@@ -172,7 +192,17 @@ fn structure_columns(structure: &str) -> Result<Vec<Column>, Refusal> {
                 format!("no rule holds the input column `{name}` of type {written}"),
             )
         };
-        let (data_type, nullable) = parsed_type(written).ok_or_else(unheld)?;
+        let (data_type, nullable) = match written.trim() {
+            "Array(Int32)" => (
+                ClickHouseType::Array {
+                    element: "Int32",
+                    nullable: false,
+                    target: "INTEGER",
+                },
+                false,
+            ),
+            _ => parsed_type(written).ok_or_else(unheld)?,
+        };
         if matches!(data_type, ClickHouseType::Integer { bits: 128, .. }) {
             return Err(unheld());
         }
@@ -261,7 +291,7 @@ fn cell_sql(value: Cell, column: &Column) -> Result<String, Refusal> {
         Cell::Number(digits) => digits,
         Cell::Text(text) if matches!(column.data_type, ClickHouseType::Decimal { .. }) => text,
         Cell::Text(text) => {
-            return text_cell(&text, column.data_type)
+            return text_cell(&text, &column.data_type)
                 .ok_or_else(outside)
                 .map(|sql| format!("CAST({sql} AS {duckdb})"));
         }
@@ -357,7 +387,7 @@ fn date(text: &str) -> Option<&str> {
 }
 
 /// A string cell as a DuckDB literal of what ClickHouse stores from it: text as it is, a `FixedString`'s padded with zero bytes to its length and refused beyond it, dates and times only in their plain form within range.
-fn text_cell(text: &str, data_type: ClickHouseType) -> Option<String> {
+fn text_cell(text: &str, data_type: &ClickHouseType) -> Option<String> {
     let literal = format!("'{}'", text.replace('\'', "''"));
     let time = |text: &str, fraction: u8| {
         let (clock, digits) = match text.split_once('.') {
@@ -381,7 +411,7 @@ fn text_cell(text: &str, data_type: ClickHouseType) -> Option<String> {
         ClickHouseType::String => Some(literal),
         ClickHouseType::FixedString { length } => Some(zero_padded(
             &literal,
-            (length as usize).checked_sub(text.len())?,
+            (*length as usize).checked_sub(text.len())?,
         )),
         ClickHouseType::Date => within(date(text)?, DATE_RANGE).then_some(literal),
         ClickHouseType::Date32 => within(date(text)?, DATE32_RANGE).then_some(literal),
@@ -390,9 +420,9 @@ fn text_cell(text: &str, data_type: ClickHouseType) -> Option<String> {
             date(day)?;
             let fraction = match data_type {
                 ClickHouseType::DateTime64 { precision } => precision,
-                _ => 0,
+                _ => &0,
             };
-            time(clock, fraction)?;
+            time(clock, *fraction)?;
             let range = match data_type {
                 ClickHouseType::DateTime => DATETIME_RANGE,
                 _ => DATETIME64_RANGE,

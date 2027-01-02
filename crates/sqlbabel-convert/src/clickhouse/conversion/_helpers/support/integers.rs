@@ -44,7 +44,7 @@ pub(crate) fn as_duckdb(value: &Emitted, name: &str) -> String {
 pub(crate) fn narrowed(
     (wide, wide_type): (&str, &str),
     range: (i128, i128),
-    target: ClickHouseType,
+    target: &ClickHouseType,
 ) -> Option<String> {
     let (low, high) = target.range()?;
     let duckdb = target.duckdb_name();
@@ -72,7 +72,7 @@ pub(crate) fn narrowed(
 }
 
 /// The constant `value` wrapped into `target` as ClickHouse narrows an integer.
-pub(crate) fn wrapped_constant(value: i128, target: ClickHouseType) -> Option<i128> {
+pub(crate) fn wrapped_constant(value: i128, target: &ClickHouseType) -> Option<i128> {
     let bits = u32::from(target.bits()?);
     let modulus = 1i128.checked_shl(bits)?;
     let reduced = value.rem_euclid(modulus);

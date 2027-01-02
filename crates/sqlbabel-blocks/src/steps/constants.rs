@@ -4,6 +4,64 @@ use crate::steps::_helpers::catalogue::temporal;
 use crate::steps::models::FloatSpelling;
 use crate::times::models::TimeFormat;
 
+/// The variadic constructor with ClickHouse element promotion.
+pub const CLICKHOUSE_ARRAY_ID: &str = "clickhouse.array";
+/// The positional constructor that retains each field type.
+pub const CLICKHOUSE_TUPLE_ID: &str = "clickhouse.tuple";
+/// The ordered map constructor with distinct keys.
+pub const CLICKHOUSE_MAP_ID: &str = "clickhouse.map";
+/// Date arithmetic on a wrapping unsigned day count.
+pub const SHIFT_DAYS_ID: &str = "clickhouse.shift_days";
+/// UTC DateTime arithmetic on a wrapping unsigned second count.
+pub const SHIFT_SECONDS_ID: &str = "clickhouse.shift_seconds";
+/// Preserve each element of an integer array.
+pub const ARRAY_IDENTITY_ID: &str = "clickhouse.array_identity";
+/// Add one captured integer to each element.
+pub const ARRAY_ADD_ID: &str = "clickhouse.array_add";
+/// Multiply each element by one captured integer.
+pub const ARRAY_MULTIPLY_ID: &str = "clickhouse.array_multiply";
+/// A whole-group integer order statistic at exactly one half.
+pub const EXACT_MEDIAN_ID: &str = "clickhouse.exact_median";
+/// A one-dimensional integer list projection.
+pub const ARRAY_PROJECT_ID: &str = "clickhouse.array_project";
+/// An unsigned bitmap expression observed through a terminal consumer.
+pub const BITMAP_RESULT_ID: &str = "clickhouse.bitmap_result";
+/// Each zero-argument array has a fixed element type and a complete proof ID.
+pub const EMPTY_ARRAYS: &[(&str, &str, &str)] = &[
+    ("UInt8", "UTINYINT", "clickhouse.empty_array_uint8"),
+    ("UInt16", "USMALLINT", "clickhouse.empty_array_uint16"),
+    ("UInt32", "UINTEGER", "clickhouse.empty_array_uint32"),
+    ("UInt64", "UBIGINT", "clickhouse.empty_array_uint64"),
+    ("Int8", "TINYINT", "clickhouse.empty_array_int8"),
+    ("Int16", "SMALLINT", "clickhouse.empty_array_int16"),
+    ("Int32", "INTEGER", "clickhouse.empty_array_int32"),
+    ("Int64", "BIGINT", "clickhouse.empty_array_int64"),
+    ("Float32", "FLOAT", "clickhouse.empty_array_float32"),
+    ("Float64", "DOUBLE", "clickhouse.empty_array_float64"),
+    ("String", "VARCHAR", "clickhouse.empty_array_string"),
+    ("Date", "DATE", "clickhouse.empty_array_date"),
+    ("DateTime", "TIMESTAMP", "clickhouse.empty_array_datetime"),
+];
+/// Integer reductions over all input rows.
+pub const INTEGER_AGGREGATE_ID: &str = "clickhouse.integer_aggregate";
+/// Pointwise operations on positional integer fields.
+pub const TUPLE_OPERATION_ID: &str = "clickhouse.tuple_operation";
+/// Steps whose sites carry every operand's concrete type in order.
+pub const TYPED_IDS: &[&str] = &[
+    TUPLE_OPERATION_ID,
+    INTEGER_AGGREGATE_ID,
+    ARRAY_PROJECT_ID,
+    BITMAP_RESULT_ID,
+    EXACT_MEDIAN_ID,
+    CLICKHOUSE_ARRAY_ID,
+    CLICKHOUSE_TUPLE_ID,
+    CLICKHOUSE_MAP_ID,
+    SHIFT_DAYS_ID,
+    SHIFT_SECONDS_ID,
+    ARRAY_IDENTITY_ID,
+    ARRAY_ADD_ID,
+    ARRAY_MULTIPLY_ID,
+];
 /// Registered local catalogue programs, named by the setup each consumes.
 pub const CATALOGUE_TABLE: &str = crate::steps::_helpers::catalogue::closed::TABLE.id;
 /// Local database setup.
