@@ -37,6 +37,7 @@ pub(crate) fn operand_count(operation: Operation) -> usize {
         | Operation::Round { .. }
         | Operation::RoundQuotient { .. }
         | Operation::WholeRound { .. }
+        | Operation::WholePower { .. }
         | Operation::CountBits { .. }
         | Operation::WholeDigits { .. }
         | Operation::WholeReplace { .. }

@@ -1726,9 +1726,8 @@ duckdb = { read = 13 }
 
 [power.not_covered]
 "ch.functions.math.exp10" = "up to 3 last digits from the exact power, and 0 for the smallest answers, which are not 0"
-"ch.functions.math.intexp10" = "gives a whole number, and 0 or the largest one where it does not fit; not measured"
-"ch.functions.math.intexp2" = "gives a whole number, and 0 or the largest one where it does not fit; not measured"
 "ch.functions.rounding.roundtoexp2" = "rounds a number down to a power of 2, and raises nothing to a power"
+"intExp2 and intExp10 of a floating-point column or a calculation on ClickHouse, or a calculation around one" = "it cuts the fraction off and fails on NaN; and the next step would work on the largest number, not on the power"
 "a power or a maths function inside SAFE.POWER on BigQuery" = "no writer calculates with a power or a maths function, because its last digits differ"
 "a decimal column without a floating-point one on BigQuery or PostgreSQL" = "the power is a decimal there, and was not measured"
 "a whole number of more than 64 bits on ClickHouse" = "ClickHouse takes no power of one"
@@ -1738,7 +1737,7 @@ snowflake = { read = 30 }
 databricks = { read = 33 }
 bigquery = { read = 37 }
 postgres = { read = 32 }
-clickhouse = { read = 47 }
+clickhouse = { read = 63 }
 duckdb = { read = 46 }
 
 [power.directions]
@@ -1766,12 +1765,12 @@ duckdb = { read = 46 }
 "postgres to postgres" = { known_difference = 32 }
 "postgres to clickhouse" = { known_difference = 32 }
 "postgres to duckdb" = { known_difference = 32 }
-"clickhouse to snowflake" = { exact = 3, known_difference = 44 }
-"clickhouse to databricks" = { exact = 3, known_difference = 44 }
-"clickhouse to bigquery" = { exact = 1, known_difference = 46 }
-"clickhouse to postgres" = { exact = 1, known_difference = 46 }
-"clickhouse to clickhouse" = { exact = 3, known_difference = 44 }
-"clickhouse to duckdb" = { exact = 3, known_difference = 44 }
+"clickhouse to snowflake" = { exact = 19, known_difference = 44 }
+"clickhouse to databricks" = { exact = 19, known_difference = 44 }
+"clickhouse to bigquery" = { exact = 17, known_difference = 46 }
+"clickhouse to postgres" = { exact = 17, known_difference = 46 }
+"clickhouse to clickhouse" = { exact = 19, known_difference = 44 }
+"clickhouse to duckdb" = { exact = 19, known_difference = 44 }
 "duckdb to snowflake" = { known_difference = 42, refused = 4 }
 "duckdb to databricks" = { known_difference = 42, refused = 4 }
 "duckdb to bigquery" = { known_difference = 46 }

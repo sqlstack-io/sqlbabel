@@ -346,6 +346,11 @@ fn operation_shape(operation: Operation) -> Json {
             },
             "whole_groups_of": whole_groups_of,
         }),
+        Operation::WholePower {
+            base,
+            value,
+            result,
+        } => json!({"value": whole(value), "base": base, "result": whole(result)}),
         Operation::CountBits {
             value,
             counted,

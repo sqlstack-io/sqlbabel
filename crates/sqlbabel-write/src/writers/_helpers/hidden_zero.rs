@@ -46,6 +46,7 @@ pub(crate) fn changes_zero(operation: Operation) -> bool {
         | Operation::FloatSign { .. }
         | Operation::WholeNegate { .. }
         | Operation::WholeRound { .. }
+        | Operation::WholePower { .. }
         | Operation::CountBits { .. }
         | Operation::WholeDigits { .. }
         | Operation::WholeReplace { .. }

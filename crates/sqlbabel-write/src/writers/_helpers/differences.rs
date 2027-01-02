@@ -1197,6 +1197,7 @@ pub(crate) fn can_be_too_large(operation: Operation) -> bool {
         | Operation::RoundQuotient { .. }
         | Operation::SeededRandom(_)
         | Operation::Bucket { .. }
+        | Operation::WholePower { .. }
         | Operation::CountBits { .. }
         | Operation::WholeDigits { .. }
         | Operation::WholeReplace { .. }

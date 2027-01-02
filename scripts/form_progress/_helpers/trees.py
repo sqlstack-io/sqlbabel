@@ -56,6 +56,7 @@ from scripts.form_progress.constants import (
     TRUTH_AS_NUMBER,
     UNSCALED,
     WHOLE_DIGITS,
+    WHOLE_POWER,
 )
 from scripts.form_progress.main.roundings.bigint_ends import bigint_ends
 from scripts.form_progress.models import Requirement, Step
@@ -158,6 +159,7 @@ def _types(*, step: Step, requirement: Requirement) -> dict[str, Any]:
         BUCKET_FLOAT,
         COUNT_BITS,
         REPLACE_WHOLE,
+        WHOLE_POWER,
         SIGN,
         SIGN_FLOAT,
     ):

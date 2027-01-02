@@ -269,6 +269,8 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   second side comes back as it is, also when it is NULL, NaN or infinite. A failure of the first side is never replaced.
 - `worked_out` of the same: `when needed`, where a replacement that would fail does no harm on a row that keeps its
   first side, or `always`, where it fails there too. SQL is refused for a warehouse that would fail on other rows than the source.
+- `base` of a `whole power that stops at the largest number`: 2 or 10. The operand is the exponent. The answer is 0 for one below
+  zero, and the largest number of `result` for every power past that type. It never fails.
 - `counted` of a `count of the 1 bits`: the bits the number is written in first. One below zero is written as 2 to that power
   more than it is, so -1 has that many. Databricks and BigQuery count in 64 whatever the type.
 - `operands` of a `bucket from a list of bounds` or a `bucket of a floating-point number from a list of bounds`: the number, then each

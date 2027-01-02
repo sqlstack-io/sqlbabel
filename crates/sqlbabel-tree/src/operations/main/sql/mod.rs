@@ -2,6 +2,7 @@
 
 pub mod bucket_function;
 pub mod bucket_sql;
+pub mod capped_power;
 pub mod digits_sql;
 pub mod extreme_sql;
 pub mod filled;

@@ -65,6 +65,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::FloatAbsolute(_) => Some(filled("ABS(#)")),
         Operation::WholeAbsolute { .. }
         | Operation::Bucket { .. }
+        | Operation::WholePower { .. }
         | Operation::CountBits { .. }
         | Operation::WholeDigits { .. }
         | Operation::WholeReplace { .. }

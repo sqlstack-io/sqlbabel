@@ -12,3 +12,4 @@ pub(crate) mod square_root;
 pub(crate) mod to_decimal;
 pub(crate) mod to_whole;
 pub(crate) mod whole_digits;
+pub(crate) mod whole_power;

@@ -4,14 +4,25 @@ form = "Power"
 
 [not_covered.features]
 "ch.functions.math.exp10" = "up to 3 last digits from the exact power, and 0 for the smallest answers, which are not 0"
-"ch.functions.math.intexp10" = "gives a whole number, and 0 or the largest one where it does not fit; not measured"
-"ch.functions.math.intexp2" = "gives a whole number, and 0 or the largest one where it does not fit; not measured"
 "ch.functions.rounding.roundtoexp2" = "rounds a number down to a power of 2, and raises nothing to a power"
 
 [not_covered.columns]
+"intExp2 and intExp10 of a floating-point column or a calculation on ClickHouse, or a calculation around one" = "it cuts the fraction off and fails on NaN; and the next step would work on the largest number, not on the power"
 "a power or a maths function inside SAFE.POWER on BigQuery" = "no writer calculates with a power or a maths function, because its last digits differ"
 "a decimal column without a floating-point one on BigQuery or PostgreSQL" = "the power is a decimal there, and was not measured"
 "a whole number of more than 64 bits on ClickHouse" = "ClickHouse takes no power of one"
+
+[[left_out]]
+claim = "intExp2 and intExp10 of a floating-point column or a calculation on ClickHouse, or a calculation around one"
+warehouse = "clickhouse"
+refused = [
+  { sql = "intExp2(a)", a = "float64" },
+  { sql = "intExp10(a)", a = "float32" },
+  { sql = "intExp2(a + 1)", a = "int32" },
+  { sql = "intExp2(a) + 1", a = "int32" },
+  { sql = "-intExp10(a)", a = "int32" },
+]
+read = { sql = "intExp2(a)", a = "int32" }
 
 [[left_out]]
 claim = "ch.functions.math.exp10"
@@ -1740,4 +1751,40 @@ types = [
   { a = "float32", as_float = { a = "nearest" }, result = "float64" },
   { a = "int32", as_float = { a = "nearest" }, result = "float64" },
   { a = [10, 2], as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.math.intexp2"]
+sql = "intExp2(a)"
+operation = "whole power that stops at the largest number"
+operands = ["a"]
+base = 2
+types = [
+  { a = "int8", result = "uint64" },
+  { a = "uint8", result = "uint64" },
+  { a = "int16", result = "uint64" },
+  { a = "uint16", result = "uint64" },
+  { a = "int32", result = "uint64" },
+  { a = "uint32", result = "uint64" },
+  { a = "int64", result = "uint64" },
+  { a = "uint64", result = "uint64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.math.intexp10"]
+sql = "intExp10(a)"
+operation = "whole power that stops at the largest number"
+operands = ["a"]
+base = 10
+types = [
+  { a = "int8", result = "uint64" },
+  { a = "uint8", result = "uint64" },
+  { a = "int16", result = "uint64" },
+  { a = "uint16", result = "uint64" },
+  { a = "int32", result = "uint64" },
+  { a = "uint32", result = "uint64" },
+  { a = "int64", result = "uint64" },
+  { a = "uint64", result = "uint64" },
 ]

@@ -22,6 +22,7 @@ pub(crate) fn within_type(
     if matches!(
         operation,
         Operation::WholeDigits { .. }
+            | Operation::WholePower { .. }
             | Operation::CountBits { .. }
             | Operation::ToWhole {
                 past: PastType::Null,

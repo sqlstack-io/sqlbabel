@@ -6,7 +6,6 @@ from itertools import product
 
 from scripts.form_progress._helpers.meaning import kept_elsewhere
 from scripts.form_progress._helpers.operation_rows import (
-    bit_rows,
     divide_rows,
     extreme_values,
     float_rows,
@@ -14,6 +13,7 @@ from scripts.form_progress._helpers.operation_rows import (
     rows_behind_a_sign,
     rows_beside_a_constant,
     rows_between_columns,
+    width_rows,
 )
 from scripts.form_progress._helpers.steps import column_of, steps_of
 from scripts.form_progress.constants import (
@@ -47,6 +47,7 @@ from scripts.form_progress.constants import (
     WHOLE_DIGITS,
     WHOLE_DIVIDE,
     WHOLE_OPERATIONS,
+    WHOLE_POWER,
 )
 from scripts.form_progress.main.rows.bucket_rows import bucket_rows
 from scripts.form_progress.main.rows.cast_rows import cast_rows
@@ -92,8 +93,8 @@ def required_rows(requirement: Requirement) -> tuple[Row, ...]:
             rows += bucket_rows(requirement=requirement, step=step)
         if step.operation == CAST_WHOLE:
             rows += cast_rows(requirement=requirement, step=step)
-        if step.operation == COUNT_BITS:
-            rows += bit_rows(requirement=requirement, step=step)
+        if step.operation in (COUNT_BITS, WHOLE_POWER):
+            rows += width_rows(requirement=requirement, step=step)
         if step.operation in COMMON:
             rows += common_rows(requirement=requirement, step=step)
         if step.operation == POWER:

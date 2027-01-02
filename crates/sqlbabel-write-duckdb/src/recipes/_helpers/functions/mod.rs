@@ -16,3 +16,4 @@ pub(crate) mod sign;
 pub(crate) mod to_whole;
 pub(crate) mod whole_digits;
 pub(crate) mod whole_function;
+pub(crate) mod whole_power;

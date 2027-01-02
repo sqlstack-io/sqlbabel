@@ -610,6 +610,7 @@ DIGITS: str = "digits"
 ROUND_QUOTIENT: str = "round a PostgreSQL divide"
 SAME_VALUE: str = "same value"
 COUNT_BITS: str = "count of the 1 bits"
+WHOLE_POWER: str = "whole power that stops at the largest number"
 WHOLE_DIGITS: str = "digits of a whole number"
 BASE: str = "base"
 BINARY: int = 2
@@ -811,6 +812,7 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     **dict.fromkeys(EXTREMES, (NULLS,)),
     **dict.fromkeys(FLOAT_EXTREMES, (NULLS, NAN)),
     COUNT_BITS: (COUNTED,),
+    WHOLE_POWER: (BASE,),
     BUCKET: (),
     BUCKET_FLOAT: (NAN,),
     WHOLE_DIGITS: (BASE, DIGITS_BELOW_ZERO, LETTERS, WHOLE_GROUPS_OF),

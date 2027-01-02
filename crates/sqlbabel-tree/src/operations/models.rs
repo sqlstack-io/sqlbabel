@@ -100,6 +100,15 @@ pub enum Operation {
         /// The answer's type.
         result: WholeType,
     },
+    /// A written base to the power of a whole number. It is 0 below zero, and the largest number of the result's type where the power does not fit that.
+    WholePower {
+        /// The base, 2 or 10.
+        base: u8,
+        /// The type of the number it is raised to.
+        value: WholeType,
+        /// The answer's type.
+        result: WholeType,
+    },
     /// How many bits are 1 in a whole number written in `counted` bits. One below zero is written as 2 to that power more than it is, so -1 has `counted` of them. Only the lowest bits are counted of one that needs more. The result holds every answer.
     CountBits {
         /// Its type.

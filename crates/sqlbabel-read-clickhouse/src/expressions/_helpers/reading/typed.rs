@@ -23,6 +23,7 @@ use crate::expressions::_helpers::functions::square_root::square_root;
 use crate::expressions::_helpers::functions::to_decimal;
 use crate::expressions::_helpers::functions::to_whole;
 use crate::expressions::_helpers::functions::whole_digits;
+use crate::expressions::_helpers::functions::whole_power::whole_power;
 use crate::expressions::_helpers::numbers::float::{float_divide, if_not_finite};
 use crate::expressions::_helpers::operators::arithmetic::{arithmetic, negate};
 use crate::expressions::_helpers::operators::divide::{divide, divide_decimal};
@@ -218,6 +219,14 @@ pub(crate) fn typed(
         }
         Expression::Function(call) if is_plain(call, "exp2") => match call.args.as_slice() {
             [exponent] => maths(MathsFunction::PowerOfTwo, vec![typed(exponent, columns)?]),
+            _ => Err(Unread::Unsupported),
+        },
+        Expression::Function(call) if is_plain(call, "intExp2") => match call.args.as_slice() {
+            [exponent] => whole_power(2, typed(exponent, columns)?),
+            _ => Err(Unread::Unsupported),
+        },
+        Expression::Function(call) if is_plain(call, "intExp10") => match call.args.as_slice() {
+            [exponent] => whole_power(10, typed(exponent, columns)?),
             _ => Err(Unread::Unsupported),
         },
         Expression::Function(call) if is_plain(call, "multiplyDecimal") => {
