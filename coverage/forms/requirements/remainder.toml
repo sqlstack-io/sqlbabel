@@ -7,16 +7,18 @@ form = "Remainder"
 "dd.functions.numeric.fmod" = "gives 0 where % gives -0, which was measured only on rows written in a query"
 
 [not_covered.columns]
-"a divide of whole numbers inside SAFE.MOD" = "a divide by zero inside was not measured"
+"a DIV or MOD of BIGNUMERIC or of two types inside SAFE.MOD" = "a failure inside was not measured"
 "a signed ClickHouse column over a written -1, or a written number below zero over one" = "whether % fails on the smallest number depends on the column's size there, and no rule was written for it"
 "decimals that need more than 38 digits once lined up" = "Snowflake fails and DuckDB answers in floating point"
 "ClickHouse decimals of which twice the decimals do not fit their storage" = "fails on every row"
 
 [[left_out]]
-claim = "a divide of whole numbers inside SAFE.MOD"
+claim = "a DIV or MOD of BIGNUMERIC or of two types inside SAFE.MOD"
 warehouse = "bigquery"
 refused = [
-  { sql = "SAFE.MOD(a, DIV(a, b))", a = "int64", b = "int64" },
+  { sql = "SAFE.MOD(a, DIV(a, b))", a = [76, 38], b = [76, 38] },
+  { sql = "SAFE.MOD(MOD(a, a), b)", a = "int64", b = [38, 9] },
+  { sql = "SAFE.MOD(DIV(a, b), b)", a = [38, 9], b = "int64" },
 ]
 read = { sql = "SAFE.MOD(a, b)", a = "int64", b = "int64" }
 
@@ -1404,6 +1406,144 @@ operands = ["a", { operation = "absolute value of a whole number", operands = ["
 on_zero = "NULL"
 sign = "the dividend's"
 hides = "beside NULL, not beside zero"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.mod"]
+sql = "SAFE.MOD(DIV(a, b), b)"
+operation = "remainder"
+operands = [{ operation = "whole-number divide", operands = ["a", "b"], on_zero = "error" }, "b"]
+on_zero = "NULL"
+sign = "the dividend's"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+  { a = [38, 9], b = [38, 9], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.mod"]
+sql = "SAFE.MOD(a, DIV(a, b))"
+operation = "remainder"
+operands = ["a", { operation = "whole-number divide", operands = ["a", "b"], on_zero = "error" }]
+on_zero = "NULL"
+sign = "the dividend's"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+  { a = [38, 9], b = [38, 9], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.mod"]
+sql = "SAFE.MOD(DIV(a, a), b)"
+operation = "remainder"
+operands = [{ operation = "whole-number divide", operands = ["a", "a"], on_zero = "error" }, "b"]
+on_zero = "NULL"
+sign = "the dividend's"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+  { a = [38, 9], b = [38, 9], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.mod"]
+sql = "SAFE.MOD(b, DIV(a, a))"
+operation = "remainder"
+operands = ["b", { operation = "whole-number divide", operands = ["a", "a"], on_zero = "error" }]
+on_zero = "NULL"
+sign = "the dividend's"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+  { a = [38, 9], b = [38, 9], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.mod"]
+sql = "SAFE.MOD(DIV(a, b), 7)"
+operation = "remainder"
+operands = [{ operation = "whole-number divide", operands = ["a", "b"], on_zero = "error" }, "7"]
+on_zero = "NULL"
+sign = "the dividend's"
+constant_type = "int64"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.mod"]
+sql = "SAFE.MOD(MOD(a, b), b)"
+operation = "remainder"
+operands = [{ operation = "remainder", operands = ["a", "b"], on_zero = "error", sign = "the dividend's" }, "b"]
+on_zero = "NULL"
+sign = "the dividend's"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+  { a = [38, 9], b = [38, 9], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.mod"]
+sql = "SAFE.MOD(a, MOD(a, b))"
+operation = "remainder"
+operands = ["a", { operation = "remainder", operands = ["a", "b"], on_zero = "error", sign = "the dividend's" }]
+on_zero = "NULL"
+sign = "the dividend's"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+  { a = [38, 9], b = [38, 9], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.mod"]
+sql = "SAFE.MOD(MOD(a, a), b)"
+operation = "remainder"
+operands = [{ operation = "remainder", operands = ["a", "a"], on_zero = "error", sign = "the dividend's" }, "b"]
+on_zero = "NULL"
+sign = "the dividend's"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+  { a = [38, 9], b = [38, 9], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.mod"]
+sql = "SAFE.MOD(b, MOD(a, a))"
+operation = "remainder"
+operands = ["b", { operation = "remainder", operands = ["a", "a"], on_zero = "error", sign = "the dividend's" }]
+on_zero = "NULL"
+sign = "the dividend's"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+  { a = [38, 9], b = [38, 9], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.mod"]
+sql = "SAFE.MOD(MOD(a, b), 7)"
+operation = "remainder"
+operands = [{ operation = "remainder", operands = ["a", "b"], on_zero = "error", sign = "the dividend's" }, "7"]
+on_zero = "NULL"
+sign = "the dividend's"
+constant_type = "int64"
 types = [
   { a = "int64", b = "int64", inner = "int64", result = "int64" },
 ]

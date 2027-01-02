@@ -2,10 +2,10 @@
 
 use sqlbabel_tree::operations::main::exact::digits_of_whole::digits_of_whole;
 use sqlbabel_tree::operations::main::exact::exact_decimal::exact_decimal;
-use sqlbabel_tree::operations::main::exact::exact_quotient::exact_quotient;
 use sqlbabel_tree::operations::main::exact::exact_whole::exact_whole;
 use sqlbabel_tree::operations::main::exact::holds_whole::holds_whole;
 use sqlbabel_tree::operations::main::exact::passes_digits::passes_digits;
+use sqlbabel_tree::operations::main::exact::quotient_can_pass::quotient_can_pass;
 use sqlbabel_tree::operations::main::exact::quotient_once::quotient_once;
 use sqlbabel_tree::operations::main::exact::rounds_past::rounds_past;
 use sqlbabel_tree::operations::models::{
@@ -1280,25 +1280,6 @@ fn can_lose_digits(side: NumberType, result: NumberType) -> bool {
     let whole = |kind| exact_decimal(kind).map(|kind| kind.precision.saturating_sub(kind.scale));
     match (whole(side), whole(result)) {
         (Some(side), Some(result)) => side > result,
-        _ => true,
-    }
-}
-
-/// Whether a quotient cut to a whole number can be outside `result`. Between whole numbers only the smallest one over -1 can be larger than the dividend, or a negative one where the answer has no sign.
-fn quotient_can_pass(dividend: NumberType, divisor: NumberType, result: NumberType) -> bool {
-    if let (NumberType::Whole(left), NumberType::Whole(right), NumberType::Whole(result)) =
-        (dividend, divisor, result)
-    {
-        let grows = left.signed && right.signed && result.bits <= left.bits;
-        return grows || !holds_whole(result, left) || (right.signed && !result.signed);
-    }
-    let digits = || exact_quotient(exact_decimal(dividend)?, exact_decimal(divisor)?);
-    let held = match result {
-        NumberType::Decimal(kind) => kind.precision.checked_sub(kind.scale),
-        NumberType::Whole(kind) => digits_of_whole(kind).and_then(|most| most.checked_sub(1)),
-    };
-    match (digits(), held) {
-        (Some(every), Some(held)) => every.precision > held,
         _ => true,
     }
 }

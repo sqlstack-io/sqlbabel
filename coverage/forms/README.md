@@ -143,6 +143,9 @@ as:
   number's `ABS` of a column alone, where the other side is a column or a written number: both in `SAFE_DIVIDE` and `try_divide`, only
   `ABS` in `SAFE.DIV` and `SAFE.MOD`, and only `SQRT` in `SAFE.POWER`, `SAFE.CSC`, `DIV0` and `DIV0NULL`. A negative root missed beside
   NULL is the known difference "square root of a negative number that went unnoticed". Databricks's root is NaN and never fails.
+  In `SAFE.DIV` and `SAFE.MOD` one side may also be a `DIV` or `MOD` of two columns beside a third column, all INT64 or all plain
+  NUMERIC, or beside a written number where they are INT64. An inner divide by zero may be missed in both, and a quotient too large
+  only in an inner `DIV`. `SAFE.DIV` missed its left side only on a row written in the query, and never on a stored one.
 - `SAFE.` before a BigQuery function makes the function's own failure NULL, and no failure inside an argument. `SAFE.DIV` has
   `on_zero = "NULL, also when too large"`. `SAFE.ROUND`, `SAFE.CEIL` and `SAFE.FLOOR` have `past = "NULL"` where the types allow an
   answer too large, and are the plain function where they do not. Elsewhere such an answer fails or is the right number, which is the known

@@ -35,7 +35,9 @@ use crate::expressions::_helpers::operators::divide::divide;
 use crate::expressions::_helpers::operators::divide::{divisor, safe_function};
 use crate::expressions::_helpers::operators::safe::{safe_arithmetic, safe_negate, safe_operator};
 use crate::expressions::_helpers::operators::safe_prefix::{Prefixed, safe_prefix};
-use crate::expressions::_helpers::operators::whole_divide::{asked, whole_divide};
+use crate::expressions::_helpers::operators::whole_divide::{
+    asked, is_beside_divide, whole_divide,
+};
 use crate::expressions::_helpers::reading::names::column;
 use crate::expressions::models::Kind;
 
@@ -47,7 +49,9 @@ pub(crate) fn typed(
         return match (prefixed, asked(&call)) {
             (Prefixed::OnZero(on_zero), Some((asked, left, right))) => {
                 let (left, right) = (typed(left, columns)?, typed(right, columns)?);
-                if !are_measured_inside(&left.0, &right.0, is_absolute_of_column) {
+                if !are_measured_inside(&left.0, &right.0, is_absolute_of_column)
+                    && !is_beside_divide(&left, &right)
+                {
                     return Err(Unread::Unsupported);
                 }
                 let (node, kind) = whole_divide(asked, left, right, on_zero)?;
