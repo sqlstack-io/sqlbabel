@@ -667,6 +667,7 @@ HARD_REMAINDERS: tuple[tuple[float, float], ...] = (
     (9007199254740993.0, 2.0),
 )
 WHOLE_FROM: tuple[int, int] = (2**52, 2**53)
+BESIDE_REMAINDER: str = repr(2.0**127)
 NEGATE_FLOAT: str = "negate a floating-point number"
 ROUND_FLOAT: str = "round a floating-point number"
 ROUND_DECIMALS: str = "round a floating-point number to decimals"

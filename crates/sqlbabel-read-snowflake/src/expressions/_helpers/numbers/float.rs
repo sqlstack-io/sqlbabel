@@ -59,18 +59,13 @@ pub(crate) fn float_divide(
     Ok((node, Kind::Float(width)))
 }
 
-/// `%` between two 64-bit numbers, which divides first. A number written in the query may be of any type. No other type was measured, so none is read.
+/// `%` in 64 bits, which divides first. Each side becomes a 64-bit number before that.
 pub(crate) fn float_remainder(
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),
     on_zero: OnZero,
 ) -> Result<(Node, Kind), Unread> {
     let width = FloatWidth::Double;
-    let is_known =
-        |node: &Node, kind: Kind| kind == Kind::Float(width) || matches!(node, Node::Value(_));
-    if !is_known(&left, left_kind) || !is_known(&right, right_kind) {
-        return Err(Unread::UnsupportedTypes);
-    }
     let node = remainder_node::float_remainder(
         false,
         float_on_zero(on_zero, FloatOnZero::Error),

@@ -93,16 +93,14 @@ pub(crate) fn nanvl(
     Ok((node, Kind::Float(width)))
 }
 
-/// `%` between two 64-bit numbers, which is exact. A number written in the query may be of any type. No other type was measured, so none is read.
+/// `%` in 64 bits, which is exact. Each side becomes a 64-bit number first. Two 32-bit sides answer in 32 bits, which is not read.
 pub(crate) fn float_remainder(
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),
     on_zero: OnZero,
 ) -> Result<(Node, Kind), Unread> {
     let width = FloatWidth::Double;
-    let is_known =
-        |node: &Node, kind: Kind| kind == Kind::Float(width) || matches!(node, Node::Value(_));
-    if !is_known(&left, left_kind) || !is_known(&right, right_kind) {
+    if [left_kind, right_kind] == [Kind::Float(FloatWidth::Single); 2] {
         return Err(Unread::UnsupportedTypes);
     }
     let node = remainder_node::float_remainder(

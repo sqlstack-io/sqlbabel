@@ -12,6 +12,7 @@ from scripts.form_progress.constants import (
     ADD,
     AS_DECIMAL,
     AS_FLOAT,
+    BESIDE_REMAINDER,
     BESIDE_ROUNDED,
     BIGINT_LIMIT,
     CAST_DECIMAL,
@@ -21,6 +22,7 @@ from scripts.form_progress.constants import (
     DIVIDE,
     FLOAT_EXTREMES,
     FLOAT_OPERATIONS,
+    FLOAT_REMAINDER,
     GREATEST_FLOAT,
     LIST_PRODUCT,
     MULTIPLY,
@@ -201,6 +203,8 @@ def _halfway_rows(*, requirement: Requirement, step: Step, place: int | None) ->
         for one in steps_of(requirement.asks):
             if one.operation in FLOAT_EXTREMES:
                 beside = "-inf" if one.operation == GREATEST_FLOAT else "inf"
+            if one.operation == FLOAT_REMAINDER:
+                beside = BESIDE_REMAINDER
         rows = [(value, beside) if place == 0 else (beside, value) for value in values]
     return [row for row in rows if are_held(requirement=requirement, row=row)]
 

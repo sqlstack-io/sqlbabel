@@ -206,7 +206,9 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   is refused there, except by a power of two written in the query. The checker works that power out from the written number itself,
   and the tree has to name the same one. `on_zero` is `NaN`, `error` or `NULL`. An exact one is never too large, so its `past` is
   `never`. The steps of a divided one can be: 1 and 5e-324 give minus infinity, where PostgreSQL fails. BigQuery's divide does not
-  fail there, but its multiply can. Both are the known difference "outside what floating point holds".
+  fail there, but its multiply can. Both are the known difference "outside what floating point holds". A side of another type
+  becomes a 64-bit number first. A ClickHouse number of 20 digits or more is refused elsewhere, because its last bit can differ
+  there, and beside a multiple of the divisor that bit moves the answer by almost the whole divisor.
 - `zero` of a `sign of a floating-point number`: whether -0 gives -0 or 0.
 - `rounding` and `zero` of a `round a floating-point number`, which gives a whole number: which way it rounds, as
   above, and the sign of an answer that is zero. -0.4 becomes -0 where `zero` is `keeps its sign`, and 0 where it

@@ -33,8 +33,8 @@ pub const QUOTIENT_DECIMALS: KnownDifference = KnownDifference {
 /// PostgreSQL rounds a divide to decimals of its own before the rounding asked for.
 pub const ROUNDED_TWICE: KnownDifference = KnownDifference {
     name: "PostgreSQL divide rounded twice",
-    reason: "PostgreSQL first rounds `a / b` to about 16 digits, and then rounds that as asked. An answer with more digits that is just below a half or a whole number can become it first: `round(2004999999999999999::numeric / 1000000000000000000, 2)` is 2.01 there, and the exact answer rounds to 2.00. The SQL here rounds the exact answer once.",
-    largest_gap: "1 in the last digit kept, plus half a step of PostgreSQL's own divide where that has fewer decimals than were asked for",
+    reason: "PostgreSQL first rounds `a / b` to about 16 digits, and then rounds that as asked. An answer with more digits that is just below a half or a whole number can become it first: `round(2004999999999999999::numeric / 1000000000000000000, 2)` is 2.01 there, and the exact answer rounds to 2.00. Rounded to tens, `round(4999999999999999999::numeric / 100000000000000, -5)` is 100000 there, and the exact answer rounds to 0. The SQL here rounds the exact answer once.",
+    largest_gap: "1 in the last digit kept, which is 100000 when rounding to -5 digits, plus half a step of PostgreSQL's own divide where that has fewer decimals than were asked for",
 };
 
 /// BigQuery and PostgreSQL answer the square root of a decimal with a decimal, each with digits of its own.
@@ -177,6 +177,8 @@ pub(crate) const NULL_SKIPPED: &str = "a function that would skip a NULL that st
 /// What is refused where a number too large for floating point is an error on one warehouse, and minus infinity on another, whose square root would then be NULL.
 pub(crate) const NULL_PAST_LIMITS: &str =
     "a square root that is NULL below zero, of a calculation that can be too large";
+/// What is refused where a remainder uses a number whose last bit may differ. Beside a multiple of the divisor that bit moves the answer by almost the whole divisor.
+pub(crate) const LAST_BIT_INSIDE: &str = "a remainder of a ClickHouse number of 20 digits or more";
 /// What is refused where the divisor is a written 0 that becomes NULL. Most warehouses then answer NULL without noticing that the other side is too large, and the SQL here would fail.
 pub(crate) const OVER_NULL: &str = "dividing a calculation that can be too large by a written zero";
 /// What is refused where a replacement for NaN fails for a row that does not need it on one warehouse and not on the other.
