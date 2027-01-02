@@ -58,7 +58,11 @@ fn operation_sql(
         .iter()
         .map(|operand| Ok(enclosed(operand, emit(operand, warehouse, recipes)?)))
         .collect::<Result<Vec<String>, Refusal>>()?;
-    let pieces = match held(operation, &pieces, operands, recipes) {
+    let is_too_long = added(name, &pieces, operands, &written)? > MAX_ADDED_CHARACTERS;
+    let held = repeats_an_operand(&pieces, operands, is_too_long)
+        .then(|| held(operation, &pieces, operands.len(), recipes))
+        .flatten();
+    let pieces = match held {
         Some(held) if length(name, &held, &written)? < length(name, &pieces, &written)? => held,
         _ => pieces,
     };
@@ -86,30 +90,35 @@ fn is_named_power(operation: Operation, operands: &[Node]) -> bool {
     operands.get(1).and_then(power_of_two) == Some(exponent)
 }
 
-/// `pieces` with each operand worked out once and then used by name. `None` when no calculation is used more than once, or when one must be worked out only where it is needed.
-fn held(
-    operation: Operation,
-    pieces: &[Piece],
-    operands: &[Node],
-    recipes: Recipes,
-) -> Option<Vec<Piece>> {
-    if only_where_needed(operation) || operands.len() > MAX_HELD_OPERANDS {
-        return None;
-    }
+/// Whether a calculation is used more than once. A column counts too when `is_too_long`, as a long name used many times makes a recipe.
+fn repeats_an_operand(pieces: &[Piece], operands: &[Node], is_too_long: bool) -> bool {
     let uses = |position: usize| {
         pieces
             .iter()
             .filter(|piece| matches!(piece, Piece::Operand(at) if *at == position))
             .count()
     };
-    operands
-        .iter()
-        .enumerate()
-        .any(|(position, node)| matches!(node, Node::Operation { .. }) && uses(position) > 1)
-        .then_some(())?;
-    recipes
-        .hold
-        .map(|hold| hold(operands.len(), pieces.to_vec()))
+    operands.iter().enumerate().any(|(position, node)| {
+        let is_named = match node {
+            Node::Operation { .. } => true,
+            Node::Column(_) => is_too_long,
+            Node::Value(_) => false,
+        };
+        is_named && uses(position) > 1
+    })
+}
+
+/// `pieces` with each operand worked out once and then used by name. `None` when one must be worked out only where it is needed.
+fn held(
+    operation: Operation,
+    pieces: &[Piece],
+    operands: usize,
+    recipes: Recipes,
+) -> Option<Vec<Piece>> {
+    if only_where_needed(operation) || operands > MAX_HELD_OPERANDS {
+        return None;
+    }
+    recipes.hold.map(|hold| hold(operands, pieces.to_vec()))
 }
 
 fn length(operation: &'static str, pieces: &[Piece], written: &[String]) -> Result<usize, Refusal> {
@@ -171,13 +180,35 @@ fn can_hide_an_error(operands: &[Node]) -> bool {
         || (can_fail_unnoticed(right) && !is_nonzero_number(left))
 }
 
-/// Refuses a recipe that adds too much, before its SQL is built. Each operand's own text is taken off once; every further use, and any parentheses put around it, counts.
+/// Refuses a recipe that adds too much, or that leaves an operand out, before its SQL is built.
 fn check_size(
     operation: &'static str,
     pieces: &[Piece],
     operands: &[Node],
     written: &[String],
 ) -> Result<(), Refusal> {
+    let is_used = |operand: usize| {
+        pieces
+            .iter()
+            .any(|piece| matches!(piece, Piece::Operand(at) if *at == operand))
+    };
+    let added = added(operation, pieces, operands, written)?;
+    if let Some(operand) = (0..written.len()).find(|operand| !is_used(*operand)) {
+        return Err(Refusal::UnusedOperand { operation, operand });
+    }
+    if added > MAX_ADDED_CHARACTERS {
+        return Err(Refusal::TooLong { operation, added });
+    }
+    Ok(())
+}
+
+/// The characters a recipe adds. Each operand's own text is taken off once; every further use, and any parentheses put around it, counts.
+fn added(
+    operation: &'static str,
+    pieces: &[Piece],
+    operands: &[Node],
+    written: &[String],
+) -> Result<usize, Refusal> {
     let mut added: usize = 0;
     let mut used = vec![false; written.len()];
     for piece in pieces {
@@ -198,13 +229,7 @@ fn check_size(
         };
         added = added.saturating_add(length);
     }
-    if let Some(operand) = used.iter().position(|seen| !seen) {
-        return Err(Refusal::UnusedOperand { operation, operand });
-    }
-    if added > MAX_ADDED_CHARACTERS {
-        return Err(Refusal::TooLong { operation, added });
-    }
-    Ok(())
+    Ok(added)
 }
 
 fn operand_text<'a>(
