@@ -2,18 +2,6 @@
 # are the ones the real warehouse gave its own answer. A change here needs a reviewer's approval.
 form = "Error function (erf)"
 
-[not_covered.columns]
-"a whole number of more than 64 bits on ClickHouse" = "not measured"
-
-[[left_out]]
-claim = "a whole number of more than 64 bits on ClickHouse"
-warehouse = "clickhouse"
-refused = [
-  { sql = "erf(a)", a = "int128" },
-  { sql = "erfc(a)", a = "uint256" },
-]
-read = { sql = "erf(a)", a = "int64" }
-
 [[requirement]]
 warehouse = "postgres"
 features = ["pg.functions.math.erf"]
@@ -143,6 +131,10 @@ types = [
   { a = "uint32", as_float = { a = "nearest" }, result = "float64" },
   { a = "int64", as_float = { a = "nearest" }, result = "float64" },
   { a = "uint64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int128", as_float = { a = "digits to 64 bits, then divide" }, result = "float64" },
+  { a = "uint128", as_float = { a = "digits to 64 bits, then divide" }, result = "float64" },
+  { a = "int256", as_float = { a = "digits to 64 bits, then divide" }, result = "float64" },
+  { a = "uint256", as_float = { a = "digits to 64 bits, then divide" }, result = "float64" },
 ]
 
 [[requirement]]
@@ -194,6 +186,10 @@ types = [
   { a = "uint32", as_float = { a = "nearest" }, result = "float64" },
   { a = "int64", as_float = { a = "nearest" }, result = "float64" },
   { a = "uint64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int128", as_float = { a = "digits to 64 bits, then divide" }, result = "float64" },
+  { a = "uint128", as_float = { a = "digits to 64 bits, then divide" }, result = "float64" },
+  { a = "int256", as_float = { a = "digits to 64 bits, then divide" }, result = "float64" },
+  { a = "uint256", as_float = { a = "digits to 64 bits, then divide" }, result = "float64" },
 ]
 
 [[requirement]]

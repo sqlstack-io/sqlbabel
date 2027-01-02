@@ -3,7 +3,7 @@
 form = "Length of the long side of a right triangle (hypot)"
 
 [not_covered.columns]
-"a whole number of more than 64 bits on ClickHouse" = "not measured"
+"a whole number of more than 64 bits on ClickHouse" = "ClickHouse refuses it"
 
 [[left_out]]
 claim = "a whole number of more than 64 bits on ClickHouse"

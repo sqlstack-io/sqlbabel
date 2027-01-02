@@ -1751,6 +1751,8 @@ types = [
   { a = "float32", as_float = { a = "nearest" }, result = "float64" },
   { a = "int32", as_float = { a = "nearest" }, result = "float64" },
   { a = [10, 2], as_float = { a = "nearest" }, result = "float64" },
+  { a = "int128", as_float = { a = "digits to 64 bits, then divide" }, result = "float64" },
+  { a = "uint256", as_float = { a = "digits to 64 bits, then divide" }, result = "float64" },
 ]
 
 [[requirement]]
