@@ -5,13 +5,13 @@ from __future__ import annotations
 from dataclasses import replace
 
 from scripts.form_progress.constants import (
-    EXACT_NUMBER,
+    ANY_TEXT,
     ROUND_DECIMALS,
     ROUND_TENS,
     ROUNDED_HALVES,
     ROUNDS_BY,
     RULE,
-    SHORTEST_TEXT,
+    TENS_BY,
     ZERO,
 )
 from scripts.form_progress.models import Requirement, Step
@@ -26,8 +26,8 @@ def rounded_by(
     if ROUNDED_HALVES not in differences or not isinstance(asked, Step):
         return None
     settings: dict[str, object] = {**asked.settings}
-    if asked.operation == ROUND_TENS and asked.settings[RULE] == SHORTEST_TEXT:
-        settings[RULE] = EXACT_NUMBER
+    if asked.operation == ROUND_TENS and asked.settings[RULE] == ANY_TEXT:
+        settings[RULE] = TENS_BY[warehouse]
     elif asked.operation == ROUND_DECIMALS:
         settings[RULE], settings[ZERO] = ROUNDS_BY[warehouse]
     else:

@@ -4,7 +4,7 @@ use sqlbabel_tree::operations::main::sql::filled_numbers::filled_numbers;
 use sqlbabel_tree::operations::models::{DecimalsRule, Rounding, ZeroSign};
 use sqlbabel_tree::writing::models::Piece;
 
-/// Its own `ROUND` takes the shortest text, which rounds as the exact number does below 2 to the 53rd and to the nearest ten. Above it `%` is exact, and from 1e30 on a number is its own answer.
+/// Its own `ROUND` takes a text of the number, which rounds as the exact number does below 2 to the 53rd and to the nearest ten. Above it `%` is exact, and from 1e30 on a number is its own answer.
 pub(crate) fn float_round_tens(
     tens: u8,
     rounding: Rounding,
@@ -15,9 +15,7 @@ pub(crate) fn float_round_tens(
         (Rounding::HalfAwayFromZero, DecimalsRule::Exact, ZeroSign::Kept) => {
             "CASE WHEN ABS(#) < {2} THEN # * 0 WHEN ABS(#) < 9007199254740992 THEN ROUND(#, -{0}) WHEN ABS(#) < 1e30 AND ABS(# % {1}) >= {2} THEN # + (SIGN(#) * {1} - # % {1}) WHEN ABS(#) < 1e30 THEN # - # % {1} ELSE # END"
         }
-        (Rounding::HalfAwayFromZero, DecimalsRule::ShortestText, ZeroSign::Dropped) => {
-            "ROUND(#, -{0})"
-        }
+        (Rounding::HalfAwayFromZero, DecimalsRule::AnyText, ZeroSign::Dropped) => "ROUND(#, -{0})",
         (Rounding::HalfAwayFromZero, DecimalsRule::Exact, ZeroSign::Dropped) if tens == 1 => {
             "ROUND(#, -{0})"
         }

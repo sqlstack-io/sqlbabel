@@ -7,6 +7,7 @@ from typing import Any
 
 from scripts.form_requirements.constants import (
     ADD,
+    ANY_TEXT,
     EXACT_NUMBER,
     MULTIPLY,
     NEAREST_PRODUCT,
@@ -898,6 +899,13 @@ ROUNDS_BY: dict[str, tuple[str, str]] = {
     "databricks": (EXACT_NUMBER, KEEPS_SIGN),
     "postgres": (SHORTEST_TEXT, DROPS_SIGN),
     "snowflake": (NEAREST_PRODUCT, DROPS_SIGN),
+}
+TENS_BY: dict[str, str] = {
+    "bigquery": EXACT_NUMBER,
+    "clickhouse": SHORTEST_TEXT,
+    "duckdb": SHORTEST_TEXT,
+    "postgres": EXACT_NUMBER,
+    "snowflake": EXACT_NUMBER,
 }
 ZERO_SIGN: str = "sign of a zero on BigQuery"
 ZERO_SIGN_INSIDE: str = "number changed by the sign of a zero on BigQuery"

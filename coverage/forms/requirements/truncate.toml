@@ -2115,5 +2115,5 @@ constant_type = "int64"
 on_zero = "infinity or NaN"
 past = "infinity or zero"
 types = [
-  { a = "float64", inner = "float64", result = "float64" },
+  { a = "float64", inner = "float64", as_float = { "1" = "nearest" }, result = "float64" },
 ]

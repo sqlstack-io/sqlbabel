@@ -696,6 +696,7 @@ fn decimals_rule(rule: DecimalsRule) -> &'static str {
     match rule {
         DecimalsRule::Exact => "the exact number",
         DecimalsRule::ShortestText => "the shortest text",
+        DecimalsRule::AnyText => "a text of the number",
         DecimalsRule::Product => "the product",
         DecimalsRule::NearestProduct => "the nearest product",
     }

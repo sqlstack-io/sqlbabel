@@ -8,6 +8,7 @@ from fractions import Fraction
 
 from scripts.form_requirements._helpers.rounded import rounded
 from scripts.form_requirements.constants import (
+    ANY_TEXT,
     EXACT_NUMBER,
     NEAREST_PRODUCT,
     SHORTEST_TEXT,
@@ -15,11 +16,11 @@ from scripts.form_requirements.constants import (
 
 
 def rounded_decimals(*, value: float, decimals: int, rule: str, rounding: str) -> float:
-    """A zero keeps the value's sign. Below none, `decimals` are tens, which two rules round to."""
+    """A zero keeps the value's sign. `decimals` below 0 are tens, and any text is the shortest."""
     if not math.isfinite(value):
         return value
     size: float = abs(value)
-    if rule in (EXACT_NUMBER, SHORTEST_TEXT):
+    if rule in (EXACT_NUMBER, SHORTEST_TEXT, ANY_TEXT):
         exact: Fraction = Fraction(size) if rule == EXACT_NUMBER else Fraction(repr(size))
         cut: Fraction = rounded(value=exact, decimals=decimals, rounding=rounding)
         return math.copysign(float(cut), value)

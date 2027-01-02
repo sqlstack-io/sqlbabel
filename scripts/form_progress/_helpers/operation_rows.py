@@ -198,7 +198,9 @@ def _tens_rows(*, requirement: Requirement, step: Step) -> list[Row]:
     beside: tuple[str, ...] = (repr(float(alone)),) * (len(kinds) - 1)
     if isinstance(kinds[0], FloatType) and kinds[0] == kinds[-1]:
         return [(value, *beside) for value in tens_edges(tens=-step.settings[DIGITS])]
-    rows: list[Row] = [(str(sign * number),) for number in WHOLE_TENS for sign in (1, -1)]
+    rows: list[Row] = []
+    for number in WHOLE_TENS:
+        rows += [(str(number),), (str(-number),)]
     return [row for row in rows if not beside and are_held(requirement=requirement, row=row)]
 
 

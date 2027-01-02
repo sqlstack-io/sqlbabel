@@ -147,7 +147,7 @@ pub(crate) fn rounded_once(
     recipe(other).map(|_| (other, LONG_DIGITS))
 }
 
-/// A rounding to tens by the exact number, or one to decimals in the first way that `recipe` writes, the nearest to the others first.
+/// A rounding to tens by the shortest text or the exact number, or one to decimals in the first way that `recipe` writes, the nearest to the others first.
 pub(crate) fn rounded_elsewhere(
     operation: Operation,
     recipe: fn(Operation) -> Option<Vec<Piece>>,
@@ -155,17 +155,20 @@ pub(crate) fn rounded_elsewhere(
     if let Operation::FloatRoundTens {
         tens,
         rounding,
-        rule: DecimalsRule::ShortestText,
+        rule: DecimalsRule::AnyText,
         zero,
     } = operation
     {
-        let other = Operation::FloatRoundTens {
-            tens,
-            rounding,
-            rule: DecimalsRule::Exact,
-            zero,
-        };
-        return recipe(other).map(|_| (other, ROUNDED_HALVES));
+        return [DecimalsRule::ShortestText, DecimalsRule::Exact]
+            .into_iter()
+            .map(|rule| Operation::FloatRoundTens {
+                tens,
+                rounding,
+                rule,
+                zero,
+            })
+            .find(|other| recipe(*other).is_some())
+            .map(|other| (other, ROUNDED_HALVES));
     }
     let Operation::FloatRoundDecimals {
         width, decimals, ..

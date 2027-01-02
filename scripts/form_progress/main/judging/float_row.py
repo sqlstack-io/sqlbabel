@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from scripts.form_progress._helpers.floats import float_answer, is_answer
 from scripts.form_progress._helpers.meaning import values_of
-from scripts.form_progress._helpers.steps import kind_of
+from scripts.form_progress._helpers.steps import kind_of, steps_of
 from scripts.form_progress.constants import (
+    ANY_TEXT,
     EXACT,
     FLOAT_LIMITS,
     HIDDEN_LIMITS,
@@ -19,6 +20,7 @@ from scripts.form_progress.constants import (
     OUT_OF_RANGE,
     OVERFLOW_DIFFERS,
     ROOT_PAST_LIMITS,
+    RULE,
     TOO_LARGE,
     TRUTHS,
     WRAPPED,
@@ -47,6 +49,15 @@ def float_row(
     """What the two answers to one row are. Most are compared to the last bit."""
     own, theirs = pair
     target: str = target_warehouse or requirement.warehouse
+    is_any_text: bool = any(
+        step.settings.get(RULE) == ANY_TEXT for step in steps_of(requirement.asks)
+    )
+    if (
+        is_any_text
+        and target != requirement.warehouse
+        and not rounded_by(requirement=requirement, warehouse=target, differences=differences)
+    ):
+        return WRONG
     if not isinstance(own, dict) and must_fail(
         operand=requirement.asks,
         values=values_of(requirement=requirement, row=row),

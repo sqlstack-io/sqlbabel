@@ -2685,7 +2685,7 @@ constant_type = "int64"
 on_zero = "infinity or NaN"
 past = "infinity or zero"
 types = [
-  { a = "float64", inner = "float64", result = "float64" },
+  { a = "float64", inner = "float64", as_float = { "1" = "nearest" }, result = "float64" },
 ]
 
 [[requirement]]
@@ -2710,7 +2710,7 @@ operation = "round a floating-point number to tens"
 operands = ["a"]
 digits = -2
 rounding = "half away from zero"
-rule = "the shortest text"
+rule = "a text of the number"
 zero = "has no sign"
 types = [
   { a = "float64", result = "float64" },
@@ -2724,7 +2724,7 @@ operation = "round a floating-point number to tens"
 operands = ["a"]
 digits = -3
 rounding = "half away from zero"
-rule = "the shortest text"
+rule = "a text of the number"
 zero = "has no sign"
 types = [
   { a = "float64", result = "float64" },
@@ -2738,7 +2738,7 @@ operation = "round a floating-point number to tens"
 operands = ["a"]
 digits = -4
 rounding = "half away from zero"
-rule = "the shortest text"
+rule = "a text of the number"
 zero = "has no sign"
 types = [
   { a = "float64", result = "float64" },
@@ -2752,7 +2752,7 @@ operation = "round a floating-point number to tens"
 operands = ["a"]
 digits = -5
 rounding = "half away from zero"
-rule = "the shortest text"
+rule = "a text of the number"
 zero = "has no sign"
 types = [
   { a = "float64", result = "float64" },
@@ -2766,7 +2766,7 @@ operation = "round a floating-point number to tens"
 operands = ["a"]
 digits = -6
 rounding = "half away from zero"
-rule = "the shortest text"
+rule = "a text of the number"
 zero = "has no sign"
 types = [
   { a = "float64", result = "float64" },
@@ -2780,7 +2780,7 @@ operation = "round a floating-point number to tens"
 operands = ["a"]
 digits = -7
 rounding = "half away from zero"
-rule = "the shortest text"
+rule = "a text of the number"
 zero = "has no sign"
 types = [
   { a = "float64", result = "float64" },
@@ -2794,7 +2794,7 @@ operation = "round a floating-point number to tens"
 operands = ["a"]
 digits = -8
 rounding = "half away from zero"
-rule = "the shortest text"
+rule = "a text of the number"
 zero = "has no sign"
 types = [
   { a = "float64", result = "float64" },
@@ -2808,7 +2808,7 @@ operation = "round a floating-point number to tens"
 operands = ["a"]
 digits = -9
 rounding = "half away from zero"
-rule = "the shortest text"
+rule = "a text of the number"
 zero = "has no sign"
 types = [
   { a = "float64", result = "float64" },
@@ -2844,7 +2844,7 @@ warehouse = "databricks"
 features = ["db.functions.round"]
 sql = "round(a, -2) * b"
 operation = "multiply floating-point numbers"
-operands = [{ operation = "round a floating-point number to tens", operands = ["a"], digits = -2, rounding = "half away from zero", rule = "the shortest text", zero = "has no sign" }, "b"]
+operands = [{ operation = "round a floating-point number to tens", operands = ["a"], digits = -2, rounding = "half away from zero", rule = "a text of the number", zero = "has no sign" }, "b"]
 past = "infinity or zero"
 types = [
   { a = "float64", b = "float64", inner = "float64", result = "float64" },

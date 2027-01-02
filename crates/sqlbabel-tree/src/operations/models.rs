@@ -352,7 +352,7 @@ pub enum Operation {
         tens: u8,
         /// Halves away from zero, or toward zero.
         rounding: Rounding,
-        /// Which number is rounded: the exact one or the shortest text. They differ only from 2 to the 53rd on, and never for a power of 1.
+        /// Which number is rounded: the exact one or a text of it. They differ only from 2 to the 53rd on, and never for a power of 1.
         rule: DecimalsRule,
         /// The sign of an answer that is zero.
         zero: ZeroSign,
@@ -707,6 +707,8 @@ pub enum DecimalsRule {
     Exact,
     /// The shortest decimal text that reads back as the number, as Databricks does.
     ShortestText,
+    /// A decimal text that reads back as the number, as Databricks does for hundreds and up. From 2 to the 53rd on it has no one text: a stored row uses the shortest, and a row written in the query often the exact number. So no other warehouse's SQL is the same.
+    AnyText,
     /// The number times a power of ten, rounded once to 64 bits, as DuckDB does. Where that is a half that the exact product is below, it goes toward zero. The whole number is divided again. A product too large leaves the number as it is.
     Product,
     /// The same without looking at the exact product, as Snowflake does, for a number below 2 to the 52nd. A larger one stays as it is. No reader gives it: it is what Snowflake has in place of the others.
