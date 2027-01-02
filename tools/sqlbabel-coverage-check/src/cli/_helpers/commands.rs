@@ -779,7 +779,19 @@ pub(crate) fn translation(
     });
     let _ = std::fs::remove_dir_all(&work);
     let report: TranslationReport = report.map_err(fail)?;
-    let mut text: Vec<String> = vec![tally_line("total", &report.total)];
+    let declared = report
+        .cases
+        .iter()
+        .filter(|case| case.census_schema)
+        .count();
+    let mut text: Vec<String> = vec![
+        format!(
+            "Conversion only, rows not compared. Cases with census table declarations: {declared}; \
+             without: {} (inline fixtures or syntax probes).",
+            report.cases.len() - declared
+        ),
+        tally_line("total", &report.total),
+    ];
     text.extend(
         report
             .families

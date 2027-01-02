@@ -9,6 +9,10 @@ sidebar:
 file that doesn't convert, then a short summary. Its exit status tells CI whether everything
 converts.
 
+When a Snowflake project supplies table definitions, census checks **statements over declared
+tables**. It counts files that convert without running the SQL. The [translation catalogue](/docs/coverage/)
+measures **forms over an inline fixture** separately.
+
 ## Usage
 
 ```bash

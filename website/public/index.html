@@ -179,7 +179,7 @@ FROM "ORDERS"
 							<div class="step-text">
 								<span class="num">05 · Measure a project</span>
 								<h3>See what a whole project needs</h3>
-								<p>Point it at compiled SQL, such as dbt's target/compiled, to see which files convert and what blocks the rest.</p>
+								<p>Run a census on compiled SQL with project declarations. It checks conversion only, without comparing rows.</p>
 								<p class="more"><a href="/docs/cli/census/">Run a census →</a></p>
 							</div>
 <pre class="terminal" data-example="census"><span class="cmd">sqlbabel census models --no-config --chain-models</span>
@@ -231,7 +231,7 @@ conversion.converted          <span class="cm"># True</span></pre>
 					<div class="grid">
 						<div class="item">
 							<h3>{{SYNTAX_PCT_WHOLE}} of Snowflake syntax verified</h3>
-							<p>{{SYNTAX_VERIFIED}} of {{SYNTAX_FORMS}} documented forms, checked against real Snowflake.</p>
+							<p>{{SYNTAX_VERIFIED}} of {{SYNTAX_FORMS}} documented forms checked against Snowflake syntax examples. This measures parsing only.</p>
 						</div>
 						<!-- figure:TRANSLATION_PCT -->
 						<div class="item">

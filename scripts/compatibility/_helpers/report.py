@@ -127,6 +127,8 @@ def render(data: Row) -> str:
     queries: Row = data["queries"]
     lines: list[str] = [
         f"{data['source']} → DuckDB ({data['format']})",
+        "Translation: forms over an inline fixture. Rows are compared with source recordings.",
+        "Statement counts do not separate declared tables. Verified syntax measures parsing only.",
         json.dumps(data["inputs"], sort_keys=True),
     ]
     for label, value in [

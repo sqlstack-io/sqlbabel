@@ -1,5 +1,7 @@
 # DuckDB translation results measure
 
+This catalogue counts **forms over an inline fixture**. It does not measure statements over declared tables.
+
 Measure DuckDB queries separately for BigQuery and Databricks against `coverage/syntax-duckdb`.
 Both targets use the same source cases, links and obligations. Each has its own recordings,
 limits and baseline. See `coverage/translation/README.md` for the form states.

@@ -514,9 +514,11 @@ head's binary, then `diff BASE HEAD`.
 ## Translation
 
 `syntax-coverage translation --sqlbabel <binary> [--config sqlbabel.toml] [--family <family>]
-[--jobs 4] [--json]` measures what conversion makes of the syntax Snowflake parsed. It never
-changes a coverage verdict. The `sqlbabel` binary must find `libduckdb.so`, for example through
-`LD_LIBRARY_PATH`.
+[--jobs 4] [--json]` measures conversion only. It counts cases with and without census table
+declarations separately. Cases without declarations include inline fixtures and syntax probes
+that have no relation in scope. The command does not compare rows. In JSON, `cases[].census_schema`
+is true when the converter received a census declaration and false otherwise. The `sqlbabel`
+binary must find `libduckdb.so`, for example through `LD_LIBRARY_PATH`.
 
 A case counts when its current receipt phase is `accepted`, `semantic_error` or `runtime_error`
 and it does not expect a rejection. Each counted case runs in its own
@@ -542,7 +544,8 @@ A form's state comes from its counted cases. It is `not_measurable` when Snowfla
 them. It is `needs_schema` or `no_relation_in_scope` when none of its cases is measured. It
 `translates` when every measured case translates. Otherwise it is `by_design` or
 `declared_value_divergence` when every case that does not translate is, and `not_yet_translated`
-otherwise. The headline is "X of Y measurable forms translate", where the measurable forms
+otherwise. The headline "X of Y measurable forms translate" counts each form once across
+both kinds of input. The measurable forms
 exclude not-measurable, needs-schema and no-relation forms, followed by the refusals that block
 the most forms. Results-match stays "not measured: no recorded result" until syntax cases record
 Snowflake rows.

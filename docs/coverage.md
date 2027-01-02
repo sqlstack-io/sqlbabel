@@ -1,5 +1,10 @@
 # Evidence coverage
 
+`syntax-coverage results` measures **forms over an inline fixture** against recorded results.
+The Snowflake project census checks **statements over declared tables** for conversion.
+[`syntax-coverage translation`](syntax-coverage.md#translation) counts forms across both kinds
+of input without comparing rows. None of these figures predicts another project's conversion rate.
+
 A rule converts only what recorded cases prove. Every case passing is not enough: reviews kept
 finding rules that accepted shapes and values no case recorded, such as GET with a computed key
 starting with `$`, ARRAY_POSITION of `1` among elements written `1.0`, window aggregates over

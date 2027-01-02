@@ -11,7 +11,7 @@
 <h3 align="center">Evidence-backed SQL translation.</h3>
 
 <p align="center">
-  Translate Snowflake, Databricks, BigQuery and Postgres SQL to DuckDB. Every rule is proven against real warehouse results. When SQLBabel won't translate, it tells you exactly why.
+  Convert SQL to DuckDB. Compare results on recorded fixtures or check which statements convert over your declared tables.
   <br>
   <a href="https://sqlbabel.io/">Website</a> ·
   <a href="https://sqlbabel.io/docs/">Docs</a> ·
@@ -27,16 +27,23 @@
 
 SQL that runs on two engines doesn't always return the same answer. NULLs, decimal arithmetic and casts can behave differently.
 
-SQLBabel checks its conversion rules against real results from the source warehouse. It handles those differences deliberately and gives you precise diagnostics when it can't convert a query - not plausible-looking SQL and crossed fingers.
+SQLBabel compares DuckDB rows with source recordings for result checks. Other checks cover parsing, conversion or errors. When it cannot convert a query, it tells you why.
 
 SQLBabel's original Snowflake tokenizer, parser and syntax tree started as a modified fork of [Polyglot](https://github.com/tobilg/polyglot), a Rust SQL transpiler inspired by [SQLGlot](https://github.com/tobymao/sqlglot). The other dialects' parsers, the translation to DuckDB, the typing and the recorded evidence behind them are SQLBabel's own.
 
-- **Proven rules.** Every conversion rule is checked against real results recorded on the warehouse.
+- **Recorded results.** Of 13,466 recorded Snowflake statements, 11,100 matched rows on DuckDB. The 154 marked `shape_only` did not compare DuckDB rows. The checker does not separate reads of declared tables from inline values.
 - **A precise no.** When a query won't translate, you get a code, the exact span and the reason.
 - **Check early.** Catch invalid SQL before it reaches the warehouse.
 - **See what's blocking you.** Scan a SQL project to find what converts and what needs attention.
 - **Choose what to accept.** Allow or refuse each known difference in `sqlbabel.toml`.
 - **Test locally.** Run converted queries on DuckDB against small fixtures, in tests and CI.
+
+## What coverage measures
+
+- **Forms over an inline fixture** count documented SQL features tested with inputs supplied by the case itself. For example, a matching `SUM` over `VALUES` does not show that `SELECT SUM(total) FROM orders` converts.
+- **Statements over declared tables** use table and column types supplied separately from the query. Run `sqlbabel census` on a Snowflake project to check which files convert. It does not compare rows.
+
+Syntax verification measures parsing only. The [Snowflake results catalogue](coverage/translation/README.md) has 69 translatable forms with no measured statement. BigQuery, ClickHouse, Databricks, PostgreSQL and SQLite source results cover inline fixtures only.
 
 ## Get started
 
