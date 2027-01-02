@@ -6,7 +6,6 @@ from scripts.form_progress._helpers.floats import float_answer, is_answer
 from scripts.form_progress._helpers.meaning import values_of
 from scripts.form_progress._helpers.steps import kind_of, steps_of
 from scripts.form_progress.constants import (
-    ANY_TEXT,
     EXACT,
     FLOAT_LIMITS,
     HIDDEN_LIMITS,
@@ -35,6 +34,7 @@ from scripts.form_progress.main.judging.root_past_limits import root_past_limits
 from scripts.form_progress.main.roundings.rounded_by import rounded_by
 from scripts.form_progress.models import Allowance, Requirement, Step, WorkedFloat
 from scripts.form_progress.types import Answer, Operand, Row
+from scripts.form_requirements.constants import ANY_TEXT
 from scripts.form_requirements.models import WholeType
 
 
