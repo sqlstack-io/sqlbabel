@@ -34,14 +34,39 @@ operands = [{ operation = "exact divide", operands = ["a", "b"], on_zero = "erro
 digits = 0
 rounding = "down"
 types = [{ a = [19, 0], b = [19, 0], inner = "by value", result = [20, 0] }]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["round"]
+sql = "round(a / b, -5)"
+operation = "round a PostgreSQL divide"
+operands = [{ operation = "exact divide", operands = ["a", "b"], on_zero = "error", rounding = "half away from zero" }]
+digits = -5
+rounding = "half away from zero"
+types = [{ a = [19, 0], b = [19, 0], inner = "by value", result = [20, 0] }]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["trunc"]
+sql = "trunc(a / b, -5)"
+operation = "round a PostgreSQL divide"
+operands = [{ operation = "exact divide", operands = ["a", "b"], on_zero = "error", rounding = "half away from zero" }]
+digits = -5
+rounding = "toward zero"
+types = [{ a = [19, 0], b = [19, 0], inner = "by value", result = [20, 0] }]
 """
-_ROUND, _FLOOR = parse_requirements(_FILE)
+_ROUND, _FLOOR, _ROUND_TENS, _TRUNC_TENS = parse_requirements(_FILE)
 _NAMED: list[str] = ["PostgreSQL divide rounded twice"]
 # PostgreSQL first rounds it to 2.0050000000000000, which is a half.
 _BELOW_HALF: Row = ("2004999999999999999", "1000000000000000000")
 _BELOW_TWO: Row = ("1999999999999999999", "1000000000000000000")
 # The quotient is 3333333333333333332.666..., and PostgreSQL keeps none of its decimals.
 _NO_DECIMALS: Row = ("9999999999999999998", "3")
+# The quotients are just below 50000 and 100000, which PostgreSQL first rounds them to.
+_BELOW_HALF_STEP: Row = ("4999999999999999999", "100000000000000")
+_ABOVE_HALF_STEP_DOWN: Row = ("-4999999999999999999", "100000000000000")
+_BELOW_STEP: Row = ("999999999999999998", "10000000000000")
+_ABOVE_STEP_DOWN: Row = ("-999999999999999998", "10000000000000")
 
 
 @pytest.mark.parametrize(
@@ -53,6 +78,14 @@ _NO_DECIMALS: Row = ("9999999999999999998", "3")
         OwnFloatTestCase("a floor of the exact one", _FLOOR, _BELOW_TWO, "1", False),
         OwnFloatTestCase("no decimals", _ROUND, _NO_DECIMALS, "3333333333333333333.00", True),
         OwnFloatTestCase("decimals it lost", _ROUND, _NO_DECIMALS, "3333333333333333332.67", False),
+        OwnFloatTestCase("tens, twice", _ROUND_TENS, _BELOW_HALF_STEP, "100000", True),
+        OwnFloatTestCase("tens, once", _ROUND_TENS, _BELOW_HALF_STEP, "0", False),
+        OwnFloatTestCase("tens below 0", _ROUND_TENS, _ABOVE_HALF_STEP_DOWN, "-100000", True),
+        OwnFloatTestCase("tens below 0, once", _ROUND_TENS, _ABOVE_HALF_STEP_DOWN, "0", False),
+        OwnFloatTestCase("tens cut, twice", _TRUNC_TENS, _BELOW_STEP, "100000", True),
+        OwnFloatTestCase("tens cut, once", _TRUNC_TENS, _BELOW_STEP, "0", False),
+        OwnFloatTestCase("tens cut below 0", _TRUNC_TENS, _ABOVE_STEP_DOWN, "-100000", True),
+        OwnFloatTestCase("tens cut below 0, once", _TRUNC_TENS, _ABOVE_STEP_DOWN, "0", False),
         OwnFloatTestCase("a number beside NULL", _ROUND, (None, "3"), "1.00", False),
         OwnFloatTestCase("NULL beside NULL", _ROUND, (None, "3"), None, True),
     ),

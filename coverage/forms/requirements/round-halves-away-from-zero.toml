@@ -2330,3 +2330,15 @@ rounding = "half away from zero"
 types = [
   { a = [18, 2], b = [18, 2], inner = "by value", result = [20, 0], answer_type = "by value" },
 ]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.round"]
+sql = "round(a / b, -5)"
+operation = "round a PostgreSQL divide"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }]
+digits = -5
+rounding = "half away from zero"
+types = [
+  { a = [19, 0], b = [15, 0], inner = "by value", result = [21, 0], answer_type = "by value" },
+]
