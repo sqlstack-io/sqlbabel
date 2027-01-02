@@ -4,18 +4,16 @@ from __future__ import annotations
 
 import argparse
 import sys
+from concurrent.futures import Future, ProcessPoolExecutor
 from pathlib import Path
 
 from scripts.form_list._helpers.read import read_form_list
 from scripts.form_list.models import FormList
-from scripts.form_progress._helpers.read import read_answers, read_not_covered, read_requirements
-from scripts.form_progress._helpers.shown import show_requirements
+from scripts.form_progress._helpers.read import read_not_covered, read_requirements
 from scripts.form_progress._helpers.summary import progress_text
-from scripts.form_progress.constants import ANSWERS_DIRECTORY, PROGRESS_FILE, SHOW_FORMS
-from scripts.form_progress.main.progress.requirement_problems import requirement_problems
-from scripts.form_progress.main.progress.work_out import work_out
-from scripts.form_progress.main.rows.required_rows import required_rows
-from scripts.form_progress.models import NotCovered, Progress, Requirement
+from scripts.form_progress.constants import PROGRESS_FILE, SHOW_FORMS
+from scripts.form_progress.main.progress.check_form import check_form
+from scripts.form_progress.models import Progress, Requirement
 from scripts.hidden_cases.main.where_it_stands import where_it_stands
 
 
@@ -28,26 +26,28 @@ def run_form_progress(argv: list[str] | None = None) -> int:
     arguments: argparse.Namespace = parser.parse_args(argv)
     root: Path = arguments.root
     form_list: FormList = read_form_list(root=root)
+    requirements: dict[str, tuple[Requirement, ...]] = read_requirements(root=root)
+    with ProcessPoolExecutor() as pool:
+        checks: dict[str, Future[tuple[list[str], Progress]]] = {
+            name: pool.submit(
+                check_form,
+                root=root,
+                program=arguments.show_forms.resolve(),
+                form_list=form_list,
+                name=name,
+                requirements=requirements[name],
+            )
+            for name in sorted(requirements, key=lambda name: -len(requirements[name]))
+        }
     problems: list[str] = []
     progress: dict[str, Progress] = {}
-    not_covered: dict[str, NotCovered] = {}
-    for name, requirements in read_requirements(root=root).items():
-        not_covered[name] = read_not_covered(root=root, name=name)
-        problems += requirement_problems(
-            root=root,
-            program=arguments.show_forms.resolve(),
-            form_list=form_list,
-            name=name,
-            requirements=requirements,
-        )
-        progress[name] = _progress(
-            requirements=requirements,
-            program=arguments.show_forms.resolve(),
-            answers=root / ANSWERS_DIRECTORY / name,
-        )
-        problems += progress[name].problems
+    for name in requirements:
+        found, progress[name] = checks[name].result()
+        problems += found
     text: str = progress_text(
-        forms=len(form_list.forms), progress=progress, not_covered=not_covered
+        forms=len(form_list.forms),
+        progress=progress,
+        not_covered={name: read_not_covered(root=root, name=name) for name in requirements},
     )
     path: Path = root / PROGRESS_FILE
     if arguments.update:
@@ -57,15 +57,6 @@ def run_form_progress(argv: list[str] | None = None) -> int:
     return _report(
         problems=problems,
         standings={name: where_it_stands(root=root, form=name) for name in progress},
-    )
-
-
-def _progress(*, requirements: tuple[Requirement, ...], program: Path, answers: Path) -> Progress:
-    return work_out(
-        requirements=requirements,
-        asked=tuple(required_rows(requirement) for requirement in requirements),
-        shown=show_requirements(program=program, requirements=requirements),
-        answers=read_answers(directory=answers),
     )
 
 

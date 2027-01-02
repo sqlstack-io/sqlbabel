@@ -7,6 +7,7 @@ import struct
 from collections.abc import Callable
 from decimal import Context, Decimal
 from fractions import Fraction
+from functools import cache
 
 from scripts.form_requirements.constants import (
     DIGITS_OF,
@@ -52,6 +53,7 @@ def nearest_float(*, value: Fraction, kind: FloatType) -> float:
     return float(found) or (-0.0 if value < 0 else 0.0)
 
 
+@cache
 def float_of(*, text: str, kind: FloatType) -> float:
     """The number a warehouse wrote as `text`."""
     number: float = float(text)
