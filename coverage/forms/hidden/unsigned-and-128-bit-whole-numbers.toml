@@ -75,3 +75,27 @@ answers = "97f352afd6a8a54aa7401cf7d27417317e7f269008b69087155ac1d617c78cd7"
 source = "8043808a193c77a3764322f5a1e1274332d173aeeff78dfdd86a9407c1ef67be"
 readers = { "clickhouse" = { read = 1 } }
 directions = { "clickhouse to snowflake" = { known_difference = 1 }, "clickhouse to databricks" = { known_difference = 1 }, "clickhouse to bigquery" = { known_difference = 1 }, "clickhouse to postgres" = { known_difference = 1 }, "clickhouse to clickhouse" = { exact = 1 }, "clickhouse to duckdb" = { known_difference = 1 } }
+
+[[entry]]
+kind = "result"
+sealed = "329d0c45d74c2288a3ddf61f8320e257b2020b230136fccc3c88fac06df7d6d1"
+head = "9e0dae4d09a3584327a0e53ad6909d0dc425f6e6"
+outcome = "passed"
+problems = 0
+made = "037da9ebce8741ad5a77a98624705e54442f1fb63fa23b0146bcb3539b9294e7"
+answers = "97f352afd6a8a54aa7401cf7d27417317e7f269008b69087155ac1d617c78cd7"
+source = "717ed8f6f80f8a6d5f13f7c29e4f8dc7474f1d25490d288ddf9e7fb559ddd436"
+readers = { "clickhouse" = { read = 1 } }
+directions = { "clickhouse to snowflake" = { known_difference = 1 }, "clickhouse to databricks" = { known_difference = 1 }, "clickhouse to bigquery" = { known_difference = 1 }, "clickhouse to postgres" = { known_difference = 1 }, "clickhouse to clickhouse" = { exact = 1 }, "clickhouse to duckdb" = { known_difference = 1 } }
+
+[[entry]]
+kind = "result"
+sealed = "329d0c45d74c2288a3ddf61f8320e257b2020b230136fccc3c88fac06df7d6d1"
+head = "7a8756a0b3cba989aec83a097696f8b48394db40"
+outcome = "passed"
+problems = 0
+made = "037da9ebce8741ad5a77a98624705e54442f1fb63fa23b0146bcb3539b9294e7"
+answers = "97f352afd6a8a54aa7401cf7d27417317e7f269008b69087155ac1d617c78cd7"
+source = "f892812f676d6b155d1e1e9da4755c10ad9b738b7b1fa120eb98038e250a7df8"
+readers = { "clickhouse" = { read = 1 } }
+directions = { "clickhouse to snowflake" = { known_difference = 1 }, "clickhouse to databricks" = { known_difference = 1 }, "clickhouse to bigquery" = { known_difference = 1 }, "clickhouse to postgres" = { known_difference = 1 }, "clickhouse to clickhouse" = { exact = 1 }, "clickhouse to duckdb" = { known_difference = 1 } }

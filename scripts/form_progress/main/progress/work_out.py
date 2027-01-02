@@ -81,7 +81,8 @@ def _reader_outcome(
     if own is None or not set(rows) <= own.answers.keys():
         return NOT_TESTED
     if any(
-        not is_true_to_tree(requirement=requirement, row=row, own=own.answers[row]) for row in rows
+        not is_true_to_tree(requirement=requirement, row=row, own=own.answers[row], rows=rows)
+        for row in rows
     ):
         return WRONG
     return READ

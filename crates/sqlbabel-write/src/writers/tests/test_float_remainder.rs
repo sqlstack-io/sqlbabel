@@ -5,7 +5,7 @@ use sqlbabel_tree::tree::models::{Node, Value};
 use sqlbabel_tree::writing::errors::Refusal;
 use sqlbabel_tree::writing::models::Warehouse;
 
-use crate::writers::constants::FLOAT_LIMITS;
+use crate::writers::constants::{FLOAT_LIMITS, ZERO_SIGN};
 use crate::writers::main::write::write;
 use crate::writers::models::Differences;
 use crate::writers::tests::helpers::{DIGIT, as_float, float_remainder, plain_column};
@@ -60,11 +60,11 @@ fn given_a_floating_point_remainder_when_writing_then_the_two_rules_never_stand_
             }),
         },
         DifferenceTestCase {
-            description: "BigQuery is exact over a written power of two",
+            description: "BigQuery gives the same number over a written power of two",
             node: by_eight(3),
             warehouse: Warehouse::BigQuery,
             allowed: Differences::Refused,
-            expected_differences: Ok(vec![]),
+            expected_differences: Ok(vec![ZERO_SIGN]),
         },
         DifferenceTestCase {
             description: "ClickHouse has none, and no difference allows one",
@@ -184,7 +184,7 @@ fn given_a_floating_point_remainder_when_writing_then_the_two_rules_never_stand_
             node: divided(),
             warehouse: Warehouse::BigQuery,
             allowed: Differences::Refused,
-            expected_differences: Ok(vec![FLOAT_LIMITS]),
+            expected_differences: Ok(vec![FLOAT_LIMITS, ZERO_SIGN]),
         },
     ];
 

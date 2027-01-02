@@ -630,7 +630,8 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
             ..
         }
         | Operation::SeededRandom(_)
-        | Operation::MayHideFailure(_) => operation,
+        | Operation::MayHideFailure(_)
+        | Operation::MayLoseZeroSign => operation,
     }
 }
 
@@ -712,7 +713,8 @@ pub(crate) fn written_type(node: &Node) -> Option<DecimalType> {
         | Operation::Extreme { .. }
         | Operation::ToFloat { .. }
         | Operation::SeededRandom(_)
-        | Operation::MayHideFailure(_) => None,
+        | Operation::MayHideFailure(_)
+        | Operation::MayLoseZeroSign => None,
     }
 }
 

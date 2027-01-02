@@ -14,3 +14,5 @@ mod test_rounded_quotient;
 mod test_types;
 #[path = "tests/test_write.rs"]
 mod test_write;
+#[path = "tests/test_zero_sign.rs"]
+mod test_zero_sign;

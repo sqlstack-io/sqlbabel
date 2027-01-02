@@ -636,6 +636,12 @@ BESIDE_ZERO: str = "beside zero or NULL"
 BESIDE_NULL: str = "beside NULL"
 BESIDE_NULL_NOT_ZERO: str = "beside NULL, not beside zero"
 MAY_HIDE: str = "failure that may go unnoticed"
+MAY_LOSE_SIGN: str = "zero that may lose its sign"
+ANY_OTHER: str = "any other warehouse"
+PLUS: str = "plus"
+MINUS: str = "minus"
+BOTH_ZEROS: frozenset[str] = frozenset({PLUS, MINUS})
+MINUS_ZEROS: frozenset[str] = frozenset({"-0", "-0.0", "-0.0e0"})
 WHOLE_OPERATIONS: dict[str, str] = {
     "add whole numbers": ADD,
     "subtract whole numbers": SUBTRACT,
@@ -688,6 +694,7 @@ ZERO_OR_TOO_LARGE: str = "zero, also when too large"
 ANSWERS_TOO_LARGE: tuple[str, ...] = (NULL_OR_TOO_LARGE, ZERO_OR_TOO_LARGE)
 SAFE_ON_ZERO: tuple[str, ...] = (NULL_ON_ZERO, ZERO, ZERO_EVEN_FOR_NULL)
 ERROR_UNLESS_NAN: str = "error unless NaN"
+INFINITY: str = "infinity"
 INFINITY_OR_NAN: str = "infinity or NaN"
 INFINITY_OR_ZERO: str = "infinity or zero"
 ERROR_OR_ZERO: str = "error or zero"
@@ -852,6 +859,18 @@ ROUNDS_BY: dict[str, tuple[str, str]] = {
     "postgres": (SHORTEST_TEXT, DROPS_SIGN),
     "snowflake": (NEAREST_PRODUCT, DROPS_SIGN),
 }
+ZERO_SIGN: str = "sign of a zero on BigQuery"
+ZERO_SIGN_INSIDE: str = "number changed by the sign of a zero on BigQuery"
+ZERO_SIGNS: frozenset[str] = frozenset({ZERO_SIGN, ZERO_SIGN_INSIDE})
+PASSES_ZERO_ON: tuple[str, ...] = (SIGN_FLOAT, SQUARE_ROOT, LOG_OF_ONE_PLUS, ERROR_FUNCTION)
+NO_ZERO_ANSWERS: tuple[str, ...] = (
+    *FLOAT_CHECKS,
+    TRUTH_AS_NUMBER,
+    BUCKET_FLOAT,
+    ROUND_TO_BIGINT,
+    SECANT,
+    COSECANT,
+)
 LONG_DIGITS: str = "last bit of a long ClickHouse number"
 OVERFLOWS: frozenset[str] = frozenset({TOO_LARGE, TOO_LARGE_ELSEWHERE})
 FEWEST_DECIMALS: int = 16

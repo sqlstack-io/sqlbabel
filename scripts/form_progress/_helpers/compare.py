@@ -49,6 +49,7 @@ from scripts.form_progress.constants import (
     WRAPPED,
     WRAPPED_ROUNDING,
     WRONG,
+    ZERO_SIGNS,
 )
 from scripts.form_progress.main.casts.judge_cast_row import judge_cast_row
 from scripts.form_progress.main.judging.child_fails import child_fails
@@ -63,6 +64,8 @@ from scripts.form_progress.main.judging.too_large_elsewhere import is_too_large_
 from scripts.form_progress.main.roots.judge_decimal_root import judge_decimal_root
 from scripts.form_progress.main.roundings.judge_rounded_twice import judge_rounded_twice
 from scripts.form_progress.main.seeded.seeded_outcome import seeded_outcome
+from scripts.form_progress.main.zeros.with_right_zeros import with_right_zeros
+from scripts.form_progress.main.zeros.zero_sign_names import zero_sign_names
 from scripts.form_progress.models import (
     AnswerFile,
     Requirement,
@@ -104,36 +107,46 @@ def direction_outcome(
     if own is None or theirs is None or not set(rows) <= own.answers.keys() & theirs.answers.keys():
         return NOT_TESTED
     differences: list[str] = [str(name) for name in written.get("differences", [])]
+    zeros: frozenset[str] = zero_sign_names(requirement=requirement, target=target)
+    if ZERO_SIGNS.intersection(differences) != zeros:
+        return WRONG
+    differences = [name for name in differences if name not in zeros]
+    pairs: dict[Row, tuple[Answer, Answer]] = with_right_zeros(
+        requirement=requirement,
+        pairs={row: (own.answers[row], theirs.answers[row]) for row in rows},
+        target=target,
+        differences=differences,
+    )
     overflows: bool = False
     if isinstance(requirement.asks, Step) and requirement.asks.operation == WHOLE_DIGITS:
         return _text_outcome(
             requirement=requirement,
             step=requirement.asks,
-            pairs={row: (own.answers[row], theirs.answers[row]) for row in rows},
+            pairs=pairs,
             differences=differences,
             target=target,
         )
     is_float: bool = is_float_answer(operand=requirement.asks, requirement=requirement)
-    for row in rows:
+    for row, pair in pairs.items():
         if requirement.warehouse != target:
             is_right: bool | None = judge_cast_row(
                 requirement=requirement,
                 row=row,
-                pair=(own.answers[row], theirs.answers[row]),
+                pair=pair,
                 differences=differences,
             )
             if is_right is None:
                 is_right = judge_rounded_twice(
                     requirement=requirement,
                     row=row,
-                    pair=(own.answers[row], theirs.answers[row]),
+                    pair=pair,
                     differences=differences,
                 )
             if is_right is None:
                 is_right = judge_decimal_root(
                     requirement=requirement,
                     row=row,
-                    pair=(own.answers[row], theirs.answers[row]),
+                    pair=pair,
                     differences=differences,
                     target=target,
                 )
@@ -145,7 +158,7 @@ def direction_outcome(
             outcome: str = float_row(
                 requirement=requirement,
                 row=row,
-                pair=(own.answers[row], theirs.answers[row]),
+                pair=pair,
                 differences=[name for name in differences if name in MISSED_FAILURES]
                 if requirement.warehouse == target
                 else differences,
@@ -155,7 +168,6 @@ def direction_outcome(
                 return WRONG
             overflows = overflows or outcome == OVERFLOW_DIFFERS
             continue
-        pair: tuple[Answer, Answer] = (own.answers[row], theirs.answers[row])
         if common_failure(requirement=requirement, row=row, named=differences):
             if not is_common_answered(
                 requirement=requirement, row=row, theirs=pair[1], target=target
@@ -193,7 +205,7 @@ def direction_outcome(
             requirement=requirement, row=row, pair=pair, target=target, differences=differences
         ):
             return WRONG
-    others: bool = any(name not in OVERFLOWS for name in differences)
+    others: bool = bool(zeros) or any(name not in OVERFLOWS for name in differences)
     if overflows:
         return BOTH_DIFFER if others else OVERFLOW_DIFFERS
     return KNOWN_DIFFERENCE if others else EXACT

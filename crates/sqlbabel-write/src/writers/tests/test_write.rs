@@ -845,21 +845,24 @@ fn given_a_power_or_a_maths_function_when_writing_then_its_last_digits_are_named
     let test_cases = [
         DifferenceTestCase {
             description: "the warehouses' last digits can differ, which is named",
-            node: float_power(),
+            node: float_power(plain_column("a"), plain_column("b")),
             warehouse: Warehouse::ClickHouse,
             allowed: Differences::Allowed,
             expected_differences: Ok(vec![POWER_DIGITS]),
         },
         DifferenceTestCase {
             description: "strict refuses that and names it",
-            node: float_power(),
+            node: float_power(plain_column("a"), plain_column("b")),
             warehouse: Warehouse::DuckDb,
             allowed: Differences::Refused,
             expected_differences: refused(),
         },
         DifferenceTestCase {
             description: "a calculation could make the gap larger",
-            node: float_divide(plain_column("a"), float_power()),
+            node: float_divide(
+                plain_column("a"),
+                float_power(plain_column("a"), plain_column("b")),
+            ),
             warehouse: Warehouse::DuckDb,
             allowed: Differences::Allowed,
             expected_differences: Err(Refusal::NoRecipe {
@@ -939,7 +942,7 @@ fn given_a_power_or_a_maths_function_when_writing_then_its_last_digits_are_named
             node: float_divide(
                 Node::Operation {
                     operation: Operation::MayHideFailure(Hides::BesideNull),
-                    operands: vec![float_power()],
+                    operands: vec![float_power(plain_column("a"), plain_column("b"))],
                 },
                 plain_column("a"),
             ),
