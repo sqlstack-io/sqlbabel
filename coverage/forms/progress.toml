@@ -250,12 +250,12 @@ duckdb = {}
 "duckdb to duckdb" = {}
 
 [ceiling.not_covered]
-"a Databricks 32-bit column given digits, such as ceil(a, 2)" = "it is cast to a decimal first, and that cast was not measured for 32 bits"
+"a Databricks 32-bit column given more digits before the point than it has, such as ceil(a, -8)" = "the answer is 0 or a number longer than the column holds, and decimals refuse it too"
 "a calculation around or inside Databricks ceil(a, 2) of a floating-point column" = "not measured; only a column alone was"
 
 [ceiling.readers]
 snowflake = { read = 41 }
-databricks = { read = 71 }
+databricks = { read = 83 }
 bigquery = { read = 24 }
 postgres = { read = 32 }
 clickhouse = { read = 83 }
@@ -268,12 +268,12 @@ duckdb = { read = 27 }
 "snowflake to postgres" = { exact = 30, known_difference = 9, overflow_differs = 1, known_difference_and_overflow_differs = 1 }
 "snowflake to clickhouse" = { exact = 38, overflow_differs = 2, known_difference_and_overflow_differs = 1 }
 "snowflake to duckdb" = { exact = 39, overflow_differs = 1, known_difference_and_overflow_differs = 1 }
-"databricks to snowflake" = { exact = 69, overflow_differs = 2 }
-"databricks to databricks" = { exact = 71 }
-"databricks to bigquery" = { exact = 57, known_difference = 1, overflow_differs = 13 }
-"databricks to postgres" = { exact = 70, known_difference = 1 }
-"databricks to clickhouse" = { exact = 58, overflow_differs = 13 }
-"databricks to duckdb" = { exact = 71 }
+"databricks to snowflake" = { exact = 81, overflow_differs = 2 }
+"databricks to databricks" = { exact = 83 }
+"databricks to bigquery" = { exact = 57, known_difference = 1, overflow_differs = 25 }
+"databricks to postgres" = { exact = 82, known_difference = 1 }
+"databricks to clickhouse" = { exact = 58, overflow_differs = 25 }
+"databricks to duckdb" = { exact = 83 }
 "bigquery to snowflake" = { exact = 17, known_difference = 7 }
 "bigquery to databricks" = { exact = 17, known_difference = 7 }
 "bigquery to bigquery" = { exact = 24 }
@@ -793,12 +793,12 @@ duckdb = {}
 "duckdb to duckdb" = {}
 
 [floor.not_covered]
-"a Databricks 32-bit column given digits, such as floor(a, 2)" = "it is cast to a decimal first, and that cast was not measured for 32 bits"
+"a Databricks 32-bit column given more digits before the point than it has, such as floor(a, -8)" = "the answer is 0 or a number longer than the column holds, and decimals refuse it too"
 "a calculation around or inside Databricks floor(a, 2) of a floating-point column" = "not measured; only a column alone was"
 
 [floor.readers]
 snowflake = { read = 41 }
-databricks = { read = 65 }
+databricks = { read = 77 }
 bigquery = { read = 22 }
 postgres = { read = 30 }
 clickhouse = { read = 77 }
@@ -811,12 +811,12 @@ duckdb = { read = 30 }
 "snowflake to postgres" = { exact = 30, known_difference = 9, overflow_differs = 1, known_difference_and_overflow_differs = 1 }
 "snowflake to clickhouse" = { exact = 38, overflow_differs = 2, known_difference_and_overflow_differs = 1 }
 "snowflake to duckdb" = { exact = 39, overflow_differs = 1, known_difference_and_overflow_differs = 1 }
-"databricks to snowflake" = { exact = 63, overflow_differs = 2 }
-"databricks to databricks" = { exact = 65 }
-"databricks to bigquery" = { exact = 51, known_difference = 1, overflow_differs = 13 }
-"databricks to postgres" = { exact = 64, known_difference = 1 }
-"databricks to clickhouse" = { exact = 52, overflow_differs = 13 }
-"databricks to duckdb" = { exact = 65 }
+"databricks to snowflake" = { exact = 75, overflow_differs = 2 }
+"databricks to databricks" = { exact = 77 }
+"databricks to bigquery" = { exact = 51, known_difference = 1, overflow_differs = 25 }
+"databricks to postgres" = { exact = 76, known_difference = 1 }
+"databricks to clickhouse" = { exact = 52, overflow_differs = 25 }
+"databricks to duckdb" = { exact = 77 }
 "bigquery to snowflake" = { exact = 18, known_difference = 4 }
 "bigquery to databricks" = { exact = 18, known_difference = 4 }
 "bigquery to bigquery" = { exact = 22 }

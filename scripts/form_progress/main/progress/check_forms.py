@@ -1,7 +1,8 @@
-"""One form, checked against its requirements and the real answers."""
+"""Every form, checked against its requirements and the real answers."""
 
 from __future__ import annotations
 
+from concurrent.futures import Future, ProcessPoolExecutor
 from pathlib import Path
 
 from scripts.form_list.models import FormList
@@ -14,7 +15,30 @@ from scripts.form_progress.main.rows.required_rows import required_rows
 from scripts.form_progress.models import Progress, Requirement
 
 
-def check_form(
+def check_forms(
+    *,
+    root: Path,
+    program: Path,
+    form_list: FormList,
+    requirements: dict[str, tuple[Requirement, ...]],
+) -> dict[str, tuple[list[str], Progress]]:
+    """The problems and progress of each form. The largest start first, one on every core."""
+    with ProcessPoolExecutor() as pool:
+        checks: dict[str, Future[tuple[list[str], Progress]]] = {
+            name: pool.submit(
+                _check_form,
+                root=root,
+                program=program,
+                form_list=form_list,
+                name=name,
+                requirements=requirements[name],
+            )
+            for name in sorted(requirements, key=lambda name: -len(requirements[name]))
+        }
+    return {name: checks[name].result() for name in requirements}
+
+
+def _check_form(
     *,
     root: Path,
     program: Path,
@@ -22,7 +46,6 @@ def check_form(
     name: str,
     requirements: tuple[Requirement, ...],
 ) -> tuple[list[str], Progress]:
-    """Every problem of the form, and how far it has come."""
     progress: Progress = work_out(
         requirements=requirements,
         asked=tuple(required_rows(requirement) for requirement in requirements),

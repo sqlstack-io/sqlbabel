@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import sys
-from concurrent.futures import Future, ProcessPoolExecutor
 from pathlib import Path
 
 from scripts.form_list._helpers.read import read_form_list
@@ -12,7 +11,7 @@ from scripts.form_list.models import FormList
 from scripts.form_progress._helpers.read import read_not_covered, read_requirements
 from scripts.form_progress._helpers.summary import progress_text
 from scripts.form_progress.constants import PROGRESS_FILE, SHOW_FORMS
-from scripts.form_progress.main.progress.check_form import check_form
+from scripts.form_progress.main.progress.check_forms import check_forms
 from scripts.form_progress.models import Progress, Requirement
 from scripts.hidden_cases.main.where_it_stands import where_it_stands
 
@@ -27,23 +26,16 @@ def run_form_progress(argv: list[str] | None = None) -> int:
     root: Path = arguments.root
     form_list: FormList = read_form_list(root=root)
     requirements: dict[str, tuple[Requirement, ...]] = read_requirements(root=root)
-    with ProcessPoolExecutor() as pool:
-        checks: dict[str, Future[tuple[list[str], Progress]]] = {
-            name: pool.submit(
-                check_form,
-                root=root,
-                program=arguments.show_forms.resolve(),
-                form_list=form_list,
-                name=name,
-                requirements=requirements[name],
-            )
-            for name in sorted(requirements, key=lambda name: -len(requirements[name]))
-        }
+    checked: dict[str, tuple[list[str], Progress]] = check_forms(
+        root=root,
+        program=arguments.show_forms.resolve(),
+        form_list=form_list,
+        requirements=requirements,
+    )
     problems: list[str] = []
-    progress: dict[str, Progress] = {}
-    for name in requirements:
-        found, progress[name] = checks[name].result()
+    for found, _ in checked.values():
         problems += found
+    progress: dict[str, Progress] = {name: found for name, (_, found) in checked.items()}
     text: str = progress_text(
         forms=len(form_list.forms),
         progress=progress,
