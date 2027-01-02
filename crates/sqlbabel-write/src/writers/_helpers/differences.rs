@@ -18,8 +18,10 @@ use sqlbabel_tree::tree::main::failures::answers_on_zero::answers_on_zero;
 use sqlbabel_tree::tree::main::failures::can_overflow::can_overflow;
 use sqlbabel_tree::tree::main::failures::overflows_after_null::overflows_after_null;
 use sqlbabel_tree::tree::main::failures::overflows_beside_zero::overflows_beside_zero;
+use sqlbabel_tree::tree::main::numbers::changed_by_zero_sign::changed_by_zero_sign;
 use sqlbabel_tree::tree::main::numbers::is_nonzero_number::is_nonzero_number;
 use sqlbabel_tree::tree::main::numbers::is_written_number::is_written_number;
+use sqlbabel_tree::tree::main::numbers::loses_zero_sign::loses_zero_sign;
 use sqlbabel_tree::tree::main::shapes::regroups::regroups;
 use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::errors::Refusal;
@@ -52,12 +54,43 @@ use crate::writers::constants::{
     NULL_SKIPPED, NULL_WHEN_LARGE, OVER_NULL, POWER_DIGITS, POWER_INSIDE, QUOTIENT_DECIMALS,
     REGROUPED, REMAINDER_FAILS, REMAINDER_FAILS_INSIDE, ROOT_DIGITS, ROOT_PAST_LIMITS,
     ROUNDED_DOWN, ROUNDED_TWICE, TOO_LARGE, TOO_LARGE_ELSEWHERE, UNNOTICED_INSIDE, WRAPPED,
-    WRAPPED_INSIDE, WRAPPED_PMOD, WRAPPED_ROUNDING,
+    WRAPPED_INSIDE, WRAPPED_PMOD, WRAPPED_ROUNDING, ZERO_SIGN, ZERO_SIGN_INSIDE,
 };
 use crate::writers::models::{Differences, KnownDifference, Target};
 
 /// `node` with each operation `target` cannot write replaced by its approved stand-in, if it has one, and each difference that makes, once.
 pub(crate) fn settle(node: &Node, target: Target) -> Result<(Node, Vec<KnownDifference>), Refusal> {
+    let (expression, is_marked) = match node {
+        Node::Operation {
+            operation: Operation::MayLoseZeroSign,
+            operands,
+        } => (operands.first().unwrap_or(node), true),
+        _ => (node, false),
+    };
+    let (settled, used) = settle_expression(expression, target)?;
+    if is_marked == (target.warehouse == Warehouse::BigQuery) {
+        return Ok((settled, used));
+    }
+    Ok((settled, with_zero_signs(used, expression, target)?))
+}
+
+/// `used`, with what the sign of a zero on BigQuery, on one side only, can change in `expression`.
+fn with_zero_signs(
+    mut used: Vec<KnownDifference>,
+    expression: &Node,
+    target: Target,
+) -> Result<Vec<KnownDifference>, Refusal> {
+    if changed_by_zero_sign(expression) {
+        used = with_difference(used, ZERO_SIGN_INSIDE, Operation::MayLoseZeroSign, target)?;
+    }
+    if loses_zero_sign(expression) {
+        used.push(ZERO_SIGN);
+    }
+    Ok(used)
+}
+
+/// The same for the expression alone, whatever BigQuery does to its zeros.
+fn settle_expression(node: &Node, target: Target) -> Result<(Node, Vec<KnownDifference>), Refusal> {
     match node {
         Node::Operation {
             operation: operation @ Operation::SeededRandom(function),
@@ -1229,7 +1262,8 @@ pub(crate) fn can_be_too_large(operation: Operation) -> bool {
         | Operation::FloatRoundTens { .. }
         | Operation::FloatToBigint { .. }
         | Operation::ToFloat { .. }
-        | Operation::MayHideFailure(_) => false,
+        | Operation::MayHideFailure(_)
+        | Operation::MayLoseZeroSign => false,
     }
 }
 

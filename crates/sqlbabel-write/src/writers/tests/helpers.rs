@@ -768,8 +768,8 @@ pub(crate) fn wrapping_pmod() -> Node {
     }
 }
 
-/// DuckDB's power of two floating-point columns.
-pub(crate) fn float_power() -> Node {
+/// DuckDB's power of two floating-point numbers.
+pub(crate) fn float_power(base: Node, exponent: Node) -> Node {
     Node::Operation {
         operation: Operation::Power(PowerRules {
             zero_to_negative: PowerLimit::Float,
@@ -782,7 +782,7 @@ pub(crate) fn float_power() -> Node {
             measured_max_ulps: 1,
             measured_max_ulps_near_one: 1,
         }),
-        operands: ["a", "b"].map(plain_column).to_vec(),
+        operands: vec![base, exponent],
     }
 }
 

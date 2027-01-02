@@ -12,8 +12,10 @@ from scripts.form_progress.constants import (
     ABSOLUTE,
     ABSOLUTE_FLOAT,
     ABSOLUTE_WHOLE,
+    ANY_OTHER,
     AS_DECIMAL,
     AS_FLOAT,
+    BIGQUERY,
     BOUNDS,
     BUCKET,
     BUCKET_FLOAT,
@@ -35,6 +37,7 @@ from scripts.form_progress.constants import (
     LIST_ANSWERS,
     MATHS_LIMITS,
     MAY_HIDE,
+    MAY_LOSE_SIGN,
     NEGATE,
     NEGATE_FLOAT,
     NEGATE_WHOLE,
@@ -60,6 +63,7 @@ from scripts.form_progress.constants import (
     WHOLE_POWER,
 )
 from scripts.form_progress.main.roundings.bigint_ends import bigint_ends
+from scripts.form_progress.main.zeros.zero_sign_names import zero_sign_names
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Operand
 from scripts.form_requirements._helpers.floats import float_of
@@ -68,6 +72,13 @@ from scripts.form_requirements.models import FloatType
 
 def is_expected(*, tree: dict[str, Any], requirement: Requirement) -> bool:
     """Whether `tree` is what is required, with each input on its own side."""
+    if requirement.warehouse == BIGQUERY and zero_sign_names(
+        requirement=requirement, target=ANY_OTHER
+    ):
+        inside: list[dict[str, Any]] = tree.get(OPERANDS, [])
+        if len(inside) != 1 or tree != {"operation": MAY_LOSE_SIGN, OPERANDS: inside}:
+            return False
+        (tree,) = inside
     return _is_operand(node=tree, operand=requirement.asks, requirement=requirement)
 
 

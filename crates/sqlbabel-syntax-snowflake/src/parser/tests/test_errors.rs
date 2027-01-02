@@ -15,8 +15,74 @@ use crate::parser::tests::test_types::GuardedParseTestCase;
 use crate::parser::tests::test_types::ParseErrorTestCase;
 use crate::parser::tests::test_types::ParseKindTestCase;
 use crate::parser::tests::test_types::SourceEntryTestCase;
+use crate::parser::tests::test_types::StrictRejectionTestCase;
 use crate::parser::tests::test_types::TerminationTestCase;
+use crate::{parse_strict, StrictFailure};
+use sqlbabel_syntax::tokens::models::Dialect;
 use sqlbabel_syntax::tokens::models::DialectType;
+
+#[test]
+fn given_snowflake_refusals_when_parsing_strictly_then_only_definite_syntax_errors_are_flagged() {
+    let test_cases = [
+        StrictRejectionTestCase {
+            description: "a CTE cannot contain bare VALUES",
+            sql: "WITH x AS (VALUES (1)) SELECT * FROM x",
+            expected_syntax: true,
+        },
+        StrictRejectionTestCase {
+            description: "the select list ends before its first item",
+            sql: "SELECT FROM (SELECT 1)",
+            expected_syntax: true,
+        },
+        StrictRejectionTestCase {
+            description: "a select list cannot be empty at end of input",
+            sql: "SELECT",
+            expected_syntax: true,
+        },
+        StrictRejectionTestCase {
+            description: "LIMIT can be a column",
+            sql: "SELECT limit FROM (SELECT 1 AS limit)",
+            expected_syntax: false,
+        },
+        StrictRejectionTestCase {
+            description: "DISTINCTROW can be the only item",
+            sql: "SELECT distinctrow FROM (SELECT 1 AS distinctrow)",
+            expected_syntax: false,
+        },
+        StrictRejectionTestCase {
+            description: "an explicit alias cannot take another alias",
+            sql: "SELECT 1 AS v INNER UNION SELECT 2",
+            expected_syntax: true,
+        },
+        StrictRejectionTestCase {
+            description: "INNER can be an implicit alias",
+            sql: "SELECT 1 INNER UNION SELECT 2",
+            expected_syntax: false,
+        },
+        StrictRejectionTestCase {
+            description: "Snowflake accepts this backtick alias",
+            sql: "SELECT 1 AS `v`",
+            expected_syntax: false,
+        },
+        StrictRejectionTestCase {
+            description: "NOCYCLE can be a column in the condition",
+            sql: "SELECT nocycle FROM (SELECT 1 AS nocycle) CONNECT BY nocycle = PRIOR nocycle + 1",
+            expected_syntax: false,
+        },
+    ];
+    for test_case in test_cases {
+        let actual = parse_strict(test_case.sql, Dialect::Snowflake, &Default::default());
+        assert_eq!(
+            (
+                matches!(actual, Err(StrictFailure::Parse(Error::Syntax { .. }))),
+                matches!(actual, Err(StrictFailure::Parse(Error::Parse { .. })))
+            ),
+            (test_case.expected_syntax, !test_case.expected_syntax),
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_incomplete_sql_when_parsing_then_parsing_fails() {

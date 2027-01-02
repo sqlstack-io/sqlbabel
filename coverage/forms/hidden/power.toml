@@ -75,3 +75,33 @@ answers = "b8bbc2bd5d17732c606fb42bb063450e99d17d8d9e40ebccb16cdd908c027cc2"
 source = "2f7916ebf1e61f87a2c5c8f22203b364e45fd957d73dedcc2ead5aea15f4b3cc"
 readers = { "snowflake" = { read = 1 } }
 directions = { "snowflake to snowflake" = { exact = 1 }, "snowflake to databricks" = { exact = 1 }, "snowflake to bigquery" = { exact = 1 }, "snowflake to postgres" = { exact = 1 }, "snowflake to clickhouse" = { exact = 1 }, "snowflake to duckdb" = { exact = 1 } }
+
+[[entry]]
+kind = "attempt"
+sealed = "0ed943ccd58205f07548ed32f4ea7797560d6584d87c4afc0d1f3a7070fd40b8"
+head = "9e0dae4d09a3584327a0e53ad6909d0dc425f6e6"
+source = "77c69f6cecb8648641c6328dd3e47f8c4f834b0ea4b50b25e6065da0735f1675"
+
+[[entry]]
+kind = "result"
+sealed = "0ed943ccd58205f07548ed32f4ea7797560d6584d87c4afc0d1f3a7070fd40b8"
+head = "9e0dae4d09a3584327a0e53ad6909d0dc425f6e6"
+outcome = "passed"
+problems = 0
+made = "55476149bfa0aea6dab6aca2f022641332f462b46507e9afe53952a24ec7ca40"
+answers = "e76b5385f928bf2dab9bd3510ebb99bdbbc22ab442e5a39c84223b91bf7195de"
+source = "77c69f6cecb8648641c6328dd3e47f8c4f834b0ea4b50b25e6065da0735f1675"
+readers = { "snowflake" = { read = 1 } }
+directions = { "snowflake to snowflake" = { exact = 1 }, "snowflake to databricks" = { exact = 1 }, "snowflake to bigquery" = { known_difference = 1 }, "snowflake to postgres" = { exact = 1 }, "snowflake to clickhouse" = { exact = 1 }, "snowflake to duckdb" = { exact = 1 } }
+
+[[entry]]
+kind = "result"
+sealed = "0ed943ccd58205f07548ed32f4ea7797560d6584d87c4afc0d1f3a7070fd40b8"
+head = "7a8756a0b3cba989aec83a097696f8b48394db40"
+outcome = "passed"
+problems = 0
+made = "55476149bfa0aea6dab6aca2f022641332f462b46507e9afe53952a24ec7ca40"
+answers = "e76b5385f928bf2dab9bd3510ebb99bdbbc22ab442e5a39c84223b91bf7195de"
+source = "bf392c3f339019f7ab51edfb19e2531ae02d0bb7902cd9b1fdcb73fd179b7dc9"
+readers = { "snowflake" = { read = 1 } }
+directions = { "snowflake to snowflake" = { exact = 1 }, "snowflake to databricks" = { exact = 1 }, "snowflake to bigquery" = { known_difference = 1 }, "snowflake to postgres" = { exact = 1 }, "snowflake to clickhouse" = { exact = 1 }, "snowflake to duckdb" = { exact = 1 } }

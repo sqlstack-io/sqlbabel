@@ -161,6 +161,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::RoundQuotient { .. }
         | Operation::DecimalRoot { .. }
         | Operation::SeededRandom(_)
+        | Operation::MayLoseZeroSign
         | Operation::MayHideFailure(_)
         | Operation::DecimalWithin { .. } => None,
     }

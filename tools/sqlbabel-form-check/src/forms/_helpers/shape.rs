@@ -495,6 +495,7 @@ fn operation_shape(operation: Operation) -> Json {
                 }),
             }
         }
+        Operation::MayLoseZeroSign => json!({}),
         Operation::MayHideFailure(hides) => json!({
             "hides": match hides {
                 Hides::BesideZeroOrNull => "beside zero or NULL",

@@ -29,7 +29,8 @@ impl Parser {
             "DECIMAL" | "NUMERIC" | "NUMBER" => self.parse_decimal_data_type()?,
             "INT" | "INTEGER" => {
                 if self.is_snowflake() && self.check(TokenType::LParen) {
-                    return Err(self.parse_error("Snowflake's INT and INTEGER take no precision"));
+                    return Err(self
+                        .snowflake_syntax_error("Snowflake's INT and INTEGER take no precision"));
                 }
                 let length = if self.match_token(TokenType::LParen) {
                     let n = Some(self.expect_number()? as u32);

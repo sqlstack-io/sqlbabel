@@ -107,6 +107,20 @@ pub const FLOAT_LIMITS: KnownDifference = KnownDifference {
     largest_gap: "none where both answers are inside the limits. Past them, one side is infinity, zero or an error. For a `hypot` it can be infinity beside the largest number, which is at most 2 steps short of the exact answer",
 };
 
+/// BigQuery can give a zero the other sign. Named even where only exact SQL is allowed: 0 and -0 are equal, and no other number changes.
+pub const ZERO_SIGN: KnownDifference = KnownDifference {
+    name: "sign of a zero on BigQuery",
+    reason: "BigQuery works a calculation out once for each value a stored column repeats, and can then give every zero among the answers one sign: 0 where the answer is -0, or -0 where it is 0. The two are equal in every comparison.",
+    largest_gap: "none: only 0 against -0",
+};
+
+/// An infinity takes the sign of the zero that gave it.
+pub const ZERO_SIGN_INSIDE: KnownDifference = KnownDifference {
+    name: "number changed by the sign of a zero on BigQuery",
+    reason: "BigQuery can give a zero the other sign, where a stored column repeats its values. A calculation that gives infinity for zero, such as `IEEE_DIVIDE(1, ROUND(x))`, then gives infinity where the answer is minus infinity, or the other way round.",
+    largest_gap: "infinity against minus infinity, and what is calculated with it. Every other answer is the same",
+};
+
 /// Snowflake, DuckDB, BigQuery and Databricks can answer without noticing a divide by zero.
 pub const MISSED_ZERO: KnownDifference = KnownDifference {
     name: "divide by zero that went unnoticed",

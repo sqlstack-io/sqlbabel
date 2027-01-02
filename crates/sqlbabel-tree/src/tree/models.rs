@@ -51,6 +51,15 @@ pub struct DoubleConstant {
     pub bits: u64,
 }
 
+/// Which zeros an expression can give in floating point.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct ZeroSigns {
+    /// 0.
+    pub(crate) plus: bool,
+    /// -0.
+    pub(crate) minus: bool,
+}
+
 /// A column by its exact name.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Column {

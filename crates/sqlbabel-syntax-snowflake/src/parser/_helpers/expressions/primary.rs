@@ -1144,7 +1144,9 @@ impl Parser {
         if self.check(TokenType::String)
             && self.config.dialect == Some(sqlbabel_syntax::tokens::models::DialectType::Snowflake)
         {
-            return Err(self.parse_error("Snowflake does not join adjacent string literals"));
+            return Err(
+                self.snowflake_syntax_error("Snowflake does not join adjacent string literals")
+            );
         }
         if self.check(TokenType::String) {
             let mut expressions = vec![first_literal];

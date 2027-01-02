@@ -13,6 +13,7 @@ from scripts.form_progress.constants import WAREHOUSES
 from scripts.form_progress.main.judging.null_when_large import is_null_when_large
 from scripts.form_progress.main.progress.work_out import work_out
 from scripts.form_progress.main.rows.required_rows import required_rows
+from scripts.form_progress.main.zeros.zero_sign_names import zero_sign_names
 from scripts.form_progress.models import (
     AnswerFile,
     Progress,
@@ -22,7 +23,7 @@ from scripts.form_progress.models import (
     Step,
 )
 from scripts.form_progress.types import Answer, Row
-from scripts.form_requirements.models import DecimalType, WholeType
+from scripts.form_requirements.models import DecimalType, FloatType, WholeType
 from scripts.form_requirements.types import NumberType
 from tests.unit.scripts.form_progress._test_types import FloatRowTestCase, TooLargeTestCase
 
@@ -305,6 +306,17 @@ def _shown(kind: NumberType) -> dict[str, Any]:
 
 
 def direction_of(*, test_case: FloatRowTestCase, column: dict[str, Any]) -> str:
+    """The same as `named_direction_of`, with the names of BigQuery's zeros added."""
+    zeros: frozenset[str] = zero_sign_names(
+        requirement=test_case.requirement, target=test_case.target
+    )
+    complete: FloatRowTestCase = replace(
+        test_case, differences=[*test_case.differences, *sorted(zeros)]
+    )
+    return named_direction_of(test_case=complete, column=column)
+
+
+def named_direction_of(*, test_case: FloatRowTestCase, column: dict[str, Any]) -> str:
     """What `test_case` is, with every column stored in `column` on its target."""
     target: str = test_case.target
     requirement: Requirement = test_case.requirement
@@ -366,3 +378,26 @@ def bigint_tree(*, bits: int, ends: str) -> dict[str, Any]:
             }
         ],
     }
+
+
+def one_over(divisor: Step) -> Step:
+    """BigQuery's `IEEE_DIVIDE(1, ...)`."""
+    settings: dict[str, Any] = {"on_zero": "infinity or NaN", "past": "infinity or zero"}
+    return Step("divide floating-point numbers", ("1", divisor), FloatType(64), settings)
+
+
+def plus_zero(number: Step) -> Step:
+    """BigQuery's `... + 0` in floating point."""
+    settings: dict[str, Any] = {"past": "error or zero"}
+    return Step("add floating-point numbers", (number, "0"), FloatType(64), settings)
+
+
+def multiplied(left: str, right: str) -> Step:
+    """BigQuery's `a * b` in floating point."""
+    settings: dict[str, Any] = {"past": "error or zero"}
+    return Step("multiply floating-point numbers", (left, right), FloatType(64), settings)
+
+
+def to_the_power(*, base: Step, exponent: str) -> Step:
+    """DuckDB's `pow`, where 0 to a power below zero is an infinity."""
+    return Step("power", (base, exponent), FloatType(64), {"zero_to_negative": "infinity"})

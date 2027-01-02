@@ -16,3 +16,5 @@ mod test_single_round;
 mod test_types;
 #[path = "tests/test_write.rs"]
 mod test_write;
+#[path = "tests/test_zero_sign.rs"]
+mod test_zero_sign;

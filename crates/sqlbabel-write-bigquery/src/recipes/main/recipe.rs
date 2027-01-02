@@ -173,6 +173,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::DecimalRoot { .. }
         | Operation::SeededRandom(_)
         | Operation::ListProduct { .. }
+        | Operation::MayLoseZeroSign
         | Operation::MayHideFailure(_) => None,
     }
 }

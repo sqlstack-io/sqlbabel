@@ -46,6 +46,7 @@ def float_row(
 ) -> str:
     """What the two answers to one row are. Most are compared to the last bit."""
     own, theirs = pair
+    target: str = target_warehouse or requirement.warehouse
     if not isinstance(own, dict) and must_fail(
         operand=requirement.asks,
         values=values_of(requirement=requirement, row=row),
@@ -53,7 +54,6 @@ def float_row(
         excuses=frozenset({MISSED_LARGE}),
     ):
         return WRONG
-    target: str = target_warehouse or requirement.warehouse
     if (
         theirs is None
         and target != requirement.warehouse

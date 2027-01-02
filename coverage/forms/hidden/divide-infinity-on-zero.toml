@@ -75,3 +75,33 @@ answers = "43038f3198e9e99142f9d7ab4f4200034392f50a4d1fd387bc63c22a56a3a457"
 source = "57ecd15cadd240405287c0835af0753d673511c262d26a51be505e0cfa825875"
 readers = { "bigquery" = { read = 1 } }
 directions = { "bigquery to snowflake" = { exact = 1 }, "bigquery to databricks" = { exact = 1 }, "bigquery to bigquery" = { exact = 1 }, "bigquery to postgres" = { exact = 1 }, "bigquery to clickhouse" = { exact = 1 }, "bigquery to duckdb" = { exact = 1 } }
+
+[[entry]]
+kind = "attempt"
+sealed = "2fa9db4d78f82c0b4c4483ad466de73de916ec9f306bbaf038f77c4fdff99119"
+head = "9e0dae4d09a3584327a0e53ad6909d0dc425f6e6"
+source = "eb895cb78e5947be3e74eca838c269f14829613491768520586ccba87c9d30a2"
+
+[[entry]]
+kind = "result"
+sealed = "2fa9db4d78f82c0b4c4483ad466de73de916ec9f306bbaf038f77c4fdff99119"
+head = "9e0dae4d09a3584327a0e53ad6909d0dc425f6e6"
+outcome = "passed"
+problems = 0
+made = "3f1882f0e30678fe3bfd8ecbf5a2bae35e7f165bca2fa1c79965e6fe8fc35660"
+answers = "3f4e227e411b50d2fe952a9ac5f4ca2ff3b6cfb92936d0f7ae4315bc928b6887"
+source = "eb895cb78e5947be3e74eca838c269f14829613491768520586ccba87c9d30a2"
+readers = { "bigquery" = { read = 1 } }
+directions = { "bigquery to snowflake" = { known_difference = 1 }, "bigquery to databricks" = { known_difference = 1 }, "bigquery to bigquery" = { exact = 1 }, "bigquery to postgres" = { known_difference = 1 }, "bigquery to clickhouse" = { known_difference = 1 }, "bigquery to duckdb" = { known_difference = 1 } }
+
+[[entry]]
+kind = "result"
+sealed = "2fa9db4d78f82c0b4c4483ad466de73de916ec9f306bbaf038f77c4fdff99119"
+head = "7a8756a0b3cba989aec83a097696f8b48394db40"
+outcome = "passed"
+problems = 0
+made = "3f1882f0e30678fe3bfd8ecbf5a2bae35e7f165bca2fa1c79965e6fe8fc35660"
+answers = "3f4e227e411b50d2fe952a9ac5f4ca2ff3b6cfb92936d0f7ae4315bc928b6887"
+source = "146ef337ac85f42122c7d117ca1da6fe23ca4838dc21c187f4a78fc2a9df3fbd"
+readers = { "bigquery" = { read = 1 } }
+directions = { "bigquery to snowflake" = { known_difference = 1 }, "bigquery to databricks" = { known_difference = 1 }, "bigquery to bigquery" = { exact = 1 }, "bigquery to postgres" = { known_difference = 1 }, "bigquery to clickhouse" = { known_difference = 1 }, "bigquery to duckdb" = { known_difference = 1 } }

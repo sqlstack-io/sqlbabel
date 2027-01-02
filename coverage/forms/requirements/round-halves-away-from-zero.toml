@@ -2680,7 +2680,8 @@ warehouse = "bigquery"
 features = ["bq.functions.mathematical.round"]
 sql = "IEEE_DIVIDE(1, ROUND(a, -1))"
 operation = "divide floating-point numbers"
-operands = ["1e0", { operation = "round a floating-point number to tens", operands = ["a"], digits = -1, rounding = "half away from zero", rule = "the exact number", zero = "keeps its sign" }]
+operands = ["1", { operation = "round a floating-point number to tens", operands = ["a"], digits = -1, rounding = "half away from zero", rule = "the exact number", zero = "keeps its sign" }]
+constant_type = "int64"
 on_zero = "infinity or NaN"
 past = "infinity or zero"
 types = [

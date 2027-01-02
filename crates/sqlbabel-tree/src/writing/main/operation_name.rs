@@ -95,5 +95,6 @@ pub fn operation_name(operation: Operation) -> &'static str {
             BucketOf::Double(_) => "bucket of a floating-point number from a list of bounds",
         },
         Operation::MayHideFailure(_) => "failure that may go unnoticed",
+        Operation::MayLoseZeroSign => "zero that may lose its sign",
     }
 }

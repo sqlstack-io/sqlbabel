@@ -164,6 +164,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::WholeNegate { .. }
         | Operation::WholeRound { .. }
         | Operation::SeededRandom(_)
+        | Operation::MayLoseZeroSign
         | Operation::MayHideFailure(_) => None,
     }
 }

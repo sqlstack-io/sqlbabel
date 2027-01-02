@@ -171,7 +171,10 @@ impl Parser {
                         JoinKind::AsOf | JoinKind::AsOfLeft | JoinKind::AsOfRight
                     )
                 {
-                    return Err(self.parse_error("MATCH_CONDITION belongs to an ASOF JOIN"));
+                    return Err(self.error_at_cursor(
+                        "MATCH_CONDITION belongs to an ASOF JOIN",
+                        self.check_next(TokenType::LParen),
+                    ));
                 }
                 let has_inline_condition = self.check(TokenType::On)
                     || self.check(TokenType::Using)
