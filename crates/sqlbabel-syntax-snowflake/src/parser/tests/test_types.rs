@@ -13,6 +13,12 @@ use sqlbabel_syntax::tokens::models::TokenType;
 
 use sqlbabel_syntax::tokens::models::DialectType;
 
+pub(crate) struct StrictRejectionTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) expected_syntax: bool,
+}
+
 pub(crate) struct ParseKindTestCase {
     pub(crate) description: &'static str,
     pub(crate) dialect: Option<DialectType>,
