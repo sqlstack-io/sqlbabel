@@ -144,133 +144,19 @@ def worked_float(
     values: Values,
     requirement: Requirement,
     differences: frozenset[str] = frozenset(),
+    flipped: frozenset[Step] = frozenset(),
 ) -> WorkedFloat:
-    """One part's answer. True is 1 and false is 0."""
-    if isinstance(operand, Step) and operand.operation in (*FLOAT_CHECKS, TRUTH_AS_NUMBER):
-        checked: WorkedFloat = worked_float(
-            operand=operand.operands[0],
-            values=values,
-            requirement=requirement,
-            differences=differences,
-        )
-        failed: bool = bool(checked.errors) and checked.number is None
-        if failed or operand.operation == TRUTH_AS_NUMBER:
-            return checked
-        said: float | None = truth_of(step=operand, number=checked.number)
-        return replace(checked, number=said, base=None, function=None)
-    if isinstance(operand, Step) and operand.operation in (BUCKET_FLOAT, ROUND_TO_BIGINT):
-        inside: WorkedFloat = worked_float(
-            operand=operand.operands[0],
-            values=values,
-            requirement=requirement,
-            differences=differences,
-        )
-        reached: float | None = (
-            _bounds_reached(step=operand, number=inside.number)
-            if operand.operation == BUCKET_FLOAT
-            else _into_bigint(step=operand, number=inside.number)
-        )
-        return replace(inside, number=reached, base=None, function=None)
-    if isinstance(operand, Step) and operand.operation in LIST_ANSWERS:
-        return worked_list(step=operand, values=values)
-    kind: FloatType = _float_type(operand=operand, requirement=requirement)
-    if not isinstance(operand, Step):
-        text: str | None = values.get(operand, operand)
-        number: float | None = None if text is None else float_of(text=text, kind=kind)
-        return WorkedFloat(number=number, errors=frozenset(), past=False, too_large=False)
-    if operand.operation in (AS_FLOAT, SIGN) and not isinstance(
-        kind_of(operand=operand.operands[0], requirement=requirement), FloatType
-    ):
-        return _from_exact(
-            step=operand, values=values, requirement=requirement, differences=differences
-        )
-    sides: list[WorkedFloat] = [
-        worked_float(operand=one, values=values, requirement=requirement, differences=differences)
-        for one in operand.operands
-    ]
-    if operand.operation == REPLACE_FLOAT:
-        return _replaced(step=operand, sides=sides)
-    numbers: list[float] = [side.number for side in sides if side.number is not None]
-    errors: frozenset[str] = frozenset().union(*(side.errors for side in sides))
-    past: bool = any(side.past for side in sides)
-    too_large: bool = any(side.too_large for side in sides)
-    if operand.operation in FLOAT_EXTREMES:
-        kept: list[float] = numbers if _answers_beside_null(step=operand, sides=sides) else []
-        found_first: float | None = _first_extreme(step=operand, numbers=kept)
-        return WorkedFloat(number=found_first, errors=errors, past=past, too_large=too_large)
-    if operand.operation in FLOAT_DIVIDES and _is_safe_on_zero(step=operand, sides=sides):
-        return WorkedFloat(
-            number=None if operand.settings[ON_ZERO] == NULL_ON_ZERO else 0.0,
-            errors=errors,
-            past=past,
-            too_large=too_large,
-        )
-    if len(numbers) != len(sides):
-        return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)
-    if operand.operation in (AS_FLOAT, NEGATE_FLOAT):
-        return WorkedFloat(
-            number=-numbers[0] if operand.operation == NEGATE_FLOAT else numbers[0],
-            errors=errors,
-            past=past,
-            too_large=too_large,
-        )
-    if operand.operation in (ABSOLUTE_FLOAT, SIGN, SIGN_FLOAT):
-        return WorkedFloat(
-            number=_without_size_or_sign(step=operand, number=numbers[0]),
-            errors=errors,
-            past=past,
-            too_large=too_large,
-        )
-    if operand.operation == SQUARE_ROOT:
-        root, root_errors = _root(step=operand, number=numbers[0])
-        errors |= root_errors
-        return WorkedFloat(number=root, errors=errors, past=past, too_large=too_large)
-    if operand.operation == POWER:
-        power, failure = power_answer(step=operand, base=numbers[0], exponent=numbers[1], kind=kind)
-        if power is None or (power.past and _is_null_past(step=operand, number=power.number)):
-            return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)
-        if failure:
-            errors |= {failure}
-        elif power.past and _fails_past(setting=operand.settings[PAST], number=power.number):
-            errors |= {OUT_OF_RANGE}
-        return WorkedFloat(
-            number=None if failure else power.number,
-            errors=errors,
-            past=past or power.past,
-            too_large=too_large,
-            base=None if _is_identity(base=numbers[0], exponent=numbers[1]) else numbers[0],
-        )
-    if operand.operation in MATHS_LIMITS:
-        found_maths: WorkedFloat = _maths(step=operand, numbers=numbers, kind=kind)
-        return replace(
-            found_maths,
-            errors=errors | found_maths.errors,
-            past=past or found_maths.past,
-            too_large=too_large,
-        )
-    if operand.operation in (ROUND_FLOAT, ROUND_DECIMALS):
-        cut: float = _rounded(step=operand, number=numbers[0])
-        return WorkedFloat(number=cut, errors=errors, past=past, too_large=too_large)
-    if operand.operation in FLOAT_DIVIDES and _fails_on_zero(step=operand, numbers=numbers):
-        errors |= {DIVIDE_BY_ZERO}
-        return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)
-    if operand.operation == FLOAT_REMAINDER:
-        return _rest(
-            step=operand,
-            numbers=numbers,
-            kind=kind,
-            before=WorkedFloat(number=None, errors=errors, past=past, too_large=too_large),
-        )
-    found: FloatResult = float_result(
-        operator=FLOAT_OPERATIONS[operand.operation], left=numbers[0], right=numbers[1], kind=kind
+    """One part's answer. True is 1, false is 0. A zero of a `flipped` step has the other sign."""
+    worked: WorkedFloat = _worked(
+        operand=operand,
+        values=values,
+        requirement=requirement,
+        differences=differences,
+        flipped=flipped,
     )
-    if found.past and _is_null_past(step=operand, number=found.number):
-        return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)
-    if found.past and _fails_past(setting=operand.settings[PAST], number=found.number):
-        errors |= {OUT_OF_RANGE}
-    return WorkedFloat(
-        number=found.number, errors=errors, past=past or found.past, too_large=too_large
-    )
+    if operand in flipped and worked.number == 0:
+        return replace(worked, number=-worked.number)
+    return worked
 
 
 def number_of(
@@ -539,3 +425,146 @@ def _float_type(*, operand: Operand, requirement: Requirement) -> FloatType:
     if not isinstance(kind, FloatType):
         raise UnsupportedColumnsError(requirement.sql)
     return kind
+
+
+def _worked(
+    *,
+    operand: Operand,
+    values: Values,
+    requirement: Requirement,
+    differences: frozenset[str],
+    flipped: frozenset[Step],
+) -> WorkedFloat:
+    if isinstance(operand, Step) and operand.operation in (*FLOAT_CHECKS, TRUTH_AS_NUMBER):
+        checked: WorkedFloat = worked_float(
+            operand=operand.operands[0],
+            values=values,
+            requirement=requirement,
+            differences=differences,
+            flipped=flipped,
+        )
+        failed: bool = bool(checked.errors) and checked.number is None
+        if failed or operand.operation == TRUTH_AS_NUMBER:
+            return checked
+        said: float | None = truth_of(step=operand, number=checked.number)
+        return replace(checked, number=said, base=None, function=None)
+    if isinstance(operand, Step) and operand.operation in (BUCKET_FLOAT, ROUND_TO_BIGINT):
+        inside: WorkedFloat = worked_float(
+            operand=operand.operands[0],
+            values=values,
+            requirement=requirement,
+            differences=differences,
+            flipped=flipped,
+        )
+        reached: float | None = (
+            _bounds_reached(step=operand, number=inside.number)
+            if operand.operation == BUCKET_FLOAT
+            else _into_bigint(step=operand, number=inside.number)
+        )
+        return replace(inside, number=reached, base=None, function=None)
+    if isinstance(operand, Step) and operand.operation in LIST_ANSWERS:
+        return worked_list(step=operand, values=values)
+    kind: FloatType = _float_type(operand=operand, requirement=requirement)
+    if not isinstance(operand, Step):
+        text: str | None = values.get(operand, operand)
+        number: float | None = None if text is None else float_of(text=text, kind=kind)
+        return WorkedFloat(number=number, errors=frozenset(), past=False, too_large=False)
+    if operand.operation in (AS_FLOAT, SIGN) and not isinstance(
+        kind_of(operand=operand.operands[0], requirement=requirement), FloatType
+    ):
+        return _from_exact(
+            step=operand, values=values, requirement=requirement, differences=differences
+        )
+    sides: list[WorkedFloat] = [
+        worked_float(
+            operand=one,
+            values=values,
+            requirement=requirement,
+            differences=differences,
+            flipped=flipped,
+        )
+        for one in operand.operands
+    ]
+    if operand.operation == REPLACE_FLOAT:
+        return _replaced(step=operand, sides=sides)
+    numbers: list[float] = [side.number for side in sides if side.number is not None]
+    errors: frozenset[str] = frozenset().union(*(side.errors for side in sides))
+    past: bool = any(side.past for side in sides)
+    too_large: bool = any(side.too_large for side in sides)
+    if operand.operation in FLOAT_EXTREMES:
+        kept: list[float] = numbers if _answers_beside_null(step=operand, sides=sides) else []
+        found_first: float | None = _first_extreme(step=operand, numbers=kept)
+        return WorkedFloat(number=found_first, errors=errors, past=past, too_large=too_large)
+    if operand.operation in FLOAT_DIVIDES and _is_safe_on_zero(step=operand, sides=sides):
+        return WorkedFloat(
+            number=None if operand.settings[ON_ZERO] == NULL_ON_ZERO else 0.0,
+            errors=errors,
+            past=past,
+            too_large=too_large,
+        )
+    if len(numbers) != len(sides):
+        return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)
+    if operand.operation in (AS_FLOAT, NEGATE_FLOAT):
+        return WorkedFloat(
+            number=-numbers[0] if operand.operation == NEGATE_FLOAT else numbers[0],
+            errors=errors,
+            past=past,
+            too_large=too_large,
+        )
+    if operand.operation in (ABSOLUTE_FLOAT, SIGN, SIGN_FLOAT):
+        return WorkedFloat(
+            number=_without_size_or_sign(step=operand, number=numbers[0]),
+            errors=errors,
+            past=past,
+            too_large=too_large,
+        )
+    if operand.operation == SQUARE_ROOT:
+        root, root_errors = _root(step=operand, number=numbers[0])
+        errors |= root_errors
+        return WorkedFloat(number=root, errors=errors, past=past, too_large=too_large)
+    if operand.operation == POWER:
+        power, failure = power_answer(step=operand, base=numbers[0], exponent=numbers[1], kind=kind)
+        if power is None or (power.past and _is_null_past(step=operand, number=power.number)):
+            return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)
+        if failure:
+            errors |= {failure}
+        elif power.past and _fails_past(setting=operand.settings[PAST], number=power.number):
+            errors |= {OUT_OF_RANGE}
+        return WorkedFloat(
+            number=None if failure else power.number,
+            errors=errors,
+            past=past or power.past,
+            too_large=too_large,
+            base=None if _is_identity(base=numbers[0], exponent=numbers[1]) else numbers[0],
+        )
+    if operand.operation in MATHS_LIMITS:
+        found_maths: WorkedFloat = _maths(step=operand, numbers=numbers, kind=kind)
+        return replace(
+            found_maths,
+            errors=errors | found_maths.errors,
+            past=past or found_maths.past,
+            too_large=too_large,
+        )
+    if operand.operation in (ROUND_FLOAT, ROUND_DECIMALS):
+        cut: float = _rounded(step=operand, number=numbers[0])
+        return WorkedFloat(number=cut, errors=errors, past=past, too_large=too_large)
+    if operand.operation in FLOAT_DIVIDES and _fails_on_zero(step=operand, numbers=numbers):
+        errors |= {DIVIDE_BY_ZERO}
+        return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)
+    if operand.operation == FLOAT_REMAINDER:
+        return _rest(
+            step=operand,
+            numbers=numbers,
+            kind=kind,
+            before=WorkedFloat(number=None, errors=errors, past=past, too_large=too_large),
+        )
+    found: FloatResult = float_result(
+        operator=FLOAT_OPERATIONS[operand.operation], left=numbers[0], right=numbers[1], kind=kind
+    )
+    if found.past and _is_null_past(step=operand, number=found.number):
+        return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)
+    if found.past and _fails_past(setting=operand.settings[PAST], number=found.number):
+        errors |= {OUT_OF_RANGE}
+    return WorkedFloat(
+        number=found.number, errors=errors, past=past or found.past, too_large=too_large
+    )

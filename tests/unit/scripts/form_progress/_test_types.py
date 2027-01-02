@@ -427,3 +427,11 @@ class BigintEndsTestCase:
     bits: int
     ends: str
     expected_match: bool
+
+
+@dataclass(frozen=True)
+class ZeroSignTreeTestCase:
+    description: str
+    tree: dict[str, Any]
+    warehouse: str
+    expected_match: bool

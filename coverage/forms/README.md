@@ -211,6 +211,20 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
 - `rounding` and `zero` of a `round a floating-point number`, which gives a whole number: which way it rounds, as
   above, and the sign of an answer that is zero. -0.4 becomes -0 where `zero` is `keeps its sign`, and 0 where it
   is `has no sign`. The two are different answers, because 1 divided by them can be two different infinities.
+- BigQuery can give a zero the other sign. It works a calculation out once for each value a stored column repeats, and all the
+  zeros among those answers can then come back with one sign. This was seen for `*`, `/`, `POW`, rounding and everything
+  around them, in tables of 900 rows. It was not seen where the values are all different, where every zero has the same sign,
+  or on rows written in the query, so no saved answer here shows it. BigQuery also stores -0 as 0, so a column there
+  never holds one. Moving a column with -0 in it to BigQuery changes the column, which is not part of any translation here. A requirement does not say any
+  of this. The checker works out from the steps which zeros each of them can give, and a tree from BigQuery that can give both
+  must have `zero that may lose its sign` around the whole expression.
+    - "sign of a zero on BigQuery" is named where the answer itself can be 0 or -0, from or to BigQuery. Strict allows it and lists it:
+      the two are equal, and no other number changes.
+    - "number changed by the sign of a zero on BigQuery" is named where such a zero gives an infinity inside the expression, as in
+      `IEEE_DIVIDE(1, ROUND(a))`, to an odd power below zero, or in a cosecant or a gamma. Strict refuses it. Adding 0 to the zero first, or
+      `ABS` around it, makes its sign certain. Adding 0 to the infinity does not.
+    - Both names must be there exactly where they belong, whether or not an answer shows the difference. An answer may differ only as a
+      step that gave a zero, worked out again with the other sign, makes it, only on BigQuery, and only beside the right answer.
 - `rounding` of a `round a floating-point number into a BIGINT`, which is what Databricks's `floor` and `ceil` do. A number past either
   end of a BIGINT becomes that end, as infinity does, and NaN becomes 0. Nothing fails, so `floor(1e300)` is 9223372036854775807. The tree also
   says in `ends` whether the number can be NaN or past an end at all. It cannot, so `ends` is `never`, when it is the quotient of
@@ -386,7 +400,8 @@ out in writing, or a `progress.toml` that is out of date. Its words:
 - `read`: read as the required operation, with every required row answered by the real warehouse.
 - `not_read`: the reader refused it.
 - `exact`: every answer is the source warehouse's.
-- `known_difference`: they differ only where the writer names an approved difference.
+- `known_difference`: they differ only where the writer names an approved difference. A zero's sign on BigQuery counts here
+  too, although strict allows it and no saved answer shows it.
 - `overflow_differs`: the right answer has more digits than its type, or than the other warehouse,
   holds, and one warehouse fails where the other still returns it. No number is wrong. Such a direction is not exact, and the
   writer must name the difference. Naming one the answers never show changes nothing.

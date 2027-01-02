@@ -242,9 +242,12 @@ fn number(literal: &Literal, sign: i64) -> Result<(Node, Kind), Unread> {
     }
 }
 
-/// A number with a decimal point, which is exact only beside a NUMERIC.
+/// A number with a decimal point, which is exact only beside a NUMERIC. `-0.0` is -0 beside floating point, which no exact number is, so it is not read.
 fn decimal_number(text: &str, sign: i64) -> Result<(Node, Kind), Unread> {
     let constant = read_decimal(text)?;
+    if constant.unscaled == 0 && sign < 0 {
+        return Err(Unread::Unsupported);
+    }
     let digits = constant.unscaled.to_string().len();
     let precision = u8::try_from(digits)
         .map_err(|_| Unread::Unsupported)?

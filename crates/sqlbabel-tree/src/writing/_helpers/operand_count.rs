@@ -53,6 +53,7 @@ pub(crate) fn operand_count(operation: Operation) -> usize {
         | Operation::FloatRoundDecimals { .. }
         | Operation::FloatToBigint { .. }
         | Operation::ToFloat { .. }
-        | Operation::MayHideFailure(_) => 1,
+        | Operation::MayHideFailure(_)
+        | Operation::MayLoseZeroSign => 1,
     }
 }

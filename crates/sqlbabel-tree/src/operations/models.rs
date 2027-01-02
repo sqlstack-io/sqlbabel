@@ -371,6 +371,8 @@ pub enum Operation {
     },
     /// An operation on two values, as a warehouse works it out that can answer without noticing that one of them fails, on a divide by zero for one. Whether it does depends on how the table is stored.
     MayHideFailure(Hides),
+    /// A whole expression as BigQuery works it out, which can give both 0 and -0. Where a stored column repeats its values, all of those zeros can come back with one sign, and an infinity that such a zero gives inside it too. This is only ever around the whole expression.
+    MayLoseZeroSign,
 }
 
 /// What `ToWhole` and `ToDecimal` do with NULL.

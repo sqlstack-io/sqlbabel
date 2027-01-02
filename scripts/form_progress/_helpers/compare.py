@@ -49,6 +49,7 @@ from scripts.form_progress.constants import (
     WRAPPED,
     WRAPPED_ROUNDING,
     WRONG,
+    ZERO_SIGNS,
 )
 from scripts.form_progress.main.casts.judge_cast_row import judge_cast_row
 from scripts.form_progress.main.judging.child_fails import child_fails
@@ -63,6 +64,7 @@ from scripts.form_progress.main.judging.too_large_elsewhere import is_too_large_
 from scripts.form_progress.main.roots.judge_decimal_root import judge_decimal_root
 from scripts.form_progress.main.roundings.judge_rounded_twice import judge_rounded_twice
 from scripts.form_progress.main.seeded.seeded_outcome import seeded_outcome
+from scripts.form_progress.main.zeros.zero_sign_names import zero_sign_names
 from scripts.form_progress.models import (
     AnswerFile,
     Requirement,
@@ -104,6 +106,10 @@ def direction_outcome(
     if own is None or theirs is None or not set(rows) <= own.answers.keys() & theirs.answers.keys():
         return NOT_TESTED
     differences: list[str] = [str(name) for name in written.get("differences", [])]
+    zeros: frozenset[str] = zero_sign_names(requirement=requirement, target=target)
+    if ZERO_SIGNS.intersection(differences) != zeros:
+        return WRONG
+    differences = [name for name in differences if name not in zeros]
     overflows: bool = False
     if isinstance(requirement.asks, Step) and requirement.asks.operation == WHOLE_DIGITS:
         return _text_outcome(
@@ -193,7 +199,7 @@ def direction_outcome(
             requirement=requirement, row=row, pair=pair, target=target, differences=differences
         ):
             return WRONG
-    others: bool = any(name not in OVERFLOWS for name in differences)
+    others: bool = bool(zeros) or any(name not in OVERFLOWS for name in differences)
     if overflows:
         return BOTH_DIFFER if others else OVERFLOW_DIFFERS
     return KNOWN_DIFFERENCE if others else EXACT
