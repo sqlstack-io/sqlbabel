@@ -4,7 +4,6 @@ form = "Greatest, skipping NULLs"
 
 [not_covered.features]
 "bq.functions.mathematical.greatest" = "takes a sub-select over an array, which comes with their own forms"
-"ch.functions.conditional.clamp" = "what it does with a NULL limit was not measured"
 "dd.functions.date.greatest" = "of dates; comes with their own forms"
 "dd.functions.text.greatest" = "of text; comes with their own forms"
 "dd.functions.timestamp.greatest" = "of timestamps; comes with their own forms"
@@ -22,14 +21,6 @@ refused = [
   { sql = "(SELECT MAX(v) FROM UNNEST([a, b]) v)", a = [10, 2], b = [10, 2] },
 ]
 read = { sql = "GREATEST(a, b)", a = [10, 2], b = [10, 2] }
-
-[[left_out]]
-claim = "ch.functions.conditional.clamp"
-warehouse = "clickhouse"
-refused = [
-  { sql = "clamp(a, b, 10)", a = "int32", b = "int32" },
-]
-read = { sql = "greatest(a, b)", a = "int32", b = "int32" }
 
 [[left_out]]
 claim = "a 32-bit floating-point answer on DuckDB"

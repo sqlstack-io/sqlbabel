@@ -94,6 +94,13 @@ pub(crate) fn typed(
     if let Some((pick, [left, right])) = extreme::asked_of_two(expression) {
         return extreme::of_two(pick, typed(left, columns)?, typed(right, columns)?);
     }
+    if let Some([value, lowest, highest]) = extreme::asked_of_limits(expression) {
+        return extreme::clamp([
+            typed(value, columns)?,
+            typed(lowest, columns)?,
+            typed(highest, columns)?,
+        ]);
+    }
     if let Some((is, value)) = float_check::asked(expression) {
         return float_check::float_check(is, typed(value, columns)?);
     }

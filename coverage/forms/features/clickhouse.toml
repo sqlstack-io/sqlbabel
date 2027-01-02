@@ -572,7 +572,7 @@
 "ch.functions.comparison.notequals" = ["Equal, not equal"]
 "ch.functions.conditional.casewithoutexpr" = ["IF", "CASE"]
 "ch.functions.conditional.casewithoutexpression" = ["IF", "CASE"]
-"ch.functions.conditional.clamp" = ["Greatest, skipping NULLs", "Least, skipping NULLs"]
+"ch.functions.conditional.clamp" = ["Greatest, NULL if any is NULL", "Least, NULL if any is NULL"]
 "ch.functions.conditional.greatest" = ["Greatest, skipping NULLs", "Greatest, NULL if any is NULL"]
 "ch.functions.conditional.if" = ["IF", "CASE"]
 "ch.functions.conditional.least" = ["Least, skipping NULLs", "Least, NULL if any is NULL"]

@@ -953,13 +953,15 @@ duckdb = { read = 21 }
 "dd.functions.text.greatest" = "of text; comes with their own forms"
 "dd.functions.timestamp.greatest" = "of timestamps; comes with their own forms"
 "dd.functions.timestamptz.greatest" = "of timestamps; comes with their own forms"
+"a limit of clamp that is not a written number, or limits in the wrong order" = "clamp fails when the lowest limit is above the highest, which a greatest and a least cannot say"
+"a 32-bit floating-point column in clamp" = "its answer has 32 or 64 bits, by the size of the limits"
 
 [greatest-null-if-any-is-null.readers]
 snowflake = { read = 28 }
 databricks = {}
 bigquery = { read = 33 }
 postgres = {}
-clickhouse = { read = 11 }
+clickhouse = { read = 24 }
 duckdb = {}
 
 [greatest-null-if-any-is-null.directions]
@@ -987,12 +989,12 @@ duckdb = {}
 "postgres to postgres" = {}
 "postgres to clickhouse" = {}
 "postgres to duckdb" = {}
-"clickhouse to snowflake" = { exact = 10, known_difference = 1 }
-"clickhouse to databricks" = { exact = 10, known_difference = 1 }
-"clickhouse to bigquery" = { exact = 10, known_difference = 1 }
-"clickhouse to postgres" = { exact = 10, known_difference = 1 }
-"clickhouse to clickhouse" = { exact = 11 }
-"clickhouse to duckdb" = { exact = 10, known_difference = 1 }
+"clickhouse to snowflake" = { exact = 21, known_difference = 1, refused = 2 }
+"clickhouse to databricks" = { exact = 21, known_difference = 1, refused = 2 }
+"clickhouse to bigquery" = { exact = 23, known_difference = 1 }
+"clickhouse to postgres" = { exact = 23, known_difference = 1 }
+"clickhouse to clickhouse" = { exact = 24 }
+"clickhouse to duckdb" = { exact = 23, known_difference = 1 }
 "duckdb to snowflake" = {}
 "duckdb to databricks" = {}
 "duckdb to bigquery" = {}
@@ -1002,7 +1004,6 @@ duckdb = {}
 
 [greatest-skipping-nulls.not_covered]
 "bq.functions.mathematical.greatest" = "takes a sub-select over an array, which comes with their own forms"
-"ch.functions.conditional.clamp" = "what it does with a NULL limit was not measured"
 "dd.functions.date.greatest" = "of dates; comes with their own forms"
 "dd.functions.text.greatest" = "of text; comes with their own forms"
 "dd.functions.timestamp.greatest" = "of timestamps; comes with their own forms"
@@ -1171,13 +1172,15 @@ duckdb = { read = 10 }
 "dd.functions.text.least" = "of text; comes with their own forms"
 "dd.functions.timestamp.least" = "of timestamps; comes with their own forms"
 "dd.functions.timestamptz.least" = "of timestamps; comes with their own forms"
+"a limit of clamp that is not a written number, or limits in the wrong order" = "clamp fails when the lowest limit is above the highest, which a greatest and a least cannot say"
+"a 32-bit floating-point column in clamp" = "its answer has 32 or 64 bits, by the size of the limits"
 
 [least-null-if-any-is-null.readers]
 snowflake = { read = 28 }
 databricks = {}
 bigquery = { read = 33 }
 postgres = {}
-clickhouse = { read = 11 }
+clickhouse = { read = 24 }
 duckdb = {}
 
 [least-null-if-any-is-null.directions]
@@ -1205,12 +1208,12 @@ duckdb = {}
 "postgres to postgres" = {}
 "postgres to clickhouse" = {}
 "postgres to duckdb" = {}
-"clickhouse to snowflake" = { exact = 10, known_difference = 1 }
-"clickhouse to databricks" = { exact = 10, known_difference = 1 }
-"clickhouse to bigquery" = { exact = 10, known_difference = 1 }
-"clickhouse to postgres" = { exact = 10, known_difference = 1 }
-"clickhouse to clickhouse" = { exact = 11 }
-"clickhouse to duckdb" = { exact = 10, known_difference = 1 }
+"clickhouse to snowflake" = { exact = 22, known_difference = 1, refused = 1 }
+"clickhouse to databricks" = { exact = 22, known_difference = 1, refused = 1 }
+"clickhouse to bigquery" = { exact = 23, known_difference = 1 }
+"clickhouse to postgres" = { exact = 23, known_difference = 1 }
+"clickhouse to clickhouse" = { exact = 24 }
+"clickhouse to duckdb" = { exact = 23, known_difference = 1 }
 "duckdb to snowflake" = {}
 "duckdb to databricks" = {}
 "duckdb to bigquery" = {}
@@ -1220,7 +1223,6 @@ duckdb = {}
 
 [least-skipping-nulls.not_covered]
 "bq.functions.mathematical.least" = "takes a sub-select over an array, which comes with their own forms"
-"ch.functions.conditional.clamp" = "what it does with a NULL limit was not measured"
 "dd.functions.date.least" = "of dates; comes with their own forms"
 "dd.functions.text.least" = "of text; comes with their own forms"
 "dd.functions.timestamp.least" = "of timestamps; comes with their own forms"

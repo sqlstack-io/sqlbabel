@@ -319,6 +319,8 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
 - `nan` of a `greatest floating-point number` or a `least floating-point number`: `wins` when one NaN makes the answer NaN,
   `skipped` when only NaNs do, or `gives the first side` when a NaN on either side makes the first one the answer, as in
   ClickHouse's `max2` and `min2` with their sides the other way round. Of 0 and -0, the first is the answer.
+  ClickHouse's `clamp(a, 0, 10)` is the least of 10 and the greatest of `a` and 0. NaN `wins` in the greatest and is `skipped` in the
+  least, so NaN gives 10.
 - `as_float` in `types`: how each side that is another type becomes floating point first. `nearest` rounds
   it once. ClickHouse has two more. `digits, then divide` rounds its digits as a whole number, then their
   quotient by a power of ten. `digits to 64 bits, then divide` rounds those digits to 64 binary digits
