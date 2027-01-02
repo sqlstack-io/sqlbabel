@@ -4,15 +4,14 @@
 form = "Divide, whole number"
 
 [not_covered.columns]
-"a function that can fail inside SAFE.DIV" = "a failure of its own, such as the root of a negative number, was not measured inside"
+"a divide of whole numbers inside SAFE.DIV" = "a divide by zero inside was not measured"
 "a ClickHouse dividend and divisor of which one is unsigned" = "gives a wrong number for large ones, unless the dividend is signed and has more bits"
 "DuckDB decimals" = "it divides them in floating point and cuts nothing"
 
 [[left_out]]
-claim = "a function that can fail inside SAFE.DIV"
+claim = "a divide of whole numbers inside SAFE.DIV"
 warehouse = "bigquery"
 refused = [
-  { sql = "SAFE.DIV(ABS(a), b)", a = "int64", b = "int64" },
   { sql = "SAFE.DIV(a, DIV(a, b))", a = "int64", b = "int64" },
 ]
 read = { sql = "SAFE.DIV(a, b)", a = "int64", b = "int64" }
@@ -576,4 +575,28 @@ on_zero = "NULL, also when too large"
 hides = "beside NULL, not beside zero"
 types = [
   { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "SAFE.DIV(ABS(a), b)"
+operation = "whole-number divide"
+operands = [{ operation = "absolute value of a whole number", operands = ["a"] }, "b"]
+on_zero = "NULL, also when too large"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "SAFE.DIV(a, ABS(b))"
+operation = "whole-number divide"
+operands = ["a", { operation = "absolute value of a whole number", operands = ["b"] }]
+on_zero = "NULL, also when too large"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
 ]

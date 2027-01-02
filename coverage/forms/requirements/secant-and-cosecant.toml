@@ -3,13 +3,13 @@
 form = "Secant and cosecant"
 
 [not_covered.columns]
-"a function that can fail inside SAFE.CSC on BigQuery" = "a failure of its own, such as the root of a negative number, was not measured inside"
+"a power or a maths function inside SAFE.CSC on BigQuery" = "no writer calculates with a power or a maths function, because its last digits differ"
 
 [[left_out]]
-claim = "a function that can fail inside SAFE.CSC on BigQuery"
+claim = "a power or a maths function inside SAFE.CSC on BigQuery"
 warehouse = "bigquery"
 refused = [
-  { sql = "SAFE.CSC(SQRT(a))", a = "float64" },
+  { sql = "SAFE.CSC(SAFE.CSC(a))", a = "float64" },
 ]
 read = { sql = "SAFE.CSC(a)", a = "float64" }
 
@@ -288,4 +288,17 @@ past = "NULL or zero"
 measured_max_ulps = 2
 types = [
   { a = "int64", inner = "int64", as_float = { inner = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.csc"]
+sql = "SAFE.CSC(SQRT(a))"
+operation = "cosecant"
+operands = [{ operation = "square root", operands = ["a"], below_zero = "error" }]
+at_zero = "NULL"
+past = "NULL or zero"
+measured_max_ulps = 2
+types = [
+  { a = "float64", inner = "float64", result = "float64" },
 ]

@@ -4,13 +4,12 @@
 form = "Divide, 0 on zero"
 
 [not_covered.columns]
-"a function that can fail inside DIV0" = "a failure of its own, such as the root of a negative number, was not measured inside"
+"a power or a maths function inside DIV0" = "no writer calculates with a power or a maths function, because its last digits differ"
 
 [[left_out]]
-claim = "a function that can fail inside DIV0"
+claim = "a power or a maths function inside DIV0"
 warehouse = "snowflake"
 refused = [
-  { sql = "DIV0(SQRT(a), b)", a = "float64", b = "float64" },
   { sql = "DIV0(a, POWER(a, b))", a = "float64", b = "float64" },
 ]
 read = { sql = "DIV0(a, b)", a = "float64", b = "float64" }
@@ -228,4 +227,34 @@ on_zero = "zero"
 past = "infinity or zero"
 types = [
   { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.div0"]
+sql = "DIV0(SQRT(a), b)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "square root", operands = ["a"], below_zero = "error" }, "b"]
+on_zero = "zero"
+past = "infinity or zero"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+  { a = [10, 2], b = "float64", inner = "float64", inner_as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 0], b = "float64", inner = "float64", inner_as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.div0"]
+sql = "DIV0(a, SQRT(b))"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "square root", operands = ["b"], below_zero = "error" }]
+on_zero = "zero"
+past = "infinity or zero"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+  { a = "float64", b = [10, 2], inner = "float64", inner_as_float = { b = "nearest" }, result = "float64" },
+  { a = "float64", b = [38, 0], inner = "float64", inner_as_float = { b = "nearest" }, result = "float64" },
 ]

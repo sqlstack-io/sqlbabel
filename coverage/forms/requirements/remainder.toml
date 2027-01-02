@@ -7,16 +7,15 @@ form = "Remainder"
 "dd.functions.numeric.fmod" = "gives 0 where % gives -0, which was measured only on rows written in a query"
 
 [not_covered.columns]
-"a function that can fail inside SAFE.MOD" = "a failure of its own, such as the root of a negative number, was not measured inside"
+"a divide of whole numbers inside SAFE.MOD" = "a divide by zero inside was not measured"
 "a signed ClickHouse column over a written -1, or a written number below zero over one" = "whether % fails on the smallest number depends on the column's size there, and no rule was written for it"
 "decimals that need more than 38 digits once lined up" = "Snowflake fails and DuckDB answers in floating point"
 "ClickHouse decimals of which twice the decimals do not fit their storage" = "fails on every row"
 
 [[left_out]]
-claim = "a function that can fail inside SAFE.MOD"
+claim = "a divide of whole numbers inside SAFE.MOD"
 warehouse = "bigquery"
 refused = [
-  { sql = "SAFE.MOD(ABS(a), b)", a = "int64", b = "int64" },
   { sql = "SAFE.MOD(a, DIV(a, b))", a = "int64", b = "int64" },
 ]
 read = { sql = "SAFE.MOD(a, b)", a = "int64", b = "int64" }
@@ -1381,4 +1380,30 @@ sign = "the dividend's"
 hides = "beside NULL, not beside zero"
 types = [
   { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.mod"]
+sql = "SAFE.MOD(ABS(a), b)"
+operation = "remainder"
+operands = [{ operation = "absolute value of a whole number", operands = ["a"] }, "b"]
+on_zero = "NULL"
+sign = "the dividend's"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.mod"]
+sql = "SAFE.MOD(a, ABS(b))"
+operation = "remainder"
+operands = ["a", { operation = "absolute value of a whole number", operands = ["b"] }]
+on_zero = "NULL"
+sign = "the dividend's"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
 ]

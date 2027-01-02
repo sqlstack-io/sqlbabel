@@ -13,6 +13,8 @@ from scripts.form_progress.constants import (
     LAST_DIGITS,
     LONG_DIGITS,
     MISSED_LARGE,
+    MISSED_ROOT,
+    NEGATIVE_ROOT,
     NULL_WHEN_LARGE,
     OUT_OF_RANGE,
     OVERFLOW_DIFFERS,
@@ -55,8 +57,11 @@ def float_row(
     if (
         theirs is None
         and target != requirement.warehouse
-        and missed_failure(requirement=requirement, row=row, pair=(None, {"error": OUT_OF_RANGE}))
-        == MISSED_LARGE
+        and any(
+            missed_failure(requirement=requirement, row=row, pair=(None, {"error": error}))
+            == missed
+            for error, missed in ((OUT_OF_RANGE, MISSED_LARGE), (NEGATIVE_ROOT, MISSED_ROOT))
+        )
     ):
         return WRONG
     if not is_own_overflow(

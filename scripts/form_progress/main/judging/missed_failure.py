@@ -73,12 +73,20 @@ def missed_failure(
 
 
 def _hides_a_root(*, step: Step, values: Values, requirement: Requirement) -> bool:
-    """Whether one side has a root that fails there, and another side of the same step is NULL."""
+    """Whether one side has a root that fails there, where the step may not notice it."""
     sides: list[WorkedFloat] = [
         worked_float(operand=side, values=values, requirement=requirement)
         for side in step.operands
         if isinstance(kind_of(operand=side, requirement=requirement), FloatType)
     ]
+    if passes_failures_on(step) and step.hides != BESIDE_ZERO:
+        if len(sides) != len(step.operands):
+            return False
+        return goes_unnoticed(
+            step=step,
+            sides=[(side.number, NEGATIVE_ROOT in side.errors) for side in sides],
+            requirement=requirement,
+        )
     has_null: bool = any(side.number is None and not side.errors for side in sides)
     return has_null and any(NEGATIVE_ROOT in side.errors for side in sides)
 

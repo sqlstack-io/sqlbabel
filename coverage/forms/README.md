@@ -139,7 +139,10 @@ as:
   beside a zero. `DIV0NULL` always notices its left side, and `SAFE.POWER` its base, so neither has the mark for that side.
   Databricks's `try_divide` misses its left side beside 0 too, and keeps `"beside NULL"`. All of them were missed only on a row written in the query or
   in a stored table of one row, never with two rows. Only what was measured may stand inside: adding, subtracting, multiplying,
-  dividing, changing the sign or the type, and a rounding or `ABS` that cannot be too large.
+  dividing, changing the sign or the type, and a rounding or `ABS` that cannot be too large. One side may also be `SQRT` or a whole
+  number's `ABS` of a column alone, where the other side is a column or a written number: both in `SAFE_DIVIDE` and `try_divide`, only
+  `ABS` in `SAFE.DIV` and `SAFE.MOD`, and only `SQRT` in `SAFE.POWER`, `SAFE.CSC`, `DIV0` and `DIV0NULL`. A negative root missed beside
+  NULL is the known difference "square root of a negative number that went unnoticed". Databricks's root is NaN and never fails.
 - `SAFE.` before a BigQuery function makes the function's own failure NULL, and no failure inside an argument. `SAFE.DIV` has
   `on_zero = "NULL, also when too large"`. `SAFE.ROUND`, `SAFE.CEIL` and `SAFE.FLOOR` have `past = "NULL"` where the types allow an
   answer too large, and are the plain function where they do not. Elsewhere such an answer fails or is the right number, which is the known

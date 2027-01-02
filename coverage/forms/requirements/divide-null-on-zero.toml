@@ -5,22 +5,20 @@ form = "Divide, NULL on zero"
 
 [not_covered.columns]
 "a Databricks divisor with 38 decimals" = "Databricks takes its smallest numbers for zero"
-"a function that can fail inside SAFE_DIVIDE or try_divide" = "a failure of its own, such as the root of a negative number, was not measured inside"
+"a power or a maths function inside SAFE_DIVIDE or try_divide" = "no writer calculates with a power or a maths function, because its last digits differ"
 
 [[left_out]]
-claim = "a function that can fail inside SAFE_DIVIDE or try_divide"
+claim = "a power or a maths function inside SAFE_DIVIDE or try_divide"
 warehouse = "bigquery"
 refused = [
-  { sql = "SAFE_DIVIDE(SQRT(a), b)", a = "float64", b = "float64" },
   { sql = "SAFE_DIVIDE(a, POW(a, b))", a = "float64", b = "float64" },
 ]
 read = { sql = "SAFE_DIVIDE(a, b)", a = "float64", b = "float64" }
 
 [[left_out]]
-claim = "a function that can fail inside SAFE_DIVIDE or try_divide"
+claim = "a power or a maths function inside SAFE_DIVIDE or try_divide"
 warehouse = "databricks"
 refused = [
-  { sql = "try_divide(SQRT(a), b)", a = "float64", b = "float64" },
   { sql = "try_divide(a, pow(a, b))", a = "float64", b = "float64" },
 ]
 read = { sql = "try_divide(a, b)", a = "float64", b = "float64" }
@@ -1433,4 +1431,110 @@ past = "error"
 types = [
   { a = "float64", b = "float64", innermost = "float64", inner = "float64", result = "float64" },
   { a = "float32", b = "float32", innermost = "float32", inner = "float32", result = "float32" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.safe-divide"]
+sql = "SAFE_DIVIDE(SQRT(a), b)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "square root", operands = ["a"], below_zero = "error" }, "b"]
+on_zero = "NULL"
+past = "NULL or zero"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+  { a = "int64", b = "float64", inner = "float64", inner_as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.safe-divide"]
+sql = "SAFE_DIVIDE(a, SQRT(b))"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "square root", operands = ["b"], below_zero = "error" }]
+on_zero = "NULL"
+past = "NULL or zero"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+  { a = "float64", b = "int64", inner = "float64", inner_as_float = { b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.try-divide"]
+sql = "try_divide(SQRT(a), b)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "square root", operands = ["a"], below_zero = "NaN" }, "b"]
+on_zero = "NULL"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.try-divide"]
+sql = "try_divide(a, SQRT(b))"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "square root", operands = ["b"], below_zero = "NaN" }]
+on_zero = "NULL"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.safe-divide"]
+sql = "SAFE_DIVIDE(ABS(a), b)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "absolute value of a whole number", operands = ["a"] }, "b"]
+on_zero = "NULL"
+past = "NULL or zero"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "int64", b = "int64", inner = "int64", as_float = { b = "nearest", inner = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.safe-divide"]
+sql = "SAFE_DIVIDE(a, ABS(b))"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "absolute value of a whole number", operands = ["b"] }]
+on_zero = "NULL"
+past = "NULL or zero"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "int64", b = "int64", inner = "int64", as_float = { a = "nearest", inner = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.try-divide"]
+sql = "try_divide(ABS(a), b)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "absolute value of a whole number", operands = ["a"] }, "b"]
+on_zero = "NULL"
+past = "infinity or zero"
+hides = "beside NULL"
+types = [
+  { a = "int64", b = "int64", inner = "int64", as_float = { b = "nearest", inner = "nearest" }, result = "float64" },
+  { a = "int32", b = "int32", inner = "int32", as_float = { b = "nearest", inner = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.try-divide"]
+sql = "try_divide(a, ABS(b))"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "absolute value of a whole number", operands = ["b"] }]
+on_zero = "NULL"
+past = "infinity or zero"
+hides = "beside NULL"
+types = [
+  { a = "int64", b = "int64", inner = "int64", as_float = { a = "nearest", inner = "nearest" }, result = "float64" },
+  { a = "int32", b = "int32", inner = "int32", as_float = { a = "nearest", inner = "nearest" }, result = "float64" },
 ]
