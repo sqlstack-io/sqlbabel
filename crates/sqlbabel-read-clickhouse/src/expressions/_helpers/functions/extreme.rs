@@ -5,7 +5,7 @@ use sqlbabel_tree::operations::main::exact::digits_of_whole::digits_of_whole;
 use sqlbabel_tree::operations::models::{
     DecimalType, ExtremeOf, FloatWidth, NanBeside, Nulls, NumberType, Operation, Pick, WholeType,
 };
-use sqlbabel_tree::tree::main::extreme_in_order::extreme_in_order;
+use sqlbabel_tree::tree::main::shapes::extreme_in_order::extreme_in_order;
 use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::_helpers::numbers::float::to_float;
@@ -139,9 +139,14 @@ fn common_whole(kinds: &[NumberType]) -> Result<WholeType, Unread> {
     Ok(kind)
 }
 
-/// Both functions skip NaN. ClickHouse compares no decimal with a floating-point number, and no whole number of 64 bits or more. 32-bit answers are not read yet.
+/// Both functions skip NaN. ClickHouse compares no decimal with a floating-point number, and no whole number of 64 bits or more. Only 32-bit numbers on every side give a 32-bit answer that is read.
 fn float_extreme(pick: Pick, sides: Vec<(Node, Kind)>) -> Result<(Node, Kind), Unread> {
-    let width = FloatWidth::Double;
+    let is_single = |kind: Kind| kind == Kind::Float(FloatWidth::Single);
+    let width = if sides.iter().all(|(_, kind)| is_single(*kind)) {
+        FloatWidth::Single
+    } else {
+        FloatWidth::Double
+    };
     let nan = NanBeside::Skipped;
     let compared = sides.iter().all(|(_, kind)| match kind {
         Kind::Float(_) => true,

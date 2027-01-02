@@ -3,7 +3,7 @@
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::Literal;
 use sqlbabel_tree::operations::models::{DecimalType, OnZero, Operator, WholeType};
-use sqlbabel_tree::tree::main::read_decimal::read_decimal;
+use sqlbabel_tree::tree::main::numbers::read_decimal::read_decimal;
 use sqlbabel_tree::tree::models::{DecimalConstant, Node, TypedColumn, Unread, Value};
 
 use crate::expressions::_helpers::functions::absolute::{absolute, sign};

@@ -22,7 +22,6 @@ from scripts.form_progress._helpers.steps import (
 from scripts.form_progress.constants import (
     BOTH_DIFFER,
     CAST_NULL,
-    COMMON_FAILS,
     DIVIDE_BY_ZERO,
     DIVIDES,
     EXACT,
@@ -61,6 +60,8 @@ from scripts.form_progress.main.judging.missed_failure import missed_failure
 from scripts.form_progress.main.judging.null_when_large import is_null_when_large
 from scripts.form_progress.main.judging.text_answer import text_answer
 from scripts.form_progress.main.judging.too_large_elsewhere import is_too_large_elsewhere
+from scripts.form_progress.main.roots.judge_decimal_root import judge_decimal_root
+from scripts.form_progress.main.roundings.judge_rounded_twice import judge_rounded_twice
 from scripts.form_progress.main.seeded.seeded_outcome import seeded_outcome
 from scripts.form_progress.models import (
     AnswerFile,
@@ -121,6 +122,21 @@ def direction_outcome(
                 pair=(own.answers[row], theirs.answers[row]),
                 differences=differences,
             )
+            if is_right is None:
+                is_right = judge_rounded_twice(
+                    requirement=requirement,
+                    row=row,
+                    pair=(own.answers[row], theirs.answers[row]),
+                    differences=differences,
+                )
+            if is_right is None:
+                is_right = judge_decimal_root(
+                    requirement=requirement,
+                    row=row,
+                    pair=(own.answers[row], theirs.answers[row]),
+                    differences=differences,
+                    target=target,
+                )
             if is_right is False:
                 return WRONG
             if is_right:
@@ -140,7 +156,7 @@ def direction_outcome(
             overflows = overflows or outcome == OVERFLOW_DIFFERS
             continue
         pair: tuple[Answer, Answer] = (own.answers[row], theirs.answers[row])
-        if COMMON_FAILS in differences and common_failure(requirement=requirement, row=row):
+        if common_failure(requirement=requirement, row=row, named=differences):
             if not is_common_answered(
                 requirement=requirement, row=row, theirs=pair[1], target=target
             ):

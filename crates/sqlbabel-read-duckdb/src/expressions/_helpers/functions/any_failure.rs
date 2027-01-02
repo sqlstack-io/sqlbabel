@@ -13,7 +13,7 @@ use sqlbabel_tree::operations::models::{
     DecimalType, DigitsBelowZero, DivideResult, ExtremeOf, NumberType, OnZero, Operation, Operator,
     PastRounding, PastType, Steps,
 };
-use sqlbabel_tree::tree::main::is_nonzero_number::is_nonzero_number;
+use sqlbabel_tree::tree::main::numbers::is_nonzero_number::is_nonzero_number;
 use sqlbabel_tree::tree::models::{Node, TypedColumn, Unread, Value};
 
 use crate::expressions::_helpers::operators::divide::divisor;

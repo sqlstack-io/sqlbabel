@@ -2,10 +2,11 @@
 
 use sqlbabel_syntax::Expression;
 use sqlbabel_tree::operations::models::{
-    DecimalType, NumberType, OnZero, Operation, RemainderSign,
+    DecimalType, NumberType, OnZero, Operation, RemainderFails, RemainderSign,
 };
 use sqlbabel_tree::tree::models::{Node, Unread};
 
+use crate::expressions::_helpers::numbers::float::float_remainder;
 use crate::expressions::_helpers::numbers::whole::{as_decimal, common_type, whole_sides};
 use crate::expressions::_helpers::operators::hidden::between;
 use crate::expressions::_helpers::reading::typed::is_plain;
@@ -59,6 +60,12 @@ pub(crate) fn whole_divide(
     (right, right_kind): (Node, Kind),
     on_zero: OnZero,
 ) -> Result<(Node, Kind), Unread> {
+    let has_float = [left_kind, right_kind]
+        .iter()
+        .any(|kind| matches!(kind, Kind::Float(_)));
+    if has_float && asked == Asked::Remainder(RemainderSign::Dividend) {
+        return float_remainder((left, left_kind), (right, right_kind), on_zero);
+    }
     if let Some((left_type, right_type)) = whole_sides(left_kind, right_kind) {
         let result = common_type(left_type, right_type)?;
         let operation = operation(
@@ -113,6 +120,7 @@ fn operation(
             result,
             sign,
             on_zero,
+            fails: RemainderFails::Never,
         },
     }
 }

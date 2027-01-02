@@ -4,11 +4,14 @@ use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::functions::models::{Function, SetQuantifier};
 use sqlbabel_syntax::expressions::names::models::Literal;
 use sqlbabel_tree::operations::main::exact::exact_rounded::exact_rounded;
-use sqlbabel_tree::operations::models::{DecimalType, Operation, PastRounding, Rounding};
+use sqlbabel_tree::operations::models::{
+    DecimalType, FloatWidth, Operation, PastRounding, Rounding,
+};
 use sqlbabel_tree::tree::models::{Node, TypedColumn, Unread};
 
-use crate::expressions::_helpers::numbers::float::float_round;
+use crate::expressions::_helpers::numbers::float::{float_round, to_float};
 use crate::expressions::_helpers::numbers::whole::whole_as_decimal;
+use crate::expressions::_helpers::operators::divide::rounded_quotient;
 use crate::expressions::_helpers::reading::typed::typed;
 use crate::expressions::models::Kind;
 
@@ -23,7 +26,7 @@ const FUNCTIONS: [(&str, Rounding); 5] = [
     ("trunc", Rounding::TowardZero),
 ];
 
-/// `floor` and `ceil` take no digits, and nothing rounds halves to even. A whole number becomes numeric beside digits. Without them it becomes floating point, which is not read yet.
+/// `floor` and `ceil` take no digits, and nothing rounds halves to even. A whole number becomes numeric beside digits. Without them it becomes floating point.
 pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, Kind), Unread> {
     let (_, rounding) = FUNCTIONS
         .into_iter()
@@ -38,9 +41,18 @@ pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, K
     };
     let (node, kind) = typed(value, columns)?;
     let (node, decimal) = match kind {
+        Kind::Other => {
+            return rounded_quotient(&node, digits, rounding)
+                .map(|(node, result)| (node, Kind::Decimal(result)))
+                .ok_or(Unread::UnsupportedTypes);
+        }
         Kind::Decimal(decimal) => (node, decimal),
         Kind::Whole(whole) if call.args.len() > 1 => whole_as_decimal(node, whole)?,
         Kind::Float(width) if call.args.len() == 1 => return float_round(node, width, rounding),
+        Kind::Whole(_) => {
+            let node = to_float(node, kind, FloatWidth::Double)?;
+            return float_round(node, FloatWidth::Double, rounding);
+        }
         _ => return Err(Unread::UnsupportedTypes),
     };
     let exact = exact_rounded(decimal, digits, rounding).ok_or(Unread::Unsupported)?;

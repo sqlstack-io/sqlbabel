@@ -18,6 +18,7 @@ pub fn operation_name(operation: Operation) -> &'static str {
         Operation::Absolute { .. } => "absolute value",
         Operation::Sign { .. } => "sign",
         Operation::Round { .. } => "round",
+        Operation::RoundQuotient { .. } => "round a PostgreSQL divide",
         Operation::WholeArithmetic { operator, .. } => match operator {
             Operator::Add => "add whole numbers",
             Operator::Subtract => "subtract whole numbers",
@@ -50,8 +51,10 @@ pub fn operation_name(operation: Operation) -> &'static str {
             Operator::Multiply => "multiply floating-point numbers",
         },
         Operation::FloatDivide { .. } => "divide floating-point numbers",
+        Operation::FloatRemainder { .. } => "remainder of floating-point numbers",
         Operation::FloatNegate(_) => "negate a floating-point number",
         Operation::SquareRoot(_) => "square root",
+        Operation::DecimalRoot { .. } => "square root of a decimal",
         Operation::Power(_) => "power",
         Operation::Maths(rules) => match rules.function {
             MathsFunction::LongSide => "long side of a right triangle",
@@ -76,6 +79,7 @@ pub fn operation_name(operation: Operation) -> &'static str {
         Operation::FloatReplace { .. } => "replace a floating-point number",
         Operation::FloatRound { .. } => "round a floating-point number",
         Operation::FloatRoundDecimals { .. } => "round a floating-point number to decimals",
+        Operation::FloatToBigint { .. } => "round a floating-point number into a BIGINT",
         Operation::ToFloat { .. } => "number as floating point",
         Operation::Extreme { pick, value, .. } => match (pick, value) {
             (Pick::Greatest, ExtremeOf::Exact { .. }) => "greatest",

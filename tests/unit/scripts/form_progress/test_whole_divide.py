@@ -69,6 +69,18 @@ _PRODUCT: Requirement = replace(
     columns={"A": DecimalType(77, 38), "B": _WIDE},
     answer_type=DecimalType(77, 38),
 )
+_CUT_OR_ZERO: Requirement = replace(
+    _CUT,
+    warehouse="clickhouse",
+    asks=Step(
+        operation=_DIVIDE,
+        operands=("A", "B"),
+        result=_INT,
+        settings={"on_zero": "zero, also when too large"},
+    ),
+    columns={"A": _INT, "B": WholeType(8, True)},
+    answer_type=_INT,
+)
 _LOWEST_BIGNUMERIC: str = decimal_text(steps=-(2**255), kind=DecimalType(77, 38))
 _PAST_BIGNUMERIC: str = decimal_text(steps=2**255, kind=DecimalType(77, 38))
 _MINUS_ONE_OVER_LOWEST: Row = ("-1", "-2147483648")
@@ -191,3 +203,23 @@ def test_given_a_product_that_fails_on_bigquery_when_judged_then_its_smallest_nu
         target=test_case.target,
     )
     assert found is test_case.expected_too_large
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        QuotientRowTestCase("the smallest over -1", ("-2147483648", "-1")),
+        QuotientRowTestCase("one more", ("-2147483647", "-1")),
+        QuotientRowTestCase("over -2", ("-2147483648", "-2")),
+        QuotientRowTestCase("over zero", ("-2147483648", "0")),
+        QuotientRowTestCase("over NULL", ("-2147483648", None)),
+        QuotientRowTestCase("the divisor's own smallest over -1", ("-128", "-1")),
+        QuotientRowTestCase("over the divisor's own smallest", ("-2147483648", "-128")),
+        QuotientRowTestCase("NULL over -1", (None, "-1")),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_an_answer_for_the_smallest_number_when_rows_are_asked_for_then_its_neighbours_are(
+    test_case: QuotientRowTestCase,
+) -> None:
+    assert test_case.expected_row in required_rows(_CUT_OR_ZERO)

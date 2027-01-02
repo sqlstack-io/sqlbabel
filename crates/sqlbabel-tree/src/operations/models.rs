@@ -62,6 +62,15 @@ pub enum Operation {
         /// What an answer past 38 digits does.
         past: PastRounding,
     },
+    /// PostgreSQL's quotient of two decimals, whose decimals the values decide, rounded a second time to a written number of digits. Its operand is that divide. The two roundings together can give another answer than one: a quotient just below a half may be rounded up to the half first.
+    RoundQuotient {
+        /// The digits kept after the point.
+        digits: u8,
+        /// How the last digit kept is rounded.
+        rounding: Rounding,
+        /// A type that holds every answer.
+        result: DecimalType,
+    },
     /// Two whole numbers added, subtracted or multiplied, exactly.
     WholeArithmetic {
         /// Which of the three.
@@ -193,6 +202,8 @@ pub enum Operation {
         sign: RemainderSign,
         /// What dividing by zero does.
         on_zero: OnZero,
+        /// Which numbers fail although they have an answer.
+        fails: RemainderFails,
     },
     /// A whole number as an exact decimal, which is how it is used beside one. The type may have fewer digits than the largest values, which may then fail or be exact.
     WholeToDecimal {
@@ -228,6 +239,13 @@ pub enum Operation {
         /// What an answer the width cannot hold does.
         past: PastFloat,
     },
+    /// What is left of the first 64-bit floating-point number once the second is taken away from it a whole number of times. NULL on either side gives NULL.
+    FloatRemainder {
+        /// How it is worked out.
+        rule: FloatRemainderRule,
+        /// What dividing by zero does. `InfinityOrNan` always gives NaN here.
+        on_zero: FloatOnZero,
+    },
     /// A floating-point number of this width with the other sign. Zero and NaN have one too, but NaN's is not kept.
     FloatNegate(FloatWidth),
     /// A floating-point number of this width without its sign: -0 becomes 0. NaN stays NaN.
@@ -248,6 +266,15 @@ pub enum Operation {
     },
     /// The square root of a 64-bit floating-point number, rounded to the nearest one. The root of -0 is -0.
     SquareRoot(BelowZero),
+    /// The square root of a decimal, as a decimal.
+    DecimalRoot {
+        /// Its type.
+        value: DecimalType,
+        /// Which digits the answer keeps.
+        digits: RootDigits,
+        /// What a number below zero gives.
+        below_zero: BelowZero,
+    },
     /// The first 64-bit floating-point number to the power of the second. No warehouse promises the last digits, so the answer is only near the exact one, as `measured_max_ulps` says. Where the rules say nothing, C's `pow` does: anything to the power of 0 is 1, and a zero or an infinity below zero keeps its sign only to an odd power.
     Power(PowerRules),
     /// A maths function of 64-bit floating-point numbers. As for a power, the answer is only near the exact one.
@@ -307,6 +334,13 @@ pub enum Operation {
         rule: DecimalsRule,
         /// The sign of an answer that is zero.
         zero: ZeroSign,
+    },
+    /// A 64-bit floating-point number rounded to a whole one, in a 64-bit whole-number type. One past either end of the type becomes that end, and NaN becomes 0.
+    FloatToBigint {
+        /// Which way it is rounded, down or up.
+        rounding: Rounding,
+        /// Whether the operand can be NaN or past an end.
+        ends: BigintEnds,
     },
     /// A number as a floating-point one.
     ToFloat {
@@ -389,6 +423,17 @@ pub enum CommonFails {
     Never,
     /// ClickHouse's: 0 on either side, the smallest number of a signed type beside -1 of another, and, where the answer's type is signed and has 64 bits or more, the smallest or largest number of that type on either side.
     ZeroAndLimits,
+}
+
+/// Which numbers `Remainder` fails on although they have an answer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum RemainderFails {
+    /// None.
+    Never,
+    /// ClickHouse's between two signed columns: the smallest number of the dividend's own type over -1, which leaves 0. Neither side is NULL there.
+    SmallestOverMinusOne,
+    /// None, but the answer is NULL there instead of 0: ClickHouse's `moduloOrNull`.
+    NullOnSmallestOverMinusOne,
 }
 
 /// Which of two values `Extreme` gives.
@@ -491,6 +536,15 @@ pub enum ListNulls {
     Never,
 }
 
+/// What is known about the operand of `FloatToBigint`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum BigintEnds {
+    /// It may be NaN, or past an end.
+    Possible,
+    /// It is never NaN and never past an end, such as a quotient of a 32-bit whole number.
+    Never,
+}
+
 /// What `FloatCheck` looks for. Every floating-point number is exactly one of them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum FloatIs {
@@ -566,6 +620,24 @@ pub enum FloatOnZero {
     Zero,
     /// Zero, whatever is divided but NULL. A NULL divisor gives zero too.
     ZeroEvenIfDivisorNull,
+}
+
+/// How `FloatRemainder` is worked out. The two agree only on some numbers: 1e17 and 11 leave 10 or 16.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum FloatRemainderRule {
+    /// Exactly, as C's `fmod` does. The answer has the dividend's sign, zero included, and an infinite divisor leaves a finite dividend as it is.
+    Exact(FloatDivisor),
+    /// As `a - b * trunc(a / b)`, with every step rounded to 64 bits. An infinite divisor gives NaN, and a zero has the sign those steps give it. A step too large or too small does what this says.
+    Divided(PastFloat),
+}
+
+/// What is known about the divisor of an exact `FloatRemainder`. A recipe never sees the divisor itself, so this is how it learns that a shorter one is exact.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum FloatDivisor {
+    /// Nothing.
+    Any,
+    /// It is written in the query, and without its sign it is 2 to this power, from -1074 to 1023. SQL is refused when the divisor is another number.
+    PowerOfTwo(i16),
 }
 
 /// The number `Sign` is asked about.
@@ -651,6 +723,8 @@ pub enum Hides {
     AfterNull,
     /// A value that is NULL, as BigQuery, Databricks and PostgreSQL do.
     BesideNull,
+    /// A value that is NULL, but not a zero divisor, as the functions of BigQuery and Snowflake that do not fail on zero do.
+    BesideNullNotZero,
 }
 
 /// A whole-number type.
@@ -748,6 +822,17 @@ pub enum DecimalEnd {
     Digits,
     /// At signed 128 bits of its last decimals.
     Signed128,
+}
+
+/// Which digits the square root of a decimal keeps.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum RootDigits {
+    /// 9 after the point, halves away from zero.
+    Nine,
+    /// 9 after the point, as BigQuery works them out: in binary, with 94 digits after the point, so the last one can be 1 off. It is never off for a number of at most 8 digits before the point.
+    NineInBinary,
+    /// As many as PostgreSQL picks from the value: 15, 2 fewer for each further group of 4 digits before the point and 2 more for each group of 4 zeros after it, but never fewer than the value has. Halves go away from zero.
+    ByValue,
 }
 
 /// What the square root of a number below zero gives. NaN is not below zero.
@@ -926,6 +1011,8 @@ pub enum OnZero {
     Zero,
     /// The same, and a NULL divisor counts as zero.
     ZeroEvenIfDivisorNull,
+    /// The answer is zero as for `Zero`, and so is a whole number the result does not hold.
+    ZeroOrTooLarge,
 }
 
 /// The functions of `SeededRandom`, each by its own name.

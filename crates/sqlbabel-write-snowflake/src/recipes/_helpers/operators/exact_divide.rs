@@ -4,6 +4,8 @@ use sqlbabel_tree::operations::main::exact::settled_decimals::settled_decimals;
 use sqlbabel_tree::operations::models::{DecimalType, Rounding};
 use sqlbabel_tree::writing::models::Piece;
 
+/// Negative numbers of 128 bits, which no Snowflake type holds all of.
+pub(crate) const LONG: (&str, &str) = ("-", "");
 /// The decimals Snowflake does not widen a whole number to before a divide.
 const DROPPED_SCALE: u8 = 6;
 /// The most digits a Snowflake number holds.

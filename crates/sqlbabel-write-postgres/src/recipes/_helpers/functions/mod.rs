@@ -1,10 +1,12 @@
 pub(crate) mod bucket;
 pub(crate) mod count_bits;
+pub(crate) mod decimal_root;
 pub(crate) mod extreme;
 pub(crate) mod float_check;
 pub(crate) mod float_function;
 pub(crate) mod float_round;
 pub(crate) mod float_round_decimals;
+pub(crate) mod float_to_bigint;
 pub(crate) mod gcd_lcm;
 pub(crate) mod list_length;
 pub(crate) mod list_product;

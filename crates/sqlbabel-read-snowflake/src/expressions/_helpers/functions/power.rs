@@ -3,7 +3,7 @@
 use sqlbabel_tree::operations::models::{
     BelowZero, FloatWidth, OnePower, Operation, Operator, PastFloat, PowerLimit, PowerRules,
 };
-use sqlbabel_tree::tree::main::is_two::is_two;
+use sqlbabel_tree::tree::main::numbers::is_two::is_two;
 use sqlbabel_tree::tree::models::{ColumnType as Kind, Node, Unread};
 
 use crate::expressions::_helpers::numbers::float::{float_arithmetic, to_float};

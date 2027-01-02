@@ -10,16 +10,16 @@ form = "Power"
 "ch.functions.rounding.roundtoexp2" = "rounds a number down to a power of 2, and raises nothing to a power"
 
 [not_covered.columns]
-"a calculation inside SAFE.POWER on BigQuery" = "a failure of the calculation must not become NULL, and that was not tested"
+"a function that can fail inside SAFE.POWER on BigQuery" = "a failure of its own, such as the root of a negative number, was not measured inside"
 "a decimal column without a floating-point one on BigQuery or PostgreSQL" = "the power is a decimal there, and was not measured"
 "a whole number of more than 64 bits on ClickHouse" = "ClickHouse takes no power of one"
 
 [[left_out]]
-claim = "a calculation inside SAFE.POWER on BigQuery"
+claim = "a function that can fail inside SAFE.POWER on BigQuery"
 warehouse = "bigquery"
 refused = [
-  { sql = "SAFE.POWER(a + 1, b)", a = "float64", b = "float64" },
   { sql = "SAFE.POW(a, SQRT(b))", a = "float64", b = "float64" },
+  { sql = "SAFE.POWER(SAFE.POWER(a, b), b)", a = "float64", b = "float64" },
 ]
 read = { sql = "SAFE.POWER(a, b)", a = "float64", b = "float64" }
 
@@ -1564,4 +1564,120 @@ measured_max_ulps = 1
 measured_max_ulps_near_one = 1
 types = [
   { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.power"]
+sql = "SAFE.POWER(a + a, b)"
+operation = "power"
+operands = [{ operation = "add floating-point numbers", operands = ["a", "a"], past = "error or zero" }, "b"]
+zero_to_negative = "NULL"
+zero_to_minus_infinity = "infinity"
+negative_to_fraction = "NULL"
+minus_infinity_to_fraction = "infinity or zero"
+negative_to_nan = "NaN"
+one = "1"
+past = "NULL or zero"
+measured_max_ulps = 1
+measured_max_ulps_near_one = 1
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.power"]
+sql = "SAFE.POWER(a + b, b)"
+operation = "power"
+operands = [{ operation = "add floating-point numbers", operands = ["a", "b"], past = "error or zero" }, "b"]
+zero_to_negative = "NULL"
+zero_to_minus_infinity = "infinity"
+negative_to_fraction = "NULL"
+minus_infinity_to_fraction = "infinity or zero"
+negative_to_nan = "NaN"
+one = "1"
+past = "NULL or zero"
+measured_max_ulps = 1
+measured_max_ulps_near_one = 1
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.power"]
+sql = "SAFE.POWER(b, a + a)"
+operation = "power"
+operands = ["b", { operation = "add floating-point numbers", operands = ["a", "a"], past = "error or zero" }]
+zero_to_negative = "NULL"
+zero_to_minus_infinity = "infinity"
+negative_to_fraction = "NULL"
+minus_infinity_to_fraction = "infinity or zero"
+negative_to_nan = "NaN"
+one = "1"
+past = "NULL or zero"
+measured_max_ulps = 1
+measured_max_ulps_near_one = 1
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.power"]
+sql = "SAFE.POWER(a / b, b)"
+operation = "power"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error", past = "error or zero" }, "b"]
+zero_to_negative = "NULL"
+zero_to_minus_infinity = "infinity"
+negative_to_fraction = "NULL"
+minus_infinity_to_fraction = "infinity or zero"
+negative_to_nan = "NaN"
+one = "1"
+past = "NULL or zero"
+measured_max_ulps = 1
+measured_max_ulps_near_one = 1
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.pow"]
+sql = "SAFE.POW(b, a / b)"
+operation = "power"
+operands = ["b", { operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error", past = "error or zero" }]
+zero_to_negative = "NULL"
+zero_to_minus_infinity = "infinity"
+negative_to_fraction = "NULL"
+minus_infinity_to_fraction = "infinity or zero"
+negative_to_nan = "NaN"
+one = "1"
+past = "NULL or zero"
+measured_max_ulps = 1
+measured_max_ulps_near_one = 1
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.pow"]
+sql = "SAFE.POW(a, b + b)"
+operation = "power"
+operands = ["a", { operation = "add whole numbers", operands = ["b", "b"], past = "error" }]
+zero_to_negative = "NULL"
+zero_to_minus_infinity = "infinity"
+negative_to_fraction = "NULL"
+minus_infinity_to_fraction = "infinity or zero"
+negative_to_nan = "NaN"
+one = "1"
+past = "NULL or zero"
+measured_max_ulps = 1
+measured_max_ulps_near_one = 1
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "float64", b = "int64", inner = "int64", as_float = { inner = "nearest" }, result = "float64" },
 ]

@@ -3,7 +3,7 @@
 use sqlbabel_tree::operations::models::{
     BelowZero, ExtremeOf, FloatOnZero, Operation, PastFloat, WorkedOut,
 };
-use sqlbabel_tree::tree::main::is_nonzero_number::is_nonzero_number;
+use sqlbabel_tree::tree::main::numbers::is_nonzero_number::is_nonzero_number;
 use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::models::Warehouse;
 
@@ -49,6 +49,7 @@ fn can_fail(node: &Node) -> bool {
         | Operation::FloatSign { .. }
         | Operation::FloatRound { .. }
         | Operation::FloatRoundDecimals { .. }
+        | Operation::FloatToBigint { .. }
         | Operation::FloatReplace { .. }
         | Operation::SquareRoot(BelowZero::Nan | BelowZero::Null)
         | Operation::ToFloat { .. }

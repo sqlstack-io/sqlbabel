@@ -4,15 +4,8 @@ use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::models::{FloatWidth, Rounding, ZeroSign};
 use sqlbabel_tree::writing::models::Piece;
 
-/// Its functions keep the sign of zero, which adding 0 drops. Only 64-bit numbers are written.
-pub(crate) fn float_round(
-    width: FloatWidth,
-    rounding: Rounding,
-    zero: ZeroSign,
-) -> Option<Vec<Piece>> {
-    if width != FloatWidth::Double {
-        return None;
-    }
+/// Its functions keep the sign of zero, which adding 0 drops. A 32-bit number gives one.
+pub(crate) fn float_round(_: FloatWidth, rounding: Rounding, zero: ZeroSign) -> Option<Vec<Piece>> {
     let text = match (rounding, zero) {
         (Rounding::HalfAwayFromZero, ZeroSign::Kept) => "round(#)",
         (Rounding::HalfAwayFromZero, ZeroSign::Dropped) => "round(#) + 0",

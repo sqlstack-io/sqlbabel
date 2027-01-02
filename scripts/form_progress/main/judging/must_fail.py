@@ -5,12 +5,17 @@ from __future__ import annotations
 from dataclasses import replace
 
 from scripts.form_progress._helpers.floats import worked_float
-from scripts.form_progress._helpers.steps import is_float_answer, nulls_divisor, steps_of
+from scripts.form_progress._helpers.steps import is_float_answer, passes_failures_on, steps_of
 from scripts.form_progress.constants import (
     BESIDE_NULL,
+    BESIDE_NULL_NOT_ZERO,
+    DIVIDE_BY_ZERO,
     HIDDEN_LIMITS,
+    MISSED_DIVISOR,
     MISSED_LARGE,
+    NULL_OR_ZERO,
     OUT_OF_RANGE,
+    PAST,
 )
 from scripts.form_progress.main.judging.child_fails import child_fails
 from scripts.form_progress.main.judging.goes_unnoticed import goes_unnoticed
@@ -39,16 +44,26 @@ def must_fail(
     ]
     if not any(side.errors for _, side in sides):
         return True
-    if nulls_divisor(operand) and all(side.errors <= {OUT_OF_RANGE} for _, side in sides):
-        is_limit: bool = not any(
+    if passes_failures_on(operand) and all(
+        side.errors <= {OUT_OF_RANGE, DIVIDE_BY_ZERO} for _, side in sides
+    ):
+        is_limit: bool = all(side.errors <= {OUT_OF_RANGE} for _, side in sides) and not any(
             child_fails(operand=step, values=values, requirement=requirement)
             for step in steps_of(operand)
         )
         if is_limit and HIDDEN_LIMITS in excuses:
             return False
-        is_measured: bool = is_limit and MISSED_LARGE in excuses and not operand.hides
+        is_measured: bool = (
+            is_limit
+            and MISSED_LARGE in excuses
+            and not operand.hides
+            and requirement.warehouse in MISSED_DIVISOR
+        )
+        mark: str = (
+            BESIDE_NULL_NOT_ZERO if operand.settings.get(PAST) == NULL_OR_ZERO else BESIDE_NULL
+        )
         return not goes_unnoticed(
-            step=replace(operand, hides=BESIDE_NULL) if is_measured else operand,
+            step=replace(operand, hides=mark) if is_measured else operand,
             sides=[(side.number, bool(side.errors)) for _, side in sides],
             requirement=requirement,
         )

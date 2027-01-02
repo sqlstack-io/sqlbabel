@@ -4,7 +4,7 @@ use sqlbabel_syntax::Expression;
 use sqlbabel_tree::operations::models::{
     ExtremeOf, FloatWidth, NanBeside, Nulls, NumberType, Pick, WholeType,
 };
-use sqlbabel_tree::tree::main::extreme_in_order::extreme_in_order;
+use sqlbabel_tree::tree::main::shapes::extreme_in_order::extreme_in_order;
 use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::_helpers::functions::round::is_plain;

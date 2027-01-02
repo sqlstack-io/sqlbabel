@@ -5,7 +5,7 @@ use sqlbabel_syntax::expressions::functions::models::{Function, SetQuantifier};
 use sqlbabel_syntax::expressions::names::models::Literal;
 use sqlbabel_tree::operations::main::exact::exact_rounded::exact_rounded;
 use sqlbabel_tree::operations::models::{DecimalType, Operation, PastRounding, Rounding};
-use sqlbabel_tree::tree::main::may_pass_digits::may_pass_digits;
+use sqlbabel_tree::tree::main::failures::may_pass_digits::may_pass_digits;
 use sqlbabel_tree::tree::models::{ColumnType, Node, TypedColumn, Unread};
 
 use crate::expressions::_helpers::numbers::float::{float_round, float_round_decimals};

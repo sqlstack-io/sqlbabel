@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from itertools import product
 
+from scripts.form_progress._helpers.meaning import kept_elsewhere
 from scripts.form_progress._helpers.operation_rows import (
     bit_rows,
     divide_rows,
@@ -24,10 +25,12 @@ from scripts.form_progress.constants import (
     CAST_WHOLE,
     COMMON,
     COUNT_BITS,
+    DECIMAL_ROOT,
     DIVIDE,
     EXTREMES,
     FLOAT_EXTREMES,
     FLOAT_OPERATIONS,
+    FLOAT_REMAINDER,
     HARD_NUMBERS,
     MULTIPLY,
     NEGATE,
@@ -35,6 +38,8 @@ from scripts.form_progress.constants import (
     REMAINDER,
     REPLACE_FLOAT,
     ROUND,
+    ROUND_QUOTIENT,
+    ROUND_TO_BIGINT,
     ROUND_WHOLE,
     SEEDED,
     SQUARE_ROOT,
@@ -52,6 +57,7 @@ from scripts.form_progress.main.rows.extreme_rows import extreme_rows
 from scripts.form_progress.main.rows.held_rows import held_rows
 from scripts.form_progress.main.rows.maths_rows import maths_rows
 from scripts.form_progress.main.rows.power_rows import power_rows
+from scripts.form_progress.main.rows.product_over_column import product_over_column
 from scripts.form_progress.main.rows.round_rows import round_rows
 from scripts.form_progress.main.rows.square_root_rows import square_root_rows
 from scripts.form_progress.models import Requirement, Step
@@ -76,9 +82,9 @@ def required_rows(requirement: Requirement) -> tuple[Row, ...]:
             rows += rows_behind_a_sign(requirement=requirement, step=step)
         if step.operation in (ADD, SUBTRACT):
             rows += held_rows(requirement=requirement, step=step)
-        if step.operation in (ROUND, ROUND_WHOLE):
+        if step.operation in (ROUND, ROUND_WHOLE, ROUND_QUOTIENT, ROUND_TO_BIGINT):
             rows += round_rows(requirement=requirement, step=step)
-        if step.operation in (WHOLE_DIVIDE, REMAINDER):
+        if step.operation in (WHOLE_DIVIDE, REMAINDER, FLOAT_REMAINDER):
             rows += cut_rows(requirement=requirement, step=step)
         if step.operation == WHOLE_DIGITS:
             rows += digit_rows(requirement=requirement, step=step)
@@ -94,7 +100,7 @@ def required_rows(requirement: Requirement) -> tuple[Row, ...]:
             rows += power_rows(requirement=requirement, step=step)
         if step.operation in HARD_NUMBERS:
             rows += maths_rows(requirement=requirement, step=step)
-        if step.operation == SQUARE_ROOT:
+        if step.operation in (SQUARE_ROOT, DECIMAL_ROOT):
             rows += square_root_rows(requirement=requirement, step=step)
         if step.operation in (*EXTREMES, *FLOAT_EXTREMES):
             rows += extreme_rows(requirement=requirement, step=step)
@@ -127,9 +133,13 @@ def _two_columns(*, requirement: Requirement, steps: tuple[Step, ...]) -> list[R
             column_of(operand=one, requirement=requirement) for one in step.operands
         ]
         if None in sides or len(set(sides)) < len(sides):
+            kept: object = step.result or kept_elsewhere(requirement)
+            if step.operation == DIVIDE and isinstance(kept, DecimalType):
+                rows += product_over_column(requirement=requirement, divide=step, digits=kept.scale)
             continue
         if step.operation in (
             *FLOAT_OPERATIONS,
+            FLOAT_REMAINDER,
             AS_FLOAT,
             WHOLE_DIVIDE,
             REMAINDER,

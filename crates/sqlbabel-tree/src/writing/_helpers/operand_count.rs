@@ -13,6 +13,7 @@ pub(crate) fn operand_count(operation: Operation) -> usize {
         | Operation::Remainder { .. }
         | Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. }
+        | Operation::FloatRemainder { .. }
         | Operation::FloatReplace { .. }
         | Operation::Power(_)
         | Operation::Maths(MathsRules {
@@ -27,12 +28,14 @@ pub(crate) fn operand_count(operation: Operation) -> usize {
         | Operation::WholeAbsolute { .. }
         | Operation::FloatAbsolute(_)
         | Operation::SquareRoot(_)
+        | Operation::DecimalRoot { .. }
         | Operation::Maths(_)
         | Operation::ListLength { .. }
         | Operation::ListProduct { .. }
         | Operation::Sign { .. }
         | Operation::FloatSign { .. }
         | Operation::Round { .. }
+        | Operation::RoundQuotient { .. }
         | Operation::WholeRound { .. }
         | Operation::CountBits { .. }
         | Operation::WholeDigits { .. }
@@ -48,6 +51,7 @@ pub(crate) fn operand_count(operation: Operation) -> usize {
         | Operation::TruthAsNumber(_)
         | Operation::FloatRound { .. }
         | Operation::FloatRoundDecimals { .. }
+        | Operation::FloatToBigint { .. }
         | Operation::ToFloat { .. }
         | Operation::MayHideFailure(_) => 1,
     }

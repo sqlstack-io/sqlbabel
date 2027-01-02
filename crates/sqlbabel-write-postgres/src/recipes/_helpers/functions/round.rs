@@ -1,12 +1,35 @@
 //! `round`: PostgreSQL's SQL for rounding a decimal.
 
 use sqlbabel_tree::operations::main::sql::digits_sql::digits_sql;
+use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::main::sql::step_sql::step_sql;
-use sqlbabel_tree::operations::models::{DecimalType, Rounding};
+use sqlbabel_tree::operations::models::{DecimalType, Operation, PastRounding, Rounding};
 use sqlbabel_tree::writing::models::Piece;
 
+use crate::recipes::_helpers::functions::decimal_root::decimal_root;
+
+/// A decimal, or PostgreSQL's own quotient or root. `None` for any other operation.
+pub(crate) fn round_decimal(operation: Operation) -> Option<Vec<Piece>> {
+    match operation {
+        Operation::Round {
+            value,
+            digits,
+            rounding,
+            result,
+            past: PastRounding::Error,
+        } => round(value, digits, rounding, result),
+        Operation::RoundQuotient {
+            digits, rounding, ..
+        } => round_quotient(digits, rounding),
+        Operation::DecimalRoot {
+            digits, below_zero, ..
+        } => decimal_root(digits, below_zero),
+        _ => None,
+    }
+}
+
 /// PostgreSQL rounds halves away from zero and cuts off. The other ways start from the cut-off number. A tie is told by an exact remainder, because a divide would lose digits. Digits past the value's own change nothing.
-pub(crate) fn round(
+fn round(
     value: DecimalType,
     digits: i8,
     rounding: Rounding,
@@ -17,6 +40,20 @@ pub(crate) fn round(
         return Some(cast(own, result));
     }
     Some(cast(rounded(own, digits, rounding)?, result))
+}
+
+/// A divide rounded as PostgreSQL does it, in its own type. FLOOR and CEIL take no digits.
+fn round_quotient(digits: u8, rounding: Rounding) -> Option<Vec<Piece>> {
+    let own = vec![Piece::Operand(0)];
+    let Ok(digits) = i8::try_from(digits) else {
+        return None;
+    };
+    match (rounding, digits) {
+        (Rounding::HalfAwayFromZero | Rounding::TowardZero, _) => rounded(own, digits, rounding),
+        (Rounding::Down, 0) => Some(filled("FLOOR(#)")),
+        (Rounding::Up, 0) => Some(filled("CEIL(#)")),
+        _ => None,
+    }
 }
 
 /// `own`, a decimal or a whole number, rounded to fewer digits than it has.

@@ -2,12 +2,13 @@
 
 use serde_json::{Value as Json, json};
 use sqlbabel_tree::operations::models::{
-    AtPole, AtZero, BelowZero, BucketNan, BucketOf, CastNull, CheckedNull, CommonFails,
-    DecimalType, DecimalsRule, DigitsBelowZero, DivideResult, EmptyProduct, ExtremeOf, FloatOnZero,
-    FloatSource, FloatWidth, Hides, LengthOf, Letters, ListNulls, MathsFunction, MathsRules,
-    MinusOneAndBelow, NanBeside, NanSign, Nulls, NumberType, OnZero, OnePower, Operation,
-    PastFloat, PastRounding, PastType, PowerLimit, PowerRules, RemainderSign, Replaces, Rounding,
-    SeededFunction, SignOf, SignType, Steps, ToFloatRule, WholeType, WorkedOut, ZeroSign,
+    AtPole, AtZero, BelowZero, BigintEnds, BucketNan, BucketOf, CastNull, CheckedNull, CommonFails,
+    DecimalType, DecimalsRule, DigitsBelowZero, DivideResult, EmptyProduct, ExtremeOf,
+    FloatDivisor, FloatOnZero, FloatRemainderRule, FloatSource, FloatWidth, Hides, LengthOf,
+    Letters, ListNulls, MathsFunction, MathsRules, MinusOneAndBelow, NanBeside, NanSign, Nulls,
+    NumberType, OnZero, OnePower, Operation, PastFloat, PastRounding, PastType, PowerLimit,
+    PowerRules, RemainderFails, RemainderSign, Replaces, RootDigits, Rounding, SeededFunction,
+    SignOf, SignType, Steps, ToFloatRule, WholeType, WorkedOut, ZeroSign,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
 use sqlbabel_tree::writing::main::operation_name::operation_name;
@@ -97,6 +98,7 @@ fn operation_shape(operation: Operation) -> Json {
             result,
             sign,
             on_zero,
+            fails,
         } => json!({
             "dividend": exact(dividend),
             "divisor": exact(divisor),
@@ -108,6 +110,11 @@ fn operation_shape(operation: Operation) -> Json {
                 RemainderSign::NegativeWhenBothAreOrWraps => "negative when both are, or wraps",
             },
             "on_zero": zero_setting(on_zero),
+            "fails": match fails {
+                RemainderFails::Never => "never",
+                RemainderFails::SmallestOverMinusOne => "on the smallest number over -1",
+                RemainderFails::NullOnSmallestOverMinusOne => "NULL on the smallest number over -1",
+            },
         }),
         Operation::Negate { value, past } => {
             json!({"value": decimal(value), "past": past_name(past)})
@@ -127,11 +134,20 @@ fn operation_shape(operation: Operation) -> Json {
         Operation::FloatAbsolute(width) => json!({"value": float(width)}),
         Operation::SquareRoot(below_zero) => json!({
             "result": float(FloatWidth::Double),
-            "below_zero": match below_zero {
-                BelowZero::Error => "error",
-                BelowZero::Nan => "NaN",
-                BelowZero::Null => "NULL",
+            "below_zero": below_zero_name(below_zero),
+        }),
+        Operation::DecimalRoot {
+            value,
+            digits,
+            below_zero,
+        } => json!({
+            "value": decimal(value),
+            "keeps": match digits {
+                RootDigits::Nine => "9",
+                RootDigits::NineInBinary => "9, in binary",
+                RootDigits::ByValue => "by value",
             },
+            "below_zero": below_zero_name(below_zero),
         }),
         Operation::Power(rules) => power_shape(rules),
         Operation::Maths(rules) => maths_shape(rules),
@@ -187,6 +203,15 @@ fn operation_shape(operation: Operation) -> Json {
             "result": decimal(result),
             "past": past_rounding(past),
         }),
+        Operation::RoundQuotient {
+            digits,
+            rounding,
+            result,
+        } => json!({
+            "digits": digits,
+            "rounding": rounding_name(rounding),
+            "result": decimal(result),
+        }),
         Operation::WholeArithmetic {
             operator: _,
             left,
@@ -235,16 +260,28 @@ fn operation_shape(operation: Operation) -> Json {
             past,
         } => json!({
             "result": float(width),
-            "on_zero": match on_zero {
-                FloatOnZero::InfinityOrNan => "infinity or NaN",
-                FloatOnZero::Error => "error",
-                FloatOnZero::ErrorUnlessNan => "error unless NaN",
-                FloatOnZero::Null => "NULL",
-                FloatOnZero::Zero => "zero",
-                FloatOnZero::ZeroEvenIfDivisorNull => "zero even for NULL",
-            },
+            "on_zero": float_on_zero_name(on_zero),
             "past": past_float(past),
         }),
+        Operation::FloatRemainder { rule, on_zero } => {
+            let (rule, divisor, past) = match rule {
+                FloatRemainderRule::Exact(FloatDivisor::Any) => ("exact", None, "never"),
+                FloatRemainderRule::Exact(FloatDivisor::PowerOfTwo(exponent)) => {
+                    ("exact", Some(exponent), "never")
+                }
+                FloatRemainderRule::Divided(past) => ("divided", None, past_float(past)),
+            };
+            json!({
+                "result": float(FloatWidth::Double),
+                "rule": rule,
+                "divisor_exponent": divisor,
+                "on_zero": match on_zero {
+                    FloatOnZero::InfinityOrNan => "NaN",
+                    other => float_on_zero_name(other),
+                },
+                "past": past,
+            })
+        }
         Operation::FloatNegate(width) => json!({"value": float(width)}),
         Operation::FloatCheck { width, is: _, null } => json!({
             "value": float(width),
@@ -371,6 +408,14 @@ fn operation_shape(operation: Operation) -> Json {
             "rounding": rounding_name(rounding),
             "zero": zero_name(zero),
         }),
+        Operation::FloatToBigint { rounding, ends } => json!({
+            "result": "int64",
+            "rounding": rounding_name(rounding),
+            "ends": match ends {
+                BigintEnds::Possible => "possible",
+                BigintEnds::Never => "never",
+            },
+        }),
         Operation::FloatRoundDecimals {
             decimals,
             rule,
@@ -435,6 +480,7 @@ fn operation_shape(operation: Operation) -> Json {
                 Hides::BesideZeroOrNull => "beside zero or NULL",
                 Hides::AfterNull => "after NULL",
                 Hides::BesideNull => "beside NULL",
+                Hides::BesideNullNotZero => "beside NULL, not beside zero",
             },
         }),
     }
@@ -471,6 +517,7 @@ fn zero_setting(on_zero: OnZero) -> &'static str {
         OnZero::NullOrTooLarge => "NULL, also when too large",
         OnZero::Zero => "zero",
         OnZero::ZeroEvenIfDivisorNull => "zero even for NULL",
+        OnZero::ZeroOrTooLarge => "zero, also when too large",
     }
 }
 
@@ -503,6 +550,17 @@ fn list_nulls(nulls: ListNulls) -> &'static str {
     match nulls {
         ListNulls::Possible => "possible",
         ListNulls::Never => "never",
+    }
+}
+
+fn float_on_zero_name(on_zero: FloatOnZero) -> &'static str {
+    match on_zero {
+        FloatOnZero::InfinityOrNan => "infinity or NaN",
+        FloatOnZero::Error => "error",
+        FloatOnZero::ErrorUnlessNan => "error unless NaN",
+        FloatOnZero::Null => "NULL",
+        FloatOnZero::Zero => "zero",
+        FloatOnZero::ZeroEvenIfDivisorNull => "zero even for NULL",
     }
 }
 
@@ -573,24 +631,27 @@ fn maths_shape(rules: MathsRules) -> Json {
     shown
 }
 
+const fn below_zero_name(rule: BelowZero) -> &'static str {
+    match rule {
+        BelowZero::Error => "error",
+        BelowZero::Nan => "NaN",
+        BelowZero::Null => "NULL",
+    }
+}
+
 fn power_shape(rules: PowerRules) -> Json {
     let limit = |limit, infinite| match limit {
         PowerLimit::Error => "error",
         PowerLimit::Float => infinite,
         PowerLimit::Null => "NULL",
     };
-    let below_zero = |rule| match rule {
-        BelowZero::Error => "error",
-        BelowZero::Nan => "NaN",
-        BelowZero::Null => "NULL",
-    };
     json!({
         "result": float(FloatWidth::Double),
         "zero_to_negative": limit(rules.zero_to_negative, "infinity"),
         "zero_to_minus_infinity": limit(rules.zero_to_minus_infinity, "infinity"),
-        "negative_to_fraction": below_zero(rules.negative_to_fraction),
+        "negative_to_fraction": below_zero_name(rules.negative_to_fraction),
         "minus_infinity_to_fraction": limit(rules.minus_infinity_to_fraction, "infinity or zero"),
-        "negative_to_nan": below_zero(rules.negative_to_nan),
+        "negative_to_nan": below_zero_name(rules.negative_to_nan),
         "one": match rules.one {
             OnePower::One => "1",
             OnePower::Nan => "NaN",

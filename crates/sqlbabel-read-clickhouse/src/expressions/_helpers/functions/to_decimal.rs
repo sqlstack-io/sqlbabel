@@ -4,7 +4,7 @@ use sqlbabel_syntax::expressions::names::models::Literal;
 use sqlbabel_syntax::expressions::types::models::ClickHouseTypeArgument;
 use sqlbabel_syntax::{DataType, Expression};
 use sqlbabel_tree::operations::models::{CastNull, DecimalType, NumberType, Rounding};
-use sqlbabel_tree::tree::main::to_decimal;
+use sqlbabel_tree::tree::main::numbers::to_decimal;
 use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::_helpers::reading::typed::is_plain;

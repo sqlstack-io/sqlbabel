@@ -1,7 +1,7 @@
 use sqlbabel_tree::operations::models::{
     CastNull, CheckedNull, CommonOf, DecimalType, DivideResult, Hides, ListNulls, Nulls,
     NumberType, OnZero, Operation, Operator, PastRounding, PastType, Rounding, SeededFunction,
-    Steps, ToFloatRule, WorkedOut,
+    Steps, ToFloatRule, WholeType, WorkedOut,
 };
 use sqlbabel_tree::tree::models::{Column, Node, Value};
 use sqlbabel_tree::writing::errors::Refusal;
@@ -9,22 +9,22 @@ use sqlbabel_tree::writing::models::Warehouse;
 
 use crate::writers::constants::{
     CAST_NULL, COMMON_FAILS, FLOAT_LIMITS, LONG_DIGITS, MATHS_DIGITS, MISSED_LARGE, MISSED_ROOT,
-    MISSED_ZERO, NULL_OVER_ZERO, NULL_WHEN_LARGE, POWER_DIGITS, QUOTIENT_DECIMALS,
-    ROOT_PAST_LIMITS, ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE, WRAPPED, WRAPPED_PMOD,
-    WRAPPED_ROUNDING,
+    MISSED_ZERO, NULL_OVER_ZERO, NULL_WHEN_LARGE, POWER_DIGITS, QUOTIENT_DECIMALS, REMAINDER_FAILS,
+    REMAINDER_FAILS_INSIDE, ROOT_PAST_LIMITS, ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE,
+    WRAPPED, WRAPPED_PMOD, WRAPPED_ROUNDING,
 };
 use crate::writers::main::write::write;
 use crate::writers::models::Differences;
 use crate::writers::tests::helpers::{
     DIGIT, absolute_seeded, around_safe, around_safe_beside, as_float, bigquery_float_divide,
     bigquery_multiply, bigquery_square_plus, bigquery_sum_over_nullif, bits_of, clickhouse_common,
-    clickhouse_divide, column_times_divide, decimal_cast, digit_divide, divide_to_one_decimal,
-    float_divide, float_power, float_secant, greatest_beside_digit, is_nan, largest_size,
-    long_side, missed_large, missed_root, nan_replaced, plain_column, plus_column,
-    postgres_arithmetic, postgres_divide, safe_cosecant, safe_decimal_add, safe_divide,
-    safe_float_multiply, safe_power, safe_root, safe_round, safe_whole_divide, seeded, short_cast,
-    short_divide, short_hex, short_sum, try_common, unsigned_round, whole_add, whole_sum,
-    wide_cast, wide_negate, wrapping_negate, wrapping_pmod, wrapping_round,
+    clickhouse_divide, clickhouse_remainder, column_times_divide, decimal_cast, digit_divide,
+    divide_to_one_decimal, float_divide, float_power, float_secant, greatest_beside_digit, is_nan,
+    largest_size, long_side, missed_large, missed_root, nan_replaced, null_remainder, plain_column,
+    plus_column, postgres_arithmetic, postgres_divide, safe_cosecant, safe_decimal_add,
+    safe_divide, safe_float_multiply, safe_power, safe_root, safe_round, safe_whole_divide, seeded,
+    short_cast, short_divide, short_hex, short_sum, try_common, unsigned_round, whole_add,
+    whole_sum, wide_cast, wide_negate, wrapping_negate, wrapping_pmod, wrapping_round,
 };
 use crate::writers::tests::test_types::{
     DifferenceTestCase, HiddenErrorTestCase, MissingRecipeTestCase,
@@ -417,21 +417,11 @@ fn given_a_known_difference_when_writing_then_it_is_used_only_where_needed_and_a
             expected_differences: Ok(vec![]),
         },
         DifferenceTestCase {
-            description: "elsewhere a safe whole divide fails or is right, which is named",
-            node: safe_whole_divide(),
-            warehouse: Warehouse::Postgres,
-            allowed: Differences::Allowed,
-            expected_differences: Ok(vec![NULL_WHEN_LARGE]),
-        },
-        DifferenceTestCase {
-            description: "strict refuses a safe whole divide",
+            description: "elsewhere the one quotient too large is looked for first",
             node: safe_whole_divide(),
             warehouse: Warehouse::Postgres,
             allowed: Differences::Refused,
-            expected_differences: Err(Refusal::OnlyWithDifference {
-                operation: "whole-number divide",
-                difference: NULL_WHEN_LARGE.name,
-            }),
+            expected_differences: Ok(vec![]),
         },
         DifferenceTestCase {
             description: "BigQuery's own safe rounding is NULL for an answer too large",
@@ -895,21 +885,21 @@ fn given_a_power_or_a_maths_function_when_writing_then_its_last_digits_are_named
         },
         DifferenceTestCase {
             description: "a safe power is NULL past the limits where the target gives infinity",
-            node: safe_power(),
+            node: safe_power(plain_column("a"), plain_column("b")),
             warehouse: Warehouse::DuckDb,
             allowed: Differences::Allowed,
             expected_differences: Ok(vec![POWER_DIGITS]),
         },
         DifferenceTestCase {
             description: "PostgreSQL fails where a safe power is NULL, which is named",
-            node: safe_power(),
+            node: safe_power(plain_column("a"), plain_column("b")),
             warehouse: Warehouse::Postgres,
             allowed: Differences::Allowed,
             expected_differences: Ok(vec![NULL_WHEN_LARGE, POWER_DIGITS, FLOAT_LIMITS]),
         },
         DifferenceTestCase {
             description: "a safe cosecant is NULL on PostgreSQL too",
-            node: safe_cosecant(),
+            node: safe_cosecant(plain_column("a")),
             warehouse: Warehouse::Postgres,
             allowed: Differences::Allowed,
             expected_differences: Ok(vec![MATHS_DIGITS]),
@@ -1804,6 +1794,77 @@ fn given_a_list_that_may_hold_null_when_writing_its_length_then_clickhouse_refus
             warehouse: Warehouse::DuckDb,
             allowed: Differences::Refused,
             expected_differences: Ok(vec![]),
+        },
+    ];
+
+    for test_case in test_cases {
+        assert_eq!(
+            write(&test_case.node, test_case.warehouse, test_case.allowed)
+                .map(|written| written.differences),
+            test_case.expected_differences,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_clickhouse_remainder_that_fails_when_writing_then_only_an_allowed_difference_answers_it()
+{
+    let inside = || Node::Operation {
+        operation: Operation::WholeNegate {
+            value: WholeType {
+                bits: 64,
+                signed: true,
+            },
+            result: WholeType {
+                bits: 64,
+                signed: true,
+            },
+            past: PastType::Error,
+        },
+        operands: vec![clickhouse_remainder()],
+    };
+    let test_cases = [
+        DifferenceTestCase {
+            description: "ClickHouse fails on the same number",
+            node: clickhouse_remainder(),
+            warehouse: Warehouse::ClickHouse,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "another warehouse answers 0",
+            node: clickhouse_remainder(),
+            warehouse: Warehouse::Snowflake,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![REMAINDER_FAILS]),
+        },
+        DifferenceTestCase {
+            description: "which exact SQL may not do",
+            node: clickhouse_remainder(),
+            warehouse: Warehouse::Snowflake,
+            allowed: Differences::Refused,
+            expected_differences: Err(Refusal::OnlyWithDifference {
+                operation: "remainder",
+                difference: REMAINDER_FAILS.name,
+            }),
+        },
+        DifferenceTestCase {
+            description: "one that is NULL there does not fail",
+            node: null_remainder(),
+            warehouse: Warehouse::Snowflake,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "nothing is calculated with it",
+            node: inside(),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Allowed,
+            expected_differences: Err(Refusal::NoRecipe {
+                operation: REMAINDER_FAILS_INSIDE,
+            }),
         },
     ];
 

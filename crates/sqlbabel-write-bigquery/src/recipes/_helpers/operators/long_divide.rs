@@ -3,6 +3,8 @@
 use sqlbabel_tree::operations::models::{DecimalType, Rounding};
 use sqlbabel_tree::writing::models::Piece;
 
+/// Digits a BIGNUMERIC always holds before the point, where the answer's last decimals are counted.
+const BIGNUMERIC_WHOLE: u8 = 38;
 /// Decimals a BIGNUMERIC holds.
 const BIGNUMERIC_SCALE: u8 = 38;
 /// Every zero a last decimal can start with.
@@ -17,7 +19,9 @@ pub(crate) fn long_divide(
     if rounding != Rounding::HalfAwayFromZero {
         return None;
     }
-    if result.scale.checked_add(divisor.scale)? > BIGNUMERIC_SCALE {
+    if result.precision > BIGNUMERIC_WHOLE
+        || result.scale.checked_add(divisor.scale)? > BIGNUMERIC_SCALE
+    {
         return None;
     }
     let step = last_decimal(result.scale)?;

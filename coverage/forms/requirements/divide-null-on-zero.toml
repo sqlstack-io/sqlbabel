@@ -3,13 +3,28 @@
 # needs a reviewer's approval.
 form = "Divide, NULL on zero"
 
-[not_covered.features]
-"ch.functions.arithmetic.intdivornull" = "answers in whole numbers; next, with the whole-number divide"
-
 [not_covered.columns]
 "two 32-bit floating-point columns on PostgreSQL or DuckDB" = "answers in 32 bits; next, with 32-bit rows"
 "a Databricks divisor with 38 decimals" = "Databricks takes its smallest numbers for zero"
-"a calculation inside SAFE_DIVIDE or try_divide" = "next: each misses a side that is too large in its own way"
+"a function that can fail inside SAFE_DIVIDE or try_divide" = "a failure of its own, such as the root of a negative number, was not measured inside"
+
+[[left_out]]
+claim = "a function that can fail inside SAFE_DIVIDE or try_divide"
+warehouse = "bigquery"
+refused = [
+  { sql = "SAFE_DIVIDE(SQRT(a), b)", a = "float64", b = "float64" },
+  { sql = "SAFE_DIVIDE(a, POW(a, b))", a = "float64", b = "float64" },
+]
+read = { sql = "SAFE_DIVIDE(a, b)", a = "float64", b = "float64" }
+
+[[left_out]]
+claim = "a function that can fail inside SAFE_DIVIDE or try_divide"
+warehouse = "databricks"
+refused = [
+  { sql = "try_divide(SQRT(a), b)", a = "float64", b = "float64" },
+  { sql = "try_divide(a, pow(a, b))", a = "float64", b = "float64" },
+]
+read = { sql = "try_divide(a, b)", a = "float64", b = "float64" }
 
 [[requirement]]
 warehouse = "bigquery"
@@ -68,38 +83,12 @@ types = [
 ]
 
 [[left_out]]
-claim = "ch.functions.arithmetic.intdivornull"
-warehouse = "clickhouse"
-refused = [
-  { sql = "intDivOrNull(a, b)", a = [10, 2], b = [5, 2] },
-]
-read = { sql = "a / nullIf(b, 0)", a = [10, 2], b = [5, 2] }
-
-[[left_out]]
 claim = "a Databricks divisor with 38 decimals"
 warehouse = "databricks"
 refused = [
   { sql = "a / nullif(b, 0)", a = [5, 0], b = [38, 38] },
 ]
 read = { sql = "a / nullif(b, 0)", a = [5, 0], b = [38, 37] }
-
-[[left_out]]
-claim = "a calculation inside SAFE_DIVIDE or try_divide"
-warehouse = "bigquery"
-refused = [
-  { sql = "SAFE_DIVIDE(a + b, b)", a = "float64", b = "float64" },
-  { sql = "SAFE_DIVIDE(a, a + b)", a = "int64", b = "int64" },
-]
-read = { sql = "SAFE_DIVIDE(a, b)", a = "float64", b = "float64" }
-
-[[left_out]]
-claim = "a calculation inside SAFE_DIVIDE or try_divide"
-warehouse = "databricks"
-refused = [
-  { sql = "try_divide(a + b, b)", a = "float64", b = "float64" },
-  { sql = "try_divide(a, a + b)", a = [5, 0], b = [5, 0] },
-]
-read = { sql = "try_divide(a, b)", a = "float64", b = "float64" }
 
 [[left_out]]
 claim = "two 32-bit floating-point columns on PostgreSQL or DuckDB"
@@ -882,6 +871,400 @@ types = [
   { a = "uint8", b = "int8", as_float = { a = "nearest", b = "nearest" }, result = "float64" },
   { a = "int128", b = "int128", as_float = { a = "digits to 64 bits, then divide", b = "digits to 64 bits, then divide" }, result = "float64" },
   { a = "uint256", b = "int64", as_float = { a = "digits to 64 bits, then divide", b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.intdivornull"]
+sql = "intDivOrNull(a, b)"
+operation = "whole-number divide"
+operands = ["a", "b"]
+on_zero = "NULL, also when too large"
+types = [
+  { a = "int64", b = "int64", result = "int64" },
+  { a = "int32", b = "int32", result = "int32" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.intdivornull"]
+sql = "intDivOrNull(a, b)"
+operation = "whole-number divide"
+operands = ["a", "b"]
+on_zero = "NULL"
+types = [
+  { a = "uint32", b = "uint32", result = "uint32" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.safe-divide"]
+sql = "SAFE_DIVIDE(a + a, b)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "add whole numbers", operands = ["a", "a"], past = "error" }, "b"]
+on_zero = "NULL"
+past = "NULL or zero"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "int64", b = "int64", inner = "int64", as_float = { b = "nearest", inner = "nearest" }, result = "float64" },
+  { a = "int64", b = "float64", inner = "int64", as_float = { inner = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.safe-divide"]
+sql = "SAFE_DIVIDE(a + a, b)"
+operands = [{ operation = "add", operands = ["a", "a"] }, "b"]
+rounding = "half away from zero"
+on_zero = "NULL, also when too large"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = [38, 9], b = [38, 9], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.safe-divide"]
+sql = "SAFE_DIVIDE(b, a + a)"
+operation = "divide floating-point numbers"
+operands = ["b", { operation = "add whole numbers", operands = ["a", "a"], past = "error" }]
+on_zero = "NULL"
+past = "NULL or zero"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "int64", b = "int64", inner = "int64", as_float = { b = "nearest", inner = "nearest" }, result = "float64" },
+  { a = "int64", b = "float64", inner = "int64", as_float = { inner = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.safe-divide"]
+sql = "SAFE_DIVIDE(b, a + a)"
+operands = ["b", { operation = "add", operands = ["a", "a"] }]
+rounding = "half away from zero"
+on_zero = "NULL, also when too large"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = [38, 9], b = [38, 9], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.safe-divide"]
+sql = "SAFE_DIVIDE(a + b, b)"
+operands = [{ operation = "add", operands = ["a", "b"] }, "b"]
+rounding = "half away from zero"
+on_zero = "NULL, also when too large"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.safe-divide"]
+sql = "SAFE_DIVIDE(a + b, b)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "add floating-point numbers", operands = ["a", "b"], past = "error or zero" }, "b"]
+on_zero = "NULL"
+past = "NULL or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.safe-divide"]
+sql = "SAFE_DIVIDE(a, a - b)"
+operands = ["a", { operation = "subtract", operands = ["a", "b"] }]
+rounding = "half away from zero"
+on_zero = "NULL, also when too large"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.safe-divide"]
+sql = "SAFE_DIVIDE(a, a - b)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "subtract floating-point numbers", operands = ["a", "b"], past = "error or zero" }]
+on_zero = "NULL"
+past = "NULL or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.safe-divide"]
+sql = "SAFE_DIVIDE(a / b, b)"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }, "b"]
+rounding = "half away from zero"
+on_zero = "NULL, also when too large"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.safe-divide"]
+sql = "SAFE_DIVIDE(a / b, b)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error", past = "error or zero" }, "b"]
+on_zero = "NULL"
+past = "NULL or zero"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.safe-divide"]
+sql = "SAFE_DIVIDE(a, a / b)"
+operands = ["a", { operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }]
+rounding = "half away from zero"
+on_zero = "NULL, also when too large"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.safe-divide"]
+sql = "SAFE_DIVIDE(a, a / b)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error", past = "error or zero" }]
+on_zero = "NULL"
+past = "NULL or zero"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.safe-divide"]
+sql = "SAFE_DIVIDE(a * 100, b)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "multiply whole numbers", operands = ["a", "100"], past = "error" }, "b"]
+on_zero = "NULL"
+past = "NULL or zero"
+hides = "beside NULL, not beside zero"
+constant_type = "int64"
+types = [
+  { a = "int64", b = "int64", inner = "int64", as_float = { b = "nearest", inner = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.safe-divide"]
+sql = "SAFE_DIVIDE(ROUND(a), b)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "round a floating-point number", operands = ["a"], rounding = "half away from zero", zero = "keeps its sign" }, "b"]
+on_zero = "NULL"
+past = "NULL or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.try-divide"]
+sql = "try_divide(a + a, b)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "add whole numbers", operands = ["a", "a"], past = "error" }, "b"]
+on_zero = "NULL"
+past = "infinity or zero"
+hides = "beside NULL"
+types = [
+  { a = "int64", b = "int64", inner = "int64", as_float = { b = "nearest", inner = "nearest" }, result = "float64" },
+  { a = "int64", b = "float64", inner = "int64", as_float = { inner = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.try-divide"]
+sql = "try_divide(a + a, b)"
+operands = [{ operation = "add", operands = ["a", "a"] }, "b"]
+rounding = "half away from zero"
+on_zero = "NULL, also when too large"
+hides = "beside NULL"
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 6] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.try-divide"]
+sql = "try_divide(b, a + a)"
+operation = "divide floating-point numbers"
+operands = ["b", { operation = "add whole numbers", operands = ["a", "a"], past = "error" }]
+on_zero = "NULL"
+past = "infinity or zero"
+hides = "beside NULL"
+types = [
+  { a = "int64", b = "int64", inner = "int64", as_float = { b = "nearest", inner = "nearest" }, result = "float64" },
+  { a = "int64", b = "float64", inner = "int64", as_float = { inner = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.try-divide"]
+sql = "try_divide(b, a + a)"
+operands = ["b", { operation = "add", operands = ["a", "a"] }]
+rounding = "half away from zero"
+on_zero = "NULL, also when too large"
+hides = "beside NULL"
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 6] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.try-divide"]
+sql = "try_divide(a + b, b)"
+operands = [{ operation = "add", operands = ["a", "b"] }, "b"]
+rounding = "half away from zero"
+on_zero = "NULL, also when too large"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [11, 2], result = [19, 8] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.try-divide"]
+sql = "try_divide(a + b, b)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "add floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }, "b"]
+on_zero = "NULL"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.try-divide"]
+sql = "try_divide(a, a - b)"
+operands = ["a", { operation = "subtract", operands = ["a", "b"] }]
+rounding = "half away from zero"
+on_zero = "NULL, also when too large"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [11, 2], result = [24, 14] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.try-divide"]
+sql = "try_divide(a, a - b)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "subtract floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }]
+on_zero = "NULL"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.try-divide"]
+sql = "try_divide(a / b, b)"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }, "b"]
+rounding = "half away from zero"
+on_zero = "NULL, also when too large"
+hides = "beside NULL"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [26, 14] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.try-divide"]
+sql = "try_divide(a / b, b)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error", past = "infinity or zero" }, "b"]
+on_zero = "NULL"
+past = "infinity or zero"
+hides = "beside NULL"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.try-divide"]
+sql = "try_divide(a, a / b)"
+operands = ["a", { operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }]
+rounding = "half away from zero"
+on_zero = "NULL, also when too large"
+hides = "beside NULL"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [37, 21] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.try-divide"]
+sql = "try_divide(a, a / b)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error", past = "infinity or zero" }]
+on_zero = "NULL"
+past = "infinity or zero"
+hides = "beside NULL"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.try-divide"]
+sql = "try_divide(a * 100, b)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "multiply whole numbers", operands = ["a", "100"], past = "error" }, "b"]
+on_zero = "NULL"
+past = "infinity or zero"
+hides = "beside NULL"
+constant_type = "int32"
+types = [
+  { a = "int64", b = "int64", inner = "int64", as_float = { b = "nearest", inner = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.try-divide"]
+sql = "try_divide(ROUND(a, 1), b)"
+operands = [{ operation = "round", operands = ["a"], digits = 1, rounding = "half away from zero" }, "b"]
+rounding = "half away from zero"
+on_zero = "NULL, also when too large"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [10, 1], result = [18, 7] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.safe-divide"]
+sql = "SAFE_DIVIDE(a + a, b)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "add floating-point numbers", operands = ["a", "a"], past = "error or zero" }, "b"]
+on_zero = "NULL"
+past = "NULL or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.safe-divide"]
+sql = "SAFE_DIVIDE(b, a + a)"
+operation = "divide floating-point numbers"
+operands = ["b", { operation = "add floating-point numbers", operands = ["a", "a"], past = "error or zero" }]
+on_zero = "NULL"
+past = "NULL or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
 ]
 
 [[requirement]]

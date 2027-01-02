@@ -1,10 +1,11 @@
 use sqlbabel_tree::operations::main::exact::exact_result::exact_result;
 use sqlbabel_tree::operations::models::{
     AtZero, BelowZero, CastNull, CheckedNull, CommonFails, CommonOf, DecimalType, DigitsBelowZero,
-    DivideResult, ExtremeOf, FloatIs, FloatOnZero, FloatSource, FloatWidth, Hides, LengthOf,
-    Letters, ListNulls, MathsFunction, MathsRules, Nulls, NumberType, OnZero, OnePower, Operation,
-    Operator, PastFloat, PastRounding, PastType, Pick, PowerLimit, PowerRules, RemainderSign,
-    Replaces, Rounding, SeededFunction, Steps, ToFloatRule, WholeType, WorkedOut,
+    DivideResult, ExtremeOf, FloatIs, FloatOnZero, FloatRemainderRule, FloatSource, FloatWidth,
+    Hides, LengthOf, Letters, ListNulls, MathsFunction, MathsRules, Nulls, NumberType, OnZero,
+    OnePower, Operation, Operator, PastFloat, PastRounding, PastType, Pick, PowerLimit, PowerRules,
+    RemainderFails, RemainderSign, Replaces, RootDigits, Rounding, SeededFunction, Steps,
+    ToFloatRule, WholeType, WorkedOut,
 };
 use sqlbabel_tree::tree::models::{Column, DecimalConstant, Node, Value};
 
@@ -276,6 +277,34 @@ pub(crate) fn clickhouse_common(of: CommonOf, past: PastType) -> Node {
             fails: CommonFails::ZeroAndLimits,
         },
         operands: vec![plain_column("a"), plain_column("b")],
+    }
+}
+
+/// ClickHouse's `%` of two 64-bit columns.
+pub(crate) fn clickhouse_remainder() -> Node {
+    remainder_that(RemainderFails::SmallestOverMinusOne)
+}
+
+/// ClickHouse's `moduloOrNull` of two 64-bit columns.
+pub(crate) fn null_remainder() -> Node {
+    remainder_that(RemainderFails::NullOnSmallestOverMinusOne)
+}
+
+fn remainder_that(fails: RemainderFails) -> Node {
+    let int = NumberType::Whole(WholeType {
+        bits: 64,
+        signed: true,
+    });
+    Node::Operation {
+        operation: Operation::Remainder {
+            dividend: int,
+            divisor: int,
+            result: int,
+            sign: RemainderSign::Dividend,
+            on_zero: OnZero::Null,
+            fails,
+        },
+        operands: ["a", "b"].map(plain_column).to_vec(),
     }
 }
 
@@ -668,6 +697,17 @@ pub(crate) fn bigquery_float_divide(dividend: Node, divisor: Node) -> Node {
     }
 }
 
+/// What is left of the column `a` over `divisor`, which fails on zero.
+pub(crate) fn float_remainder(rule: FloatRemainderRule, divisor: Node) -> Node {
+    Node::Operation {
+        operation: Operation::FloatRemainder {
+            rule,
+            on_zero: FloatOnZero::Error,
+        },
+        operands: vec![plain_column("a"), divisor],
+    }
+}
+
 /// The square root of `number`, or NULL below zero.
 pub(crate) fn safe_root(number: Node) -> Node {
     Node::Operation {
@@ -691,6 +731,7 @@ pub(crate) fn missed_large(dividend: Node, divisor: Node) -> Node {
                 result: whole,
                 sign: RemainderSign::Dividend,
                 on_zero: OnZero::Null,
+                fails: RemainderFails::Never,
             },
             operands: vec![dividend, divisor],
         }],
@@ -721,6 +762,7 @@ pub(crate) fn wrapping_pmod() -> Node {
             result: int,
             sign: RemainderSign::NegativeWhenBothAreOrWraps,
             on_zero: OnZero::Error,
+            fails: RemainderFails::Never,
         },
         operands: ["a", "b"].map(plain_column).to_vec(),
     }
@@ -744,8 +786,8 @@ pub(crate) fn float_power() -> Node {
     }
 }
 
-/// BigQuery's `SAFE.POWER` of two floating-point columns.
-pub(crate) fn safe_power() -> Node {
+/// BigQuery's `SAFE.POWER` of two floating-point numbers.
+pub(crate) fn safe_power(base: Node, exponent: Node) -> Node {
     Node::Operation {
         operation: Operation::Power(PowerRules {
             zero_to_negative: PowerLimit::Null,
@@ -758,19 +800,19 @@ pub(crate) fn safe_power() -> Node {
             measured_max_ulps: 1,
             measured_max_ulps_near_one: 1,
         }),
-        operands: ["a", "b"].map(plain_column).to_vec(),
+        operands: vec![base, exponent],
     }
 }
 
 /// BigQuery's `SAFE.CSC`.
-pub(crate) fn safe_cosecant() -> Node {
+pub(crate) fn safe_cosecant(value: Node) -> Node {
     Node::Operation {
         operation: Operation::Maths(MathsRules {
             function: MathsFunction::Cosecant(AtZero::Null),
             past: PastFloat::NullOrZero,
             measured_max_ulps: 2,
         }),
-        operands: vec![plain_column("a")],
+        operands: vec![value],
     }
 }
 
@@ -851,5 +893,20 @@ pub(crate) fn largest_size(nulls: ListNulls) -> Node {
             nulls,
         },
         operands: vec![plain_column("a")],
+    }
+}
+
+/// The square root of 2 as a decimal.
+pub(crate) fn decimal_root(digits: RootDigits) -> Node {
+    Node::Operation {
+        operation: Operation::DecimalRoot {
+            value: DecimalType {
+                precision: 10,
+                scale: 2,
+            },
+            digits,
+            below_zero: BelowZero::Error,
+        },
+        operands: vec![Node::Value(Value::Integer(2))],
     }
 }

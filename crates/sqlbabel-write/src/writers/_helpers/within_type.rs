@@ -5,7 +5,7 @@ use sqlbabel_tree::operations::models::{
     DecimalEnd, DecimalType, NumberType, Operation, Operator, PastRounding, PastType, Steps,
     WholeType,
 };
-use sqlbabel_tree::tree::main::nulls_divisor::nulls_divisor;
+use sqlbabel_tree::tree::main::failures::answers_on_zero::answers_on_zero;
 use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::models::Warehouse;
 
@@ -27,7 +27,7 @@ pub(crate) fn within_type(
                 past: PastType::Null,
                 ..
             }
-    ) || nulls_divisor(operation)
+    ) || answers_on_zero(operation)
         || leaves_an_end(operation, operands, warehouse)
     {
         operands

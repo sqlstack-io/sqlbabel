@@ -3,29 +3,17 @@
 # needs a reviewer's approval.
 form = "Divide, 0 on zero"
 
-[not_covered.features]
-"ch.functions.arithmetic.intdivorzero" = "answers in whole numbers; next, with the whole-number divide"
-
 [not_covered.columns]
-"a calculation inside the call, such as DIV0(a / b, b)" = "what it does with an error inside was not measured everywhere"
+"a function that can fail inside DIV0" = "a failure of its own, such as the root of a negative number, was not measured inside"
 
 [[left_out]]
-claim = "ch.functions.arithmetic.intdivorzero"
-warehouse = "clickhouse"
-refused = [
-  { sql = "intDivOrZero(a, b)", a = [10, 2], b = [5, 2] },
-]
-read = { sql = "a / b", a = [10, 2], b = [5, 2] }
-
-[[left_out]]
-claim = "a calculation inside the call, such as DIV0(a / b, b)"
+claim = "a function that can fail inside DIV0"
 warehouse = "snowflake"
 refused = [
-  { sql = "DIV0(a / b, b)", a = [10, 2], b = [5, 2] },
-  { sql = "DIV0(a, a / b)", a = [10, 2], b = [5, 2] },
-  { sql = "DIV0(a, b + b)", a = [10, 2], b = [5, 2] },
+  { sql = "DIV0(SQRT(a), b)", a = "float64", b = "float64" },
+  { sql = "DIV0(a, POWER(a, b))", a = "float64", b = "float64" },
 ]
-read = { sql = "DIV0(a, b)", a = [10, 2], b = [5, 2] }
+read = { sql = "DIV0(a, b)", a = "float64", b = "float64" }
 
 [[requirement]]
 warehouse = "snowflake"
@@ -73,4 +61,171 @@ on_zero = "zero"
 past = "infinity or zero"
 types = [
   { a = "float64", b = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.intdivorzero"]
+sql = "intDivOrZero(a, b)"
+operation = "whole-number divide"
+operands = ["a", "b"]
+on_zero = "zero"
+types = [
+  { a = [10, 2], b = [5, 2], result = "int64" },
+  { a = "uint32", b = "uint32", result = "uint32" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.intdivorzero"]
+sql = "intDivOrZero(a, b)"
+operation = "whole-number divide"
+operands = ["a", "b"]
+on_zero = "zero, also when too large"
+types = [
+  { a = "int64", b = "int64", result = "int64" },
+  { a = "int32", b = "int32", result = "int32" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.div0"]
+sql = "DIV0(a + a, b)"
+operands = [{ operation = "add", operands = ["a", "a"], steps = "exact, held in 128 bits" }, "b"]
+rounding = "half away from zero"
+on_zero = "zero"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 6] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.div0"]
+sql = "DIV0(a + b, b)"
+operands = [{ operation = "add", operands = ["a", "b"] }, "b"]
+rounding = "half away from zero"
+on_zero = "zero"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [11, 2], result = [19, 8] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.div0"]
+sql = "DIV0(a + b, b)"
+operands = [{ operation = "add", operands = ["a", "b"], steps = "exact, held in 128 bits" }, "b"]
+rounding = "half away from zero"
+on_zero = "zero"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 6] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.div0"]
+sql = "DIV0(a, b + b)"
+operands = ["a", { operation = "add", operands = ["b", "b"] }]
+rounding = "half away from zero"
+on_zero = "zero"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [6, 2], result = [18, 8] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.div0"]
+sql = "DIV0(a, b + b)"
+operands = ["a", { operation = "add", operands = ["b", "b"], steps = "exact, held in 128 bits" }]
+rounding = "half away from zero"
+on_zero = "zero"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 6] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.div0"]
+sql = "DIV0(a / b, b)"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }, "b"]
+rounding = "half away from zero"
+on_zero = "zero"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [24, 12] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.div0"]
+sql = "DIV0(a / b, b)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error", past = "infinity or zero" }, "b"]
+on_zero = "zero"
+past = "infinity or zero"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.div0"]
+sql = "DIV0(a, a / b)"
+operands = ["a", { operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }]
+rounding = "half away from zero"
+on_zero = "zero"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [24, 8] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.div0"]
+sql = "DIV0(a, a / b)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error", past = "infinity or zero" }]
+on_zero = "zero"
+past = "infinity or zero"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.div0"]
+sql = "DIV0(a * b, b)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "multiply floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }, "b"]
+on_zero = "zero"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.div0"]
+sql = "DIV0(ROUND(a, 1), b)"
+operands = [{ operation = "round", operands = ["a"], digits = 1, rounding = "half away from zero" }, "b"]
+rounding = "half away from zero"
+on_zero = "zero"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [11, 1], result = [19, 7] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.div0"]
+sql = "DIV0(ABS(a), b)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "absolute value of a floating-point number", operands = ["a"] }, "b"]
+on_zero = "zero"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
 ]

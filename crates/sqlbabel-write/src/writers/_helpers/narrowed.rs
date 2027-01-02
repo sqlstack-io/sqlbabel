@@ -9,7 +9,7 @@ use sqlbabel_tree::operations::models::{
     BucketOf, DecimalType, DivideResult, ExtremeOf, NumberType, Operation, Operator, PastRounding,
     Rounding, SignOf, SignType, Steps, WholeType,
 };
-use sqlbabel_tree::tree::main::exact_remainder::exact_remainder;
+use sqlbabel_tree::tree::main::shapes::exact_remainder::exact_remainder;
 use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::models::Warehouse;
 
@@ -266,6 +266,7 @@ fn tightened_divide(operation: Operation) -> Option<Operation> {
             result,
             sign,
             on_zero,
+            fails,
         } => Some(Operation::Remainder {
             dividend,
             divisor,
@@ -275,6 +276,7 @@ fn tightened_divide(operation: Operation) -> Option<Operation> {
             )?,
             sign,
             on_zero,
+            fails,
         }),
         _ => None,
     }
@@ -380,12 +382,14 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
             result,
             sign,
             on_zero,
+            fails,
         } => Operation::Remainder {
             dividend: number_written(0, dividend),
             divisor: number_written(1, divisor),
             result,
             sign,
             on_zero,
+            fails,
         },
         Operation::Extreme {
             pick,
@@ -596,11 +600,14 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
                 result,
             }
         }
-        Operation::FloatArithmetic { .. }
+        Operation::RoundQuotient { .. }
+        | Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. }
+        | Operation::FloatRemainder { .. }
         | Operation::FloatNegate(_)
         | Operation::FloatAbsolute(_)
         | Operation::SquareRoot(_)
+        | Operation::DecimalRoot { .. }
         | Operation::Power(_)
         | Operation::Maths(_)
         | Operation::ListLength { .. }
@@ -615,6 +622,7 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
         | Operation::FloatReplace { .. }
         | Operation::FloatRound { .. }
         | Operation::FloatRoundDecimals { .. }
+        | Operation::FloatToBigint { .. }
         | Operation::ToFloat { .. }
         | Operation::Bucket { .. }
         | Operation::Extreme {
@@ -648,6 +656,7 @@ pub(crate) fn written_type(node: &Node) -> Option<DecimalType> {
             ..
         }
         | Operation::Round { result, .. }
+        | Operation::RoundQuotient { result, .. }
         | Operation::WholeDivide {
             result: NumberType::Decimal(result),
             ..
@@ -682,9 +691,11 @@ pub(crate) fn written_type(node: &Node) -> Option<DecimalType> {
         | Operation::Common { .. }
         | Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. }
+        | Operation::FloatRemainder { .. }
         | Operation::FloatNegate(_)
         | Operation::FloatAbsolute(_)
         | Operation::SquareRoot(_)
+        | Operation::DecimalRoot { .. }
         | Operation::Power(_)
         | Operation::Maths(_)
         | Operation::ListLength { .. }
@@ -697,6 +708,7 @@ pub(crate) fn written_type(node: &Node) -> Option<DecimalType> {
         | Operation::FloatReplace { .. }
         | Operation::FloatRound { .. }
         | Operation::FloatRoundDecimals { .. }
+        | Operation::FloatToBigint { .. }
         | Operation::Extreme { .. }
         | Operation::ToFloat { .. }
         | Operation::SeededRandom(_)

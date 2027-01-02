@@ -5,6 +5,7 @@ use sqlbabel_tree::operations::models::{
     DecimalsRule, FloatOnZero, FloatSource, FloatWidth, NumberType, OnZero, Operation, Operator,
     PastFloat, Rounding, ToFloatRule, ZeroSign,
 };
+use sqlbabel_tree::tree::main::shapes::float_remainder as remainder_node;
 use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::_helpers::numbers::whole::written_type;
@@ -63,6 +64,27 @@ pub(crate) fn float_divide(
     Ok((node, Kind::Float(width)))
 }
 
+/// `%` between two 64-bit numbers, which is exact. A number written in the query may be of any type. No other type was measured, so none is read.
+pub(crate) fn float_remainder(
+    (left, left_kind): (Node, Kind),
+    (right, right_kind): (Node, Kind),
+    on_zero: OnZero,
+) -> Result<(Node, Kind), Unread> {
+    let width = FloatWidth::Double;
+    let is_known =
+        |node: &Node, kind: Kind| kind == Kind::Float(width) || matches!(node, Node::Value(_));
+    if !is_known(&left, left_kind) || !is_known(&right, right_kind) {
+        return Err(Unread::UnsupportedTypes);
+    }
+    let node = remainder_node::float_remainder(
+        true,
+        float_on_zero(on_zero, FloatOnZero::InfinityOrNan),
+        to_float(left, left_kind, width)?,
+        to_float(right, right_kind, width)?,
+    )?;
+    Ok((node, Kind::Float(width)))
+}
+
 /// A minus sign.
 pub(crate) fn float_negate(value: Node, width: FloatWidth) -> (Node, Kind) {
     let node = Node::Operation {
@@ -95,15 +117,12 @@ pub(crate) fn float_round_decimals(
     Ok((node, Kind::Float(width)))
 }
 
-/// Rounding to a whole number. Zero keeps its sign. 32-bit numbers are not read yet.
+/// Rounding to a whole number. Zero keeps its sign. The answer has the width of the number.
 pub(crate) fn float_round(
     value: Node,
     width: FloatWidth,
     rounding: Rounding,
 ) -> Result<(Node, Kind), Unread> {
-    if width != FloatWidth::Double {
-        return Err(Unread::UnsupportedTypes);
-    }
     let node = Node::Operation {
         operation: Operation::FloatRound {
             width,

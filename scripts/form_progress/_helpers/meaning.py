@@ -35,6 +35,7 @@ from scripts.form_progress.constants import (
     ERROR,
     ERROR_EVEN_FOR_NULL,
     EXTREMES,
+    FAILS,
     FALSE,
     FEWEST_DECIMALS,
     GREATEST,
@@ -51,6 +52,7 @@ from scripts.form_progress.constants import (
     NEGATE,
     NEGATE_WHOLE,
     NEVER_NEGATIVE,
+    NULL_ON_SMALLEST,
     NULL_OR_TOO_LARGE,
     NULL_PAST,
     NULL_STEPS,
@@ -63,6 +65,8 @@ from scripts.form_progress.constants import (
     REPLACED,
     REST_SIGN,
     ROUND,
+    ROUND_QUOTIENT,
+    ROUND_TO_BIGINT,
     ROUND_WHOLE,
     ROUNDING,
     SIGN,
@@ -78,15 +82,18 @@ from scripts.form_progress.constants import (
     WRAPS,
     ZERO,
     ZERO_EVEN_FOR_NULL,
+    ZERO_OR_TOO_LARGE,
 )
 from scripts.form_progress.exceptions import UnsupportedColumnsError
 from scripts.form_progress.main.judging.wrapped_round import wrapped_round
+from scripts.form_progress.main.roundings.rounded_quotient import rounded_quotient
 from scripts.form_progress.models import Requirement, Step, Worked
 from scripts.form_progress.types import Answer, Operand, Row, Values
 from scripts.form_requirements._helpers.floats import float_of
 from scripts.form_requirements._helpers.rounded import sign_of, signed_rounded
-from scripts.form_requirements._helpers.wholes import holds, wrapped
+from scripts.form_requirements._helpers.wholes import holds, whole_limits, wrapped
 from scripts.form_requirements.constants import HALF_AWAY_FROM_ZERO
+from scripts.form_requirements.main.roundings.rounded_into import rounded_into
 from scripts.form_requirements.models import (
     DecimalType,
     FloatType,
@@ -95,6 +102,7 @@ from scripts.form_requirements.models import (
     TruthType,
     WholeType,
 )
+from scripts.form_requirements.types import AnswerType, NumberType
 
 
 def right_answer(*, requirement: Requirement, row: Row) -> Worked:
@@ -186,6 +194,10 @@ def worked_out(
         return _sign_of_float(step=operand, kind=kind, values=values, requirement=requirement)
     if operand.operation == TRUTH_AS_NUMBER:
         return _checked_column(step=operand, values=values, requirement=requirement)
+    if operand.operation == ROUND_TO_BIGINT:
+        return _rounded_column(step=operand, values=values, requirement=requirement)
+    if operand.operation == ROUND_QUOTIENT:
+        return _rounded_quotient(step=operand, values=values, requirement=requirement, twice=wraps)
     sides: list[Worked] = [
         worked_out(
             operand=one,
@@ -204,11 +216,15 @@ def worked_out(
             number=_extreme(step=operand, sides=sides),
             too_large=too_large or any(not _fits(step=operand, number=one) for one in numbers),
         )
-    if operand.operation == DIVIDE and _gives_zero(step=operand, sides=sides):
+    if operand.operation in DIVIDES and _gives_zero(step=operand, sides=sides):
         return Worked(number=Fraction(0), too_large=too_large)
     if operand.operation in (ADD, SUBTRACT):
         too_large = too_large or any(not _fits(step=operand, number=one) for one in numbers)
-    if len(numbers) != len(sides) or (operand.operation in DIVIDES and not numbers[1]):
+    if (
+        len(numbers) != len(sides)
+        or (operand.operation in DIVIDES and not numbers[1])
+        or _is_null_on_smallest(step=operand, numbers=numbers, requirement=requirement)
+    ):
         return Worked(number=None, too_large=too_large)
     if operand.operation in (NEGATE, ABSOLUTE):
         opposite: Fraction = -numbers[0]
@@ -239,8 +255,9 @@ def worked_out(
         is_null: bool = (
             operand.settings.get(PAST) == NULL_PAST and not (keeps_large and can_keep)
         ) or (not keeps_large and operand.settings.get(ON_ZERO) == NULL_OR_TOO_LARGE)
-        if is_null and not fits:
-            return Worked(number=None, too_large=too_large)
+        is_zero: bool = operand.settings.get(ON_ZERO) == ZERO_OR_TOO_LARGE
+        if (is_null or is_zero) and not fits:
+            return Worked(number=Fraction(0) if is_zero else None, too_large=too_large)
         return Worked(number=Fraction(number), too_large=too_large or not fits)
     if wraps and operand.settings.get(STEPS) == SIGNED_128:
         return Worked(
@@ -280,6 +297,24 @@ def worked_out(
     if not keeps_large and is_safe and is_unheld(answer=answer, kind=operand.result):
         return Worked(number=None, too_large=fails_inside)
     return Worked(number=answer, too_large=too_large or is_past)
+
+
+def _rounded_quotient(
+    *, step: Step, values: Values, requirement: Requirement, twice: bool
+) -> Worked:
+    """A PostgreSQL divide and the rounding around it: both as it does them, or one exact one."""
+    (divide,) = step.operands
+    left, right = (
+        worked_out(operand=one, values=values, requirement=requirement)
+        for one in steps_of(divide)[0].operands
+    )
+    too_large: bool = left.too_large or right.too_large
+    if left.number is None or not right.number:
+        return Worked(number=None, too_large=too_large)
+    answer: Fraction = rounded_quotient(
+        requirement=requirement, step=step, sides=(left.number, right.number), twice=twice
+    )
+    return Worked(number=answer, too_large=too_large)
 
 
 def is_unheld(*, answer: Fraction, kind: DecimalType) -> bool:
@@ -329,7 +364,20 @@ def _gives_zero(*, step: Step, sides: list[Worked]) -> bool:
         return False
     if divisor is None:
         return step.settings[ON_ZERO] == ZERO_EVEN_FOR_NULL
-    return not divisor and step.settings[ON_ZERO] in (ZERO, ZERO_EVEN_FOR_NULL)
+    return not divisor and step.settings[ON_ZERO] in (
+        ZERO,
+        ZERO_EVEN_FOR_NULL,
+        ZERO_OR_TOO_LARGE,
+    )
+
+
+def _is_null_on_smallest(*, step: Step, numbers: list[Fraction], requirement: Requirement) -> bool:
+    """Whether a remainder is NULL there: the smallest number of the dividend's type over -1."""
+    if step.settings.get(FAILS) != NULL_ON_SMALLEST:
+        return False
+    kind: AnswerType | None = kind_of(operand=step.operands[0], requirement=requirement)
+    dividend, divisor = numbers
+    return isinstance(kind, WholeType) and divisor == -1 and dividend == whole_limits(kind)[0]
 
 
 def _sign_of_float(
@@ -346,6 +394,21 @@ def _sign_of_float(
     if math.isnan(number):
         return Worked(number=Fraction(step.settings[NAN]), too_large=False)
     return Worked(number=Fraction(sign_of(number)), too_large=False)
+
+
+def _rounded_column(*, step: Step, values: Values, requirement: Requirement) -> Worked:
+    """A floating-point column rounded into a whole-number type. Nothing inside is worked out."""
+    name: str | None = column_of(operand=step.operands[0], requirement=requirement)
+    kind: NumberType | None = requirement.columns.get(name) if name else None
+    if name is None or not isinstance(kind, FloatType) or not isinstance(step.result, WholeType):
+        raise UnsupportedColumnsError(requirement.sql)
+    text: str | None = values[name]
+    if text is None:
+        return Worked(number=None, too_large=False)
+    number: int = rounded_into(
+        value=float_of(text=text, kind=kind), rounding=step.settings[ROUNDING], kind=step.result
+    )
+    return Worked(number=Fraction(number), too_large=False)
 
 
 def _checked_column(*, step: Step, values: Values, requirement: Requirement) -> Worked:

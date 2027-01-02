@@ -3,14 +3,14 @@
 use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::main::sql::safe_divide::safe_divide;
 use sqlbabel_tree::operations::models::{
-    DivideResult, FloatOnZero, OnZero, Operation, PastFloat, PastRounding, PastType, Rounding,
-    Steps,
+    DivideResult, FloatOnZero, OnZero, Operation, PastFloat, PastRounding, PastType,
+    RemainderFails, Rounding, Steps,
 };
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::functions::extreme::extreme;
 use crate::recipes::_helpers::functions::float_function::float_function;
-use crate::recipes::_helpers::functions::round::round;
+use crate::recipes::_helpers::functions::round::round_decimal;
 use crate::recipes::_helpers::functions::sign::sign;
 use crate::recipes::_helpers::functions::whole_function::whole_function;
 use crate::recipes::_helpers::numbers::float::{float_arithmetic, float_divide, to_float};
@@ -18,7 +18,7 @@ use crate::recipes::_helpers::numbers::whole::{
     whole_arithmetic, whole_negate, whole_round, whole_to_decimal,
 };
 use crate::recipes::_helpers::operators::arithmetic::arithmetic;
-use crate::recipes::_helpers::operators::exact_divide::{exact_divide, numeric_divide, zero};
+use crate::recipes::_helpers::operators::exact_divide::{LONG, exact_divide, numeric_divide, zero};
 use crate::recipes::_helpers::operators::whole_divide::{remainder, whole_divide};
 
 /// PostgreSQL's SQL for `operation`, or `None` when it is not written yet.
@@ -45,13 +45,9 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             result,
             steps: Steps::Exact | Steps::HeldIn128,
         } => arithmetic(operator, left, right, result),
-        Operation::Round {
-            value,
-            digits,
-            rounding,
-            result,
-            past: PastRounding::Error,
-        } => round(value, digits, rounding, result),
+        Operation::Round { .. }
+        | Operation::RoundQuotient { .. }
+        | Operation::DecimalRoot { .. } => round_decimal(operation),
         Operation::Negate {
             past: PastType::Error,
             ..
@@ -86,17 +82,23 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             on_zero: FloatOnZero::Null | FloatOnZero::Zero | FloatOnZero::ZeroEvenIfDivisorNull,
             past: PastFloat::InfinityOrZero | PastFloat::ErrorOrZero | PastFloat::Error,
             ..
-        } => safe_divide(operation, recipe, zero),
+        }
+        | Operation::FloatRemainder {
+            on_zero: FloatOnZero::Null,
+            ..
+        } => safe_divide(operation, recipe, zero, LONG),
         Operation::FloatDivide {
             width,
             on_zero,
             past,
         } => float_divide(width, on_zero, past),
-        Operation::FloatCheck { .. }
+        Operation::FloatRemainder { .. }
+        | Operation::FloatCheck { .. }
         | Operation::TruthAsNumber(_)
         | Operation::FloatReplace { .. }
         | Operation::FloatRound { .. }
         | Operation::FloatRoundDecimals { .. }
+        | Operation::FloatToBigint { .. }
         | Operation::Power(_)
         | Operation::Maths(_)
         | Operation::ListLength { .. }
@@ -136,19 +138,20 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             result,
             sign,
             on_zero: OnZero::Error,
+            fails: RemainderFails::Never,
         } => remainder(dividend, divisor, result, sign),
         Operation::ExactDivide {
             on_zero: OnZero::Null | OnZero::Zero | OnZero::ZeroEvenIfDivisorNull,
             ..
         }
         | Operation::WholeDivide {
-            on_zero: OnZero::Null,
+            on_zero: OnZero::Null | OnZero::Zero | OnZero::NullOrTooLarge | OnZero::ZeroOrTooLarge,
             ..
         }
         | Operation::Remainder {
-            on_zero: OnZero::Null,
+            on_zero: OnZero::Null | OnZero::Zero,
             ..
-        } => safe_divide(operation, recipe, zero),
+        } => safe_divide(operation, recipe, zero, LONG),
         Operation::ExactDivide { .. }
         | Operation::WholeDivide { .. }
         | Operation::Remainder { .. }
@@ -158,7 +161,6 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::Absolute { .. }
         | Operation::WholeNegate { .. }
         | Operation::WholeRound { .. }
-        | Operation::Round { .. }
         | Operation::SeededRandom(_)
         | Operation::MayHideFailure(_) => None,
     }

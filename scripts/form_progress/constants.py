@@ -26,6 +26,7 @@ WAREHOUSES: tuple[str, ...] = (
 SNOWFLAKE: str = "snowflake"
 DATABRICKS: str = "databricks"
 BIGQUERY: str = "bigquery"
+POSTGRES: str = "postgres"
 CLICKHOUSE: str = "clickhouse"
 WHOLE_COLUMN_BITS: dict[str, tuple[int, ...]] = {
     DATABRICKS: (8, 16, 32, 64),
@@ -75,6 +76,26 @@ WORKED_OUT: str = "worked_out"
 ALWAYS: str = "always"
 SQUARE_ROOT: str = "square root"
 BELOW_ZERO: str = "below_zero"
+DECIMAL_ROOT: str = "square root of a decimal"
+KEEPS: str = "keeps"
+NINE_DECIMALS: str = "9"
+NINE_IN_BINARY: str = "9, in binary"
+MOST_SURE_WHOLE: int = 8
+ROOT_DECIMALS: int = 9
+BINARY_ROOT_DIGITS: int = 94
+MOST_ROOT_GROUPS: int = 9
+HARD_ROOTS: tuple[str, ...] = (
+    "609507855.732797730",
+    "609507855.732797729",
+    "722062082.213264297",
+    "8928496229728091748583.44",
+    "902054523573392031241428",
+    "90000000000000000000000300000.000000001",
+    "90000000000000000000000300000",
+    "0.000000001",
+    "2",
+    "3",
+)
 NULL_BELOW_ZERO: str = "NULL"
 WHOLE_ROOTS: tuple[float, ...] = (4.0, 2.0, 0.25)
 SQUARE_REMAINDERS: range = range(-31, 34, 8)
@@ -552,6 +573,7 @@ NAN: str = "nan"
 NO_NAN: str = "none"
 ROUND: str = "round"
 DIGITS: str = "digits"
+ROUND_QUOTIENT: str = "round a PostgreSQL divide"
 SAME_VALUE: str = "same value"
 COUNT_BITS: str = "count of the 1 bits"
 WHOLE_DIGITS: str = "digits of a whole number"
@@ -580,6 +602,10 @@ COMMON: tuple[str, ...] = (COMMON_DIVISOR, COMMON_MULTIPLE)
 FAILS: str = "fails"
 NEVER: str = "never"
 ZERO_AND_LIMITS: str = "on zero and the type's limits"
+SMALLEST_OVER_MINUS_ONE: str = "on the smallest number over -1"
+NULL_ON_SMALLEST: str = "NULL on the smallest number over -1"
+ON_SMALLEST: tuple[str, ...] = (SMALLEST_OVER_MINUS_ONE, NULL_ON_SMALLEST)
+WHOLE_BITS: tuple[int, ...] = (8, 16, 32, 64, 128)
 FEWEST_LIMITED_BITS: int = 64
 CAST_WHOLE: str = "cast to a whole number"
 CAST_DECIMAL: str = "cast to a decimal"
@@ -608,6 +634,7 @@ AS_DECIMAL: str = "whole number as a decimal"
 HIDES: str = "hides"
 BESIDE_ZERO: str = "beside zero or NULL"
 BESIDE_NULL: str = "beside NULL"
+BESIDE_NULL_NOT_ZERO: str = "beside NULL, not beside zero"
 MAY_HIDE: str = "failure that may go unnoticed"
 WHOLE_OPERATIONS: dict[str, str] = {
     "add whole numbers": ADD,
@@ -621,9 +648,32 @@ FLOAT_OPERATIONS: dict[str, str] = {
     "multiply floating-point numbers": MULTIPLY,
     FLOAT_DIVIDE: QUOTIENT,
 }
+FLOAT_REMAINDER: str = "remainder of floating-point numbers"
+FLOAT_DIVIDES: tuple[str, ...] = (FLOAT_DIVIDE, FLOAT_REMAINDER)
+EXACT_RULE: str = "exact"
+DIVISOR_EXPONENT: str = "divisor_exponent"
+HARD_REMAINDERS: tuple[tuple[float, float], ...] = (
+    (1e17, 11.0),
+    (1e17, 169.0),
+    (1.0, 0.1),
+    (0.3, 0.1),
+    (5.5, -2.0),
+    (6.0, 2.0),
+    (1e300, 3.0),
+    (1e300, 1e-300),
+    (1.7976931348623157e308, 835.9293388159498),
+    (1.0, 5e-324),
+    (5e-324, 2.0),
+    (9007199254740993.0, 2.0),
+)
+WHOLE_FROM: tuple[int, int] = (2**52, 2**53)
 NEGATE_FLOAT: str = "negate a floating-point number"
 ROUND_FLOAT: str = "round a floating-point number"
 ROUND_DECIMALS: str = "round a floating-point number to decimals"
+ROUND_TO_BIGINT: str = "round a floating-point number into a BIGINT"
+ENDS: str = "ends"
+POSSIBLE: str = "possible"
+SMALL_BITS: int = 32
 ZERO: str = "zero"
 KEEPS_SIGN: str = "keeps its sign"
 AS_FLOAT: str = "number as floating point"
@@ -634,6 +684,8 @@ NULL_ON_ZERO: str = "NULL"
 ERROR_EVEN_FOR_NULL: str = "error even for NULL"
 ZERO_EVEN_FOR_NULL: str = "zero even for NULL"
 NULL_OR_TOO_LARGE: str = "NULL, also when too large"
+ZERO_OR_TOO_LARGE: str = "zero, also when too large"
+ANSWERS_TOO_LARGE: tuple[str, ...] = (NULL_OR_TOO_LARGE, ZERO_OR_TOO_LARGE)
 SAFE_ON_ZERO: tuple[str, ...] = (NULL_ON_ZERO, ZERO, ZERO_EVEN_FOR_NULL)
 ERROR_UNLESS_NAN: str = "error unless NaN"
 INFINITY_OR_NAN: str = "infinity or NaN"
@@ -683,8 +735,9 @@ BIGNUMERIC_DIGITS: int = 76
 BIGNUMERIC: tuple[int, int] = (BIGNUMERIC_DIGITS, 38)
 SETTINGS: dict[str, tuple[str, ...]] = {
     DIVIDE: (ROUNDING, ON_ZERO),
+    ROUND_QUOTIENT: (DIGITS, ROUNDING),
     WHOLE_DIVIDE: (ON_ZERO,),
-    REMAINDER: (REST_SIGN, ON_ZERO),
+    REMAINDER: (REST_SIGN, ON_ZERO, FAILS),
     ADD: (STEPS,),
     SUBTRACT: (STEPS,),
     MULTIPLY: (STEPS,),
@@ -695,6 +748,7 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     SIGN: (NAN,),
     SIGN_FLOAT: (ZERO,),
     SQUARE_ROOT: (BELOW_ZERO,),
+    DECIMAL_ROOT: (KEEPS, BELOW_ZERO),
     **dict.fromkeys(FLOAT_CHECKS, (CHECKED_NULL,)),
     TRUTH_AS_NUMBER: (),
     REPLACE_FLOAT: (REPLACES, WORKED_OUT),
@@ -737,9 +791,11 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     **dict.fromkeys(WHOLE_OPERATIONS, (PAST,)),
     **dict.fromkeys(FLOAT_OPERATIONS, (PAST,)),
     FLOAT_DIVIDE: (ON_ZERO, PAST),
+    FLOAT_REMAINDER: (RULE, ON_ZERO, PAST),
     NEGATE_FLOAT: (),
     ROUND_FLOAT: (ROUNDING, ZERO),
     ROUND_DECIMALS: (DIGITS, RULE, ZERO),
+    ROUND_TO_BIGINT: (ROUNDING,),
     AS_FLOAT: (RULE,),
 }
 INTEGER: str = "integer"
@@ -764,6 +820,8 @@ LAST_DIGITS: dict[str, str] = {
 NULL_OVER_ZERO: str = "NULL divided by zero"
 NULL_WHEN_LARGE: str = "NULL for an answer too large"
 QUOTIENT_DECIMALS: str = "decimals of a PostgreSQL divide"
+ROUNDED_TWICE: str = "PostgreSQL divide rounded twice"
+ROOT_DIGITS: str = "digits of a decimal's square root"
 MISSED_ZERO: str = "divide by zero that went unnoticed"
 MISSED_ROOT: str = "square root of a negative number that went unnoticed"
 HIDDEN_LIMITS: str = "NULL where a side does not fit in floating point"
@@ -773,6 +831,11 @@ OWN_WIDTH: str = "the source's own width"
 MISSED_FAILURES: tuple[str, ...] = (MISSED_ZERO, MISSED_ROOT, MISSED_LARGE)
 WRAPPED: str = "ClickHouse answer that wrapped round"
 COMMON_FAILS: str = "ClickHouse gcd or lcm that fails"
+REMAINDER_FAILS: str = "ClickHouse remainder that fails"
+FAILURE_NAMES: dict[str, str] = {
+    ZERO_AND_LIMITS: COMMON_FAILS,
+    SMALLEST_OVER_MINUS_ONE: REMAINDER_FAILS,
+}
 CAST_NULL: str = "ClickHouse cast that fails on NULL"
 WRAPPED_PMOD: str = "Databricks pmod that wrapped round"
 WRAPPED_ROUNDING: str = "rounding past 38 digits that wrapped round"

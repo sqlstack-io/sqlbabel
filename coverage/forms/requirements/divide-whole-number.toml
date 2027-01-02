@@ -3,39 +3,19 @@
 # every answer. A change here needs a reviewer's approval.
 form = "Divide, whole number"
 
-[not_covered.features]
-"ch.functions.arithmetic.intdivornull" = "what it gives for an answer too large for its type was not measured"
-"ch.functions.arithmetic.intdivorzero" = "what it gives for an answer too large for its type was not measured"
-
 [not_covered.columns]
-"a calculation inside SAFE.DIV on BigQuery" = "a failure of the calculation must not become NULL, and that was not tested"
+"a function that can fail inside SAFE.DIV" = "a failure of its own, such as the root of a negative number, was not measured inside"
 "a ClickHouse dividend and divisor of which one is unsigned" = "gives a wrong number for large ones, unless the dividend is signed and has more bits"
 "DuckDB decimals" = "it divides them in floating point and cuts nothing"
 
 [[left_out]]
-claim = "a calculation inside SAFE.DIV on BigQuery"
+claim = "a function that can fail inside SAFE.DIV"
 warehouse = "bigquery"
 refused = [
-  { sql = "SAFE.DIV(a + 1, b)", a = "int64", b = "int64" },
-  { sql = "SAFE.DIV(a, b - 1)", a = "int64", b = "int64" },
+  { sql = "SAFE.DIV(ABS(a), b)", a = "int64", b = "int64" },
+  { sql = "SAFE.DIV(a, DIV(a, b))", a = "int64", b = "int64" },
 ]
 read = { sql = "SAFE.DIV(a, b)", a = "int64", b = "int64" }
-
-[[left_out]]
-claim = "ch.functions.arithmetic.intdivornull"
-warehouse = "clickhouse"
-refused = [
-  { sql = "intDivOrNull(a, b)", a = "int64", b = "int64" },
-]
-read = { sql = "intDiv(a, nullIf(b, 0))", a = "int64", b = "int64" }
-
-[[left_out]]
-claim = "ch.functions.arithmetic.intdivorzero"
-warehouse = "clickhouse"
-refused = [
-  { sql = "intDivOrZero(a, b)", a = "int64", b = "int64" },
-]
-read = { sql = "intDiv(a, b)", a = "int64", b = "int64" }
 
 [[left_out]]
 claim = "a ClickHouse dividend and divisor of which one is unsigned"
@@ -389,4 +369,211 @@ on_zero = "NULL"
 hides = "beside NULL"
 types = [
   { a = [38, 9], b = [38, 9], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.intdivornull"]
+sql = "intDivOrNull(a, b)"
+operation = "whole-number divide"
+operands = ["a", "b"]
+on_zero = "NULL, also when too large"
+types = [
+  { a = "int8", b = "int8", result = "int8" },
+  { a = "int16", b = "int16", result = "int16" },
+  { a = "int32", b = "int32", result = "int32" },
+  { a = "int64", b = "int64", result = "int64" },
+  { a = "int128", b = "int128", result = "int128" },
+  { a = "int64", b = "int8", result = "int64" },
+  { a = "int8", b = "int64", result = "int8" },
+  { a = "int128", b = "int64", result = "int128" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.intdivornull"]
+sql = "intDivOrNull(a, b)"
+operation = "whole-number divide"
+operands = ["a", "b"]
+on_zero = "NULL"
+types = [
+  { a = "uint64", b = "uint64", result = "uint64" },
+  { a = "int64", b = "uint32", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.intdivornull"]
+sql = "intDivOrNull(a, -1)"
+operation = "whole-number divide"
+operands = ["a", "-1"]
+on_zero = "NULL, also when too large"
+constant_type = "int8"
+types = [
+  { a = "int64", result = "int64" },
+  { a = "int32", result = "int32" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.intdivornull"]
+sql = "intDivOrNull(a, 7)"
+operation = "whole-number divide"
+operands = ["a", "7"]
+on_zero = "error even for NULL"
+constant_type = "uint8"
+types = [
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.intdivorzero"]
+sql = "intDivOrZero(a, b)"
+operation = "whole-number divide"
+operands = ["a", "b"]
+on_zero = "zero, also when too large"
+types = [
+  { a = "int8", b = "int8", result = "int8" },
+  { a = "int16", b = "int16", result = "int16" },
+  { a = "int32", b = "int32", result = "int32" },
+  { a = "int64", b = "int64", result = "int64" },
+  { a = "int128", b = "int128", result = "int128" },
+  { a = "int64", b = "int8", result = "int64" },
+  { a = "int8", b = "int64", result = "int8" },
+  { a = "int128", b = "int64", result = "int128" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.intdivorzero"]
+sql = "intDivOrZero(a, b)"
+operation = "whole-number divide"
+operands = ["a", "b"]
+on_zero = "zero"
+types = [
+  { a = "uint64", b = "uint64", result = "uint64" },
+  { a = "uint8", b = "uint8", result = "uint8" },
+  { a = "int64", b = "uint32", result = "int64" },
+  { a = [10, 2], b = [5, 2], result = "int64" },
+  { a = [30, 4], b = [10, 2], result = "int128" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.intdivorzero"]
+sql = "intDivOrZero(a, -1)"
+operation = "whole-number divide"
+operands = ["a", "-1"]
+on_zero = "zero, also when too large"
+constant_type = "int8"
+types = [
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.intdivorzero"]
+sql = "intDivOrZero(a, 0)"
+operation = "whole-number divide"
+operands = ["a", "0"]
+on_zero = "zero"
+constant_type = "uint8"
+types = [
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "SAFE.DIV(a + a, b)"
+operation = "whole-number divide"
+operands = [{ operation = "add whole numbers", operands = ["a", "a"], past = "error" }, "b"]
+on_zero = "NULL, also when too large"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "SAFE.DIV(a + a, b)"
+operation = "whole-number divide"
+operands = [{ operation = "add", operands = ["a", "a"] }, "b"]
+on_zero = "NULL, also when too large"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = [38, 9], b = [38, 9], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "SAFE.DIV(b, a + a)"
+operation = "whole-number divide"
+operands = ["b", { operation = "add whole numbers", operands = ["a", "a"], past = "error" }]
+on_zero = "NULL, also when too large"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "SAFE.DIV(b, a + a)"
+operation = "whole-number divide"
+operands = ["b", { operation = "add", operands = ["a", "a"] }]
+on_zero = "NULL, also when too large"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = [38, 9], b = [38, 9], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "SAFE.DIV(a - b, b)"
+operation = "whole-number divide"
+operands = [{ operation = "subtract whole numbers", operands = ["a", "b"], past = "error" }, "b"]
+on_zero = "NULL, also when too large"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "SAFE.DIV(a - b, b)"
+operation = "whole-number divide"
+operands = [{ operation = "subtract", operands = ["a", "b"] }, "b"]
+on_zero = "NULL, also when too large"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "SAFE.DIV(a / b, b)"
+operation = "whole-number divide"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }, "b"]
+on_zero = "NULL, also when too large"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "SAFE.DIV(a, a / b)"
+operation = "whole-number divide"
+operands = ["a", { operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }]
+on_zero = "NULL, also when too large"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
 ]

@@ -4,6 +4,8 @@ use sqlbabel_tree::operations::main::exact::settled_decimals::settled_decimals;
 use sqlbabel_tree::operations::models::{DecimalType, Rounding};
 use sqlbabel_tree::writing::models::Piece;
 
+/// What stands before and after the digits of a negative number of 128 bits.
+pub(crate) const LONG: (&str, &str) = ("toInt128('-", "')");
 /// The most digits `divideDecimal` answers in.
 const MAX_PRECISION: u8 = 76;
 

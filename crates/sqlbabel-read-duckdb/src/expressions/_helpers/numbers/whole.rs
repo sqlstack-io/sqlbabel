@@ -90,7 +90,7 @@ pub(crate) fn whole_negate(value: Node, kind: WholeType) -> (Node, Kind) {
     (node, Kind::Whole(kind))
 }
 
-/// Rounding, which fails past the answer's type. `trunc` keeps the type, and so do `round` and `round_even` when it is signed. An unsigned number becomes a BIGINT there, or a HUGEINT when it was a UBIGINT. A UHUGEINT becomes floating point, and so does everything in `floor` and `ceil`, which is not read yet. Nor are more zeros than the type can round to, nor the one `trunc` DuckDB gets wrong.
+/// Rounding, which fails past the answer's type. `trunc` keeps the type, and so do `round` and `round_even` when it is signed. An unsigned number becomes a BIGINT there, or a HUGEINT when it was a UBIGINT. A UHUGEINT becomes floating point, and so does everything in `floor` and `ceil`; neither is read here. Nor are more zeros than the type can round to, nor the one `trunc` DuckDB gets wrong.
 pub(crate) fn whole_round(
     node: Node,
     value: WholeType,

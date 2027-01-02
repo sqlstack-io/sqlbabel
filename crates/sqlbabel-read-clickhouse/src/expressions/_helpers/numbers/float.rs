@@ -5,6 +5,7 @@ use sqlbabel_tree::operations::models::{
     FloatOnZero, FloatSource, FloatWidth, NumberType, OnZero, Operation, Operator, PastFloat,
     Replaces, Rounding, ToFloatRule, WorkedOut, ZeroSign,
 };
+use sqlbabel_tree::tree::main::shapes::float_remainder as remainder_node;
 use sqlbabel_tree::tree::models::{DoubleConstant, Node, Unread, Value};
 
 use crate::expressions::models::Kind;
@@ -123,6 +124,27 @@ fn in_width(node: Node, kind: Kind, width: FloatWidth) -> Result<Node, Unread> {
     }
 }
 
+/// `%` between two 64-bit numbers, which divides first. A number written in the query may be of any type. No other type was measured, so none is read.
+pub(crate) fn float_remainder(
+    (left, left_kind): (Node, Kind),
+    (right, right_kind): (Node, Kind),
+    on_zero: OnZero,
+) -> Result<(Node, Kind), Unread> {
+    let width = FloatWidth::Double;
+    let is_known =
+        |node: &Node, kind: Kind| kind == Kind::Float(width) || matches!(node, Node::Value(_));
+    if !is_known(&left, left_kind) || !is_known(&right, right_kind) {
+        return Err(Unread::UnsupportedTypes);
+    }
+    let node = remainder_node::float_remainder(
+        false,
+        float_on_zero(on_zero, FloatOnZero::InfinityOrNan),
+        to_float(left, left_kind, width)?,
+        to_float(right, right_kind, width)?,
+    )?;
+    Ok((node, Kind::Float(width)))
+}
+
 /// A minus sign.
 pub(crate) fn float_negate(value: Node, width: FloatWidth) -> (Node, Kind) {
     let node = Node::Operation {
@@ -132,15 +154,12 @@ pub(crate) fn float_negate(value: Node, width: FloatWidth) -> (Node, Kind) {
     (node, Kind::Float(width))
 }
 
-/// Rounding to a whole number. Zero keeps its sign. `round` sends halves to even, though it does not for decimals. 32-bit numbers are not read yet.
+/// Rounding to a whole number. Zero keeps its sign. `round` sends halves to even, though it does not for decimals. The answer has the width of the number.
 pub(crate) fn float_round(
     value: Node,
     width: FloatWidth,
     rounding: Rounding,
 ) -> Result<(Node, Kind), Unread> {
-    if width != FloatWidth::Double {
-        return Err(Unread::UnsupportedTypes);
-    }
     let rounding = match rounding {
         Rounding::HalfAwayFromZero => Rounding::HalfToEven,
         other => other,
@@ -156,13 +175,13 @@ pub(crate) fn float_round(
     Ok((node, Kind::Float(width)))
 }
 
-/// `round` to decimals. ClickHouse multiplies by a power of ten, rounds halves to even and divides. It gives back the number itself where that product is too large.
+/// `round` to decimals. ClickHouse multiplies by a power of ten, rounds halves to even and divides. It gives back the number itself where that product is too large. Only a 64-bit number is read.
 pub(crate) fn float_round_decimals(
     value: Node,
     width: FloatWidth,
     decimals: i8,
 ) -> Result<(Node, Kind), Unread> {
-    if !(1..=MOST_FLOAT_DECIMALS).contains(&decimals) {
+    if width != FloatWidth::Double || !(1..=MOST_FLOAT_DECIMALS).contains(&decimals) {
         return Err(Unread::UnsupportedTypes);
     }
     let past = PastFloat::InfinityOrZero;
@@ -207,8 +226,8 @@ pub(crate) fn is_long(kind: Kind) -> bool {
 /// `node` in this width.
 pub(crate) fn to_float(node: Node, kind: Kind, width: FloatWidth) -> Result<Node, Unread> {
     let (value, rule) = match kind {
-        Kind::Float(FloatWidth::Double) => return Ok(node),
-        Kind::Float(FloatWidth::Single) => (FloatSource::Single, ToFloatRule::Nearest),
+        Kind::Float(own) if own == width => return Ok(node),
+        Kind::Float(_) => (FloatSource::Single, ToFloatRule::Nearest),
         Kind::Decimal(decimal) => (
             FloatSource::Exact(NumberType::Decimal(decimal)),
             if decimal.precision <= AGREED_PRECISION {

@@ -7,6 +7,7 @@ use sqlbabel_tree::operations::models::{DecimalType, DivideResult, OnZero, Opera
 use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::_helpers::numbers::float::{float_divide, is_float};
+use crate::expressions::_helpers::numbers::whole::beside_decimal;
 use crate::expressions::_helpers::operators::hidden::between;
 use crate::expressions::_helpers::reading::typed::is_plain;
 use crate::expressions::models::Kind;
@@ -32,6 +33,9 @@ pub(crate) fn divide(
     if is_float(None, left_kind, right_kind) {
         return float_divide((left, left_kind), (right, right_kind), on_zero);
     }
+    let other = left_kind;
+    let (left, left_kind) = beside_decimal((left, left_kind), right_kind)?;
+    let (right, right_kind) = beside_decimal((right, right_kind), other)?;
     let (Some(dividend), Some(divisor)) = (
         decimal(left_kind, right_kind),
         decimal(right_kind, left_kind),

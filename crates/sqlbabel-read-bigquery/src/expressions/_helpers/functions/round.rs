@@ -1,13 +1,15 @@
-//! Rounding functions on a decimal.
+//! Rounding functions on a decimal, a whole number or a floating-point one.
 
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::functions::models::{Function, SetQuantifier};
 use sqlbabel_syntax::expressions::names::models::Literal;
 use sqlbabel_tree::operations::main::exact::exact_rounded::exact_rounded;
-use sqlbabel_tree::operations::models::{DecimalType, Operation, PastRounding, Rounding};
+use sqlbabel_tree::operations::models::{
+    DecimalType, FloatWidth, Operation, PastRounding, Rounding,
+};
 use sqlbabel_tree::tree::models::{Node, TypedColumn, Unread};
 
-use crate::expressions::_helpers::numbers::float::{float_round, float_round_decimals};
+use crate::expressions::_helpers::numbers::float::{float_round, float_round_decimals, to_float};
 use crate::expressions::_helpers::operators::arithmetic::BIGNUMERIC;
 use crate::expressions::_helpers::operators::divide::{NUMERIC, is_numeric};
 use crate::expressions::_helpers::reading::typed::typed;
@@ -30,7 +32,7 @@ const HALVES: [(&str, Rounding); 2] = [
     ("ROUND_HALF_AWAY_FROM_ZERO", Rounding::HalfAwayFromZero),
 ];
 
-/// `ROUND` with a third argument says how it treats halves. A BIGNUMERIC loses its decimals before its halves are rounded to even before the point. An answer outside the type does `past`, where there can be one.
+/// `ROUND` with a third argument says how it treats halves. A BIGNUMERIC loses its decimals before its halves are rounded to even before the point. An answer outside the type does `past`, where there can be one. A whole number becomes floating point first.
 pub(crate) fn round(
     call: &Function,
     columns: &[TypedColumn],
@@ -50,7 +52,13 @@ pub(crate) fn round(
         }
         _ => return Err(Unread::Unsupported),
     };
-    let (node, kind) = typed(value, columns)?;
+    let (node, kind) = match typed(value, columns)? {
+        (node, kind @ Kind::Whole(_)) => (
+            to_float(node, kind, FloatWidth::Double)?,
+            Kind::Float(FloatWidth::Double),
+        ),
+        other => other,
+    };
     let decimal = match kind {
         Kind::Decimal(decimal) => decimal,
         Kind::Float(width) if digits == 0 && matches!(call.args.as_slice(), [_] | [_, _]) => {

@@ -1,6 +1,6 @@
 use crate::operations::models::{
-    DecimalType, FloatWidth, NumberType, OnZero, Operation, Operator, PastType, RemainderSign,
-    Replaces, WholeType, WorkedOut,
+    DecimalType, FloatWidth, NumberType, OnZero, Operation, Operator, PastType, RemainderFails,
+    RemainderSign, Replaces, WholeType, WorkedOut,
 };
 use crate::tree::models::{DecimalConstant, Node, Value};
 use crate::writing::main::write_sql::write_sql;
@@ -37,6 +37,7 @@ fn given_a_divide_that_can_fail_when_the_other_side_could_hide_it_then_both_are_
             result: NumberType::Whole(whole(64)),
             sign: RemainderSign::Dividend,
             on_zero,
+            fails: RemainderFails::Never,
         },
         operands: vec![dividend, column("c")],
     };

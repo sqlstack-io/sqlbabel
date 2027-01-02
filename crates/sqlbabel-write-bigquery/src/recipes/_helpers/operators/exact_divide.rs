@@ -6,6 +6,8 @@ use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::operators::long_divide::long_divide;
 
+/// What stands before and after the digits of a negative number of 128 bits.
+pub(crate) const LONG: (&str, &str) = ("BIGNUMERIC '-", "'");
 /// Digits a BIGNUMERIC always holds before the point.
 const BIGNUMERIC_WHOLE: u8 = 38;
 /// Decimals a BIGNUMERIC holds.
@@ -72,6 +74,7 @@ fn exact_divide(
         && result.scale == NUMERIC_SCALE
         && fits_numeric(dividend)
         && fits_numeric(divisor)
+        && fits_numeric(result)
     {
         return Some(vec![
             Piece::Sql("CAST("),

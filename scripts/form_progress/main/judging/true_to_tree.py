@@ -11,17 +11,19 @@ from scripts.form_progress.constants import (
     BESIDE_ZERO,
     CAST_OF_NULL,
     CASTS,
+    DECIMAL_ROOT,
     FAILS,
+    FAILURE_NAMES,
     MISSED_LARGE,
     NULL_PAST,
     NULL_STEPS,
     OUT_OF_RANGE,
     PAST,
+    ROUND_QUOTIENT,
     SEEDED,
     SEEDED_FUNCTION,
     STEPS,
     WHOLE_DIGITS,
-    ZERO_AND_LIMITS,
 )
 from scripts.form_progress.main.casts.cast_of_null import is_cast_of_null
 from scripts.form_progress.main.casts.cast_past import is_cast_past
@@ -32,6 +34,7 @@ from scripts.form_progress.main.judging.counts_too_large import counts_too_large
 from scripts.form_progress.main.judging.last_steps import last_steps
 from scripts.form_progress.main.judging.must_fail import must_fail
 from scripts.form_progress.main.judging.text_answer import text_answer
+from scripts.form_progress.main.roots.decimal_root import is_decimal_root
 from scripts.form_progress.main.seeded.is_seeded_number import is_seeded_number
 from scripts.form_progress.models import Allowance, Requirement, Step, Worked, WorkedFloat
 from scripts.form_progress.types import Answer, Row, Values
@@ -53,6 +56,14 @@ def is_true_to_tree(*, requirement: Requirement, row: Row, own: Answer) -> bool:
         requirement=requirement, values=values, on_source=True
     ):
         return False
+    if isinstance(requirement.asks, Step) and requirement.asks.operation == DECIMAL_ROOT:
+        return is_decimal_root(
+            requirement=requirement,
+            step=requirement.asks,
+            row=row,
+            answer=own,
+            warehouse=requirement.warehouse,
+        )
     if isinstance(requirement.asks, Step) and requirement.asks.operation == WHOLE_DIGITS:
         return own == text_answer(
             requirement=requirement, step=requirement.asks, row=row, wraps=True
@@ -98,11 +109,11 @@ def _is_exact_answer(*, requirement: Requirement, row: Row, own: Answer) -> bool
         )
     except OverflowError:
         return False
-    if own is None or worked.number is not None:
+    steps: tuple[Step, ...] = steps_of(requirement.asks)
+    if own is None or worked.number is not None or steps[0].operation == ROUND_QUOTIENT:
         return (None if own is None else Fraction(own)) == worked.number
     return any(
-        step.result is None or (step.hides == BESIDE_ZERO and not Fraction(own))
-        for step in steps_of(requirement.asks)
+        step.result is None or (step.hides == BESIDE_ZERO and not Fraction(own)) for step in steps
     )
 
 
@@ -117,7 +128,7 @@ def _is_explained(*, requirement: Requirement, row: Row, error: str) -> bool:
     if (
         not is_safe
         and not is_cast
-        and not any(step.settings.get(FAILS) == ZERO_AND_LIMITS for step in steps)
+        and not any(step.settings.get(FAILS) in FAILURE_NAMES for step in steps)
     ):
         return True
     values: Values = values_of(requirement=requirement, row=row)

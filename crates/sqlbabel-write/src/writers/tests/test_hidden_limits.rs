@@ -3,10 +3,12 @@ use sqlbabel_tree::tree::models::{Node, Value};
 use sqlbabel_tree::writing::errors::Refusal;
 use sqlbabel_tree::writing::models::Warehouse;
 
-use crate::writers::constants::{FLOAT_LIMITS, HIDDEN_LIMITS, MISSED_LARGE};
+use crate::writers::constants::{
+    FLOAT_LIMITS, HIDDEN_LIMITS, MATHS_DIGITS, MISSED_LARGE, POWER_DIGITS,
+};
 use crate::writers::main::write::write;
 use crate::writers::models::Differences;
-use crate::writers::tests::helpers::plain_column;
+use crate::writers::tests::helpers::{plain_column, safe_cosecant, safe_power};
 use crate::writers::tests::test_types::DifferenceTestCase;
 
 #[test]
@@ -145,6 +147,68 @@ fn given_a_side_that_does_not_fit_when_its_divide_can_be_null_then_that_is_named
             warehouse: Warehouse::DuckDb,
             allowed: Differences::Refused,
             expected_differences: only_limits(),
+        },
+    ];
+
+    for test_case in test_cases {
+        assert_eq!(
+            write(&test_case.node, test_case.warehouse, test_case.allowed)
+                .map(|written| written.differences),
+            test_case.expected_differences,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_safe_function_that_is_null_for_a_zero_when_a_side_does_not_fit_then_that_is_named() {
+    let step = |operation: Operation, left: Node, right: Node| Node::Operation {
+        operation,
+        operands: vec![left, right],
+    };
+    let past = PastFloat::ErrorOrZero;
+    let twice = || {
+        step(
+            Operation::FloatArithmetic {
+                operator: Operator::Add,
+                width: FloatWidth::Double,
+                past,
+            },
+            plain_column("a"),
+            plain_column("a"),
+        )
+    };
+    let reciprocal = step(
+        Operation::FloatDivide {
+            width: FloatWidth::Double,
+            on_zero: FloatOnZero::Error,
+            past,
+        },
+        Node::Value(Value::Integer(1)),
+        twice(),
+    );
+    let test_cases = [
+        DifferenceTestCase {
+            description: "a base beside a column that can be NULL",
+            node: safe_power(twice(), plain_column("b")),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![FLOAT_LIMITS, HIDDEN_LIMITS, POWER_DIGITS]),
+        },
+        DifferenceTestCase {
+            description: "a cosecant of a sum too large is not NULL",
+            node: safe_cosecant(twice()),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![FLOAT_LIMITS, MATHS_DIGITS]),
+        },
+        DifferenceTestCase {
+            description: "a cosecant of the zero that a reciprocal makes of it is",
+            node: safe_cosecant(reciprocal),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![FLOAT_LIMITS, HIDDEN_LIMITS, MATHS_DIGITS]),
         },
     ];
 

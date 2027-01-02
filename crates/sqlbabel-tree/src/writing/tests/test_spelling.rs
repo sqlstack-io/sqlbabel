@@ -1,9 +1,12 @@
 use crate::tree::models::{Column, DecimalConstant, Node, Value};
 use crate::writing::errors::Refusal;
 use crate::writing::main::write_sql::write_sql;
+use crate::writing::models::Piece::{Number, Operand, Sql};
 use crate::writing::models::Warehouse;
-use crate::writing::tests::helpers::{column, only};
-use crate::writing::tests::test_types::{DecimalTestCase, SpellingTestCase, UnwritableTestCase};
+use crate::writing::tests::helpers::{column, divide, only};
+use crate::writing::tests::test_types::{
+    DecimalTestCase, HoldTestCase, SpellingTestCase, UnwritableTestCase,
+};
 
 #[test]
 fn given_quotes_in_names_and_text_when_writing_then_they_cannot_end_the_quoting() {
@@ -186,6 +189,48 @@ fn given_a_decimal_when_writing_then_every_digit_and_its_type_are_kept() {
         }));
         assert_eq!(
             write_sql(&number, test_case.warehouse, only(|_| None)),
+            Ok(test_case.expected_sql.to_owned()),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_divisor_when_writing_then_only_a_written_number_other_than_zero_loses_its_nullif() {
+    let over = |divisor: i64| divide(column("a"), Node::Value(Value::Integer(divisor)));
+    let test_cases = [
+        HoldTestCase {
+            description: "a written number is never zero",
+            node: over(-1),
+            expected_sql: r#""a"/(-1)"#,
+        },
+        HoldTestCase {
+            description: "a written zero",
+            node: over(0),
+            expected_sql: r#""a"/NULLIF(0, 0)"#,
+        },
+        HoldTestCase {
+            description: "a column may be zero",
+            node: divide(column("a"), column("b")),
+            expected_sql: r#""a"/NULLIF("b", 0)"#,
+        },
+    ];
+    let recipe = only(|_| {
+        Some(vec![
+            Operand(0),
+            Sql("/"),
+            Sql("NULLIF("),
+            Operand(1),
+            Sql(", "),
+            Number(0),
+            Sql(")"),
+        ])
+    });
+
+    for test_case in test_cases {
+        assert_eq!(
+            write_sql(&test_case.node, Warehouse::DuckDb, recipe),
             Ok(test_case.expected_sql.to_owned()),
             "{}",
             test_case.description

@@ -64,6 +64,7 @@ TYPE_EXTREMES: dict[str, tuple[Extreme, ...]] = {
 
 FLOAT_VALUES: tuple[str, ...] = ("0", "-0.0", "1", "3", "0.1", "-1.5", "inf", "-inf", "nan")
 DIGITS_OF: dict[int, int] = {32: 24, 64: 53}
+STORED_AS: dict[int, tuple[str, str]] = {32: ("<f", "<I"), 64: ("<d", "<Q")}
 LARGEST_POWER: dict[int, int] = {32: 127, 64: 1023}
 SMALLEST_POWER: dict[int, int] = {32: -149, 64: -1074}
 EXTENDED_DIGITS: int = 64
@@ -76,6 +77,7 @@ HALFWAY_SPREAD: int = 17
 HALFWAY_SEED: int = 0x9E3779B97F4A7C15
 
 GROUP: int = 10_000
+SIGNIFICANT_ROOT_DIGITS: int = 15
 GROUP_DIGITS: int = 4
 SIGNIFICANT_DIGITS: int = 16
 MOST_DECIMALS: int = 1_000
@@ -227,3 +229,24 @@ NEAREST_PRODUCT: str = "the nearest product"
 DIGITS_BESIDE_HALVES: tuple[int, ...] = (3, 8, 15, 16, 17)
 HALVES_EACH: int = 12
 SPREAD: int = 7_368_787
+PROMOTED_QUOTIENTS: tuple[tuple[str | None, str | None], ...] = (
+    ("9007199254740995", "3"),
+    ("-9007199254740995", "3"),
+    ("9007199254740993", "1"),
+    ("9007199254740995", "-1"),
+    ("9223372036854775805", "4"),
+    ("-9223372036854775805", "4"),
+    ("9223372036854774784", "1"),
+    ("9223372036854775295", "1"),
+    ("9223372036854775296", "1"),
+    ("-9223372036854774784", "1"),
+    ("7", "2"),
+    ("-7", "2"),
+    ("7", "-2"),
+    ("-7", "-2"),
+    ("2147483647", "3"),
+    ("-2147483648", "3"),
+    (None, "0"),
+    ("9223372036854775807", None),
+    ("9223372036854775807", "0"),
+)

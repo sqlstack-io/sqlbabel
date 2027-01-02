@@ -44,6 +44,7 @@ from scripts.form_requirements.main.decimals.product_pairs import product_pairs
 from scripts.form_requirements.main.decimals.storage_edges import storage_edges
 from scripts.form_requirements.main.decimals.sum_pairs import sum_pairs
 from scripts.form_requirements.main.decimals.turning_points import turning_points
+from scripts.form_requirements.main.floats.first_ties import first_ties
 from scripts.form_requirements.main.floats.float_extremes import float_extremes
 from scripts.form_requirements.main.floats.float_pairs import float_pairs
 from scripts.form_requirements.main.floats.float_rounding import float_rounding
@@ -142,6 +143,11 @@ def _float_rounding_rows(*, requirement: Requirement, step: Step) -> list[Row]:
         return [(one, other) if name == names[1] else (other, one) for one, other in pairs]
     if not isinstance(operand, Step) or kinds[0] != kinds[-1]:
         return []
+    if operand.operation == AS_FLOAT and isinstance(step.result, FloatType):
+        ties: list[Row] = [(str(number),) for number in first_ties(kind=step.result)]
+        return [
+            row for row in ties if len(names) == 1 and are_held(requirement=requirement, row=row)
+        ]
     sides: list[str | None] = [
         column_of(operand=one, requirement=requirement) for one in operand.operands
     ]
@@ -280,10 +286,10 @@ def bit_rows(*, requirement: Requirement, step: Step) -> list[Row]:
 
 def divide_rows(*, requirement: Requirement, step: Step) -> list[Row]:
     """The rows of a divide of the two columns, which may be inside another."""
-    left, right = (str(operand) for operand in step.operands)
-    dividend, divisor, result = _decimals(
-        requirement.columns[left], requirement.columns[right], step.result
+    dividend, divisor = (
+        _digits_of(operand=operand, requirement=requirement) for operand in step.operands
     )
+    (result,) = _decimals(step.result)
     if dividend is None or divisor is None:
         raise UnsupportedColumnsError(requirement.sql)
     cases: tuple[DivideCase, ...] = divide_cases(dividend=dividend, divisor=divisor, result=result)
@@ -293,20 +299,32 @@ def divide_rows(*, requirement: Requirement, step: Step) -> list[Row]:
     nested: NestedDivide | None = _nested(requirement)
     if nested:
         cases += inner_rounding_cases(nested)
-    dividend_first: bool = next(iter(requirement.columns)) == left
-    return [
+    dividend_first: bool = next(iter(requirement.columns)) == column_of(
+        operand=step.operands[0], requirement=requirement
+    )
+    rows: list[Row] = [
         (case.dividend, case.divisor) if dividend_first else (case.divisor, case.dividend)
         for case in cases
     ]
+    return [row for row in rows if are_held(requirement=requirement, row=row)]
+
+
+def _digits_of(*, operand: Operand, requirement: Requirement) -> DecimalType | None:
+    """A column's type, or the digits a whole number needs, whatever decimal it is turned into."""
+    name: str | None = column_of(operand=operand, requirement=requirement)
+    kind: NumberType | None = requirement.columns[name] if name else None
+    if isinstance(kind, WholeType):
+        return DecimalType(len(str(whole_limits(kind)[1])), 0)
+    return kind if isinstance(kind, DecimalType) else None
 
 
 def nearest_values(*, requirement: Requirement, step: Step) -> list[str]:
     """For a column over a constant, the values whose answers come closest to a rounding point."""
     left, right = step.operands
-    if left not in requirement.columns:
+    if column_of(operand=left, requirement=requirement) is None:
         return []
-    kind, constant, kept = _decimals(
-        requirement.columns[str(left)],
+    kind: DecimalType | None = _digits_of(operand=left, requirement=requirement)
+    constant, kept = _decimals(
         requirement.constant_type,
         step.result or kept_elsewhere(requirement),
     )
@@ -320,7 +338,7 @@ def nearest_values(*, requirement: Requirement, step: Step) -> list[str]:
     values: list[str] = []
     for pair in pairs:
         values += [decimal_text(steps=sign * pair.dividend, kind=kind) for sign in (1, -1)]
-    return values
+    return [value for value in values if are_held(requirement=requirement, row=(value,))]
 
 
 def _nested(requirement: Requirement) -> NestedDivide | None:

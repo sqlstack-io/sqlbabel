@@ -30,6 +30,20 @@ pub const QUOTIENT_DECIMALS: KnownDifference = KnownDifference {
     largest_gap: "5e-17 of the exact answer, plus 5e-17",
 };
 
+/// PostgreSQL rounds a divide to decimals of its own before the rounding asked for.
+pub const ROUNDED_TWICE: KnownDifference = KnownDifference {
+    name: "PostgreSQL divide rounded twice",
+    reason: "PostgreSQL first rounds `a / b` to about 16 digits, and then rounds that as asked. An answer with more digits that is just below a half or a whole number can become it first: `round(2004999999999999999::numeric / 1000000000000000000, 2)` is 2.01 there, and the exact answer rounds to 2.00. The SQL here rounds the exact answer once.",
+    largest_gap: "1 in the last digit kept, plus half a step of PostgreSQL's own divide where that has fewer decimals than were asked for",
+};
+
+/// BigQuery and PostgreSQL answer the square root of a decimal with a decimal, each with digits of its own.
+pub const ROOT_DIGITS: KnownDifference = KnownDifference {
+    name: "digits of a decimal's square root",
+    reason: "BigQuery and PostgreSQL keep a fixed number of decimals of the square root of a decimal: 9 on BigQuery, where the last one can be 1 off for a number of more than 8 digits before the point, and about 16 digits or more on PostgreSQL. The SQL here gives a 64-bit floating-point number, which holds about 16 digits. Only from BigQuery to PostgreSQL is it a decimal too, whose 9th decimal is always the right one.",
+    largest_gap: "from BigQuery to PostgreSQL 0.000000001; elsewhere 0.0000000000000002 of the root, plus 0.0000000015 from BigQuery or half a step of the last decimal from PostgreSQL",
+};
+
 /// ClickHouse works out 38-digit adds, subtracts and multiplies in 128 bits without checking every step.
 pub const WRAPPED: KnownDifference = KnownDifference {
     name: "ClickHouse answer that wrapped round",
@@ -42,6 +56,13 @@ pub const COMMON_FAILS: KnownDifference = KnownDifference {
     name: "ClickHouse gcd or lcm that fails",
     reason: "ClickHouse's `gcd` and `lcm` fail with \"division by zero\" when a side is 0. They fail with \"out of range\" on a type's smallest number beside -1, and on the smallest and largest numbers of a signed answer of 64 bits or more. The SQL here gives the right number: `gcd(0, 5)` is 5, and `lcm(0, 5)` is 0.",
     largest_gap: "none: no number changes, but an error can become the right number",
+};
+
+/// ClickHouse's `%` of two signed columns fails on a remainder of 0.
+pub const REMAINDER_FAILS: KnownDifference = KnownDifference {
+    name: "ClickHouse remainder that fails",
+    reason: "ClickHouse's `%` of two signed columns fails on the smallest number of the first column's type when the second is -1, such as -9223372036854775808 in an Int64. Nothing is left there, so the SQL here gives 0.",
+    largest_gap: "none: no number changes, but an error can become the right number, 0",
 };
 
 /// Databricks's `pmod` adds two negative whole numbers without checking the sum.
@@ -145,6 +166,8 @@ pub const LENGTH_DIGITS: KnownDifference = KnownDifference {
 /// What is refused where a calculation uses a power or a maths function, whose last digits it could make larger.
 pub(crate) const POWER_INSIDE: &str = "calculating with a power or a maths function";
 /// What is refused where a calculation uses a rounding whose wrong number `WRAPPED_ROUNDING` replaces, since that difference only explains the rounding's own answer.
+pub(crate) const REMAINDER_FAILS_INSIDE: &str =
+    "calculating with a ClickHouse remainder that may fail";
 pub(crate) const WRAPPED_INSIDE: &str = "calculating with a rounding that may wrap round";
 /// What is refused where a calculation would turn that 0 into another number, which `MISSED_ZERO` does not cover.
 pub(crate) const UNNOTICED_INSIDE: &str =

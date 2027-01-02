@@ -4,7 +4,7 @@ use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::main::sql::safe_divide::safe_divide;
 use sqlbabel_tree::operations::models::{
     DivideResult, FloatOnZero, OnZero, Operation, PastFloat, PastRounding, PastType,
-    SeededFunction, Steps,
+    RemainderFails, SeededFunction, Steps,
 };
 use sqlbabel_tree::writing::models::Piece;
 
@@ -18,7 +18,7 @@ use crate::recipes::_helpers::numbers::whole::{
     whole_arithmetic, whole_negate, whole_round, whole_to_decimal,
 };
 use crate::recipes::_helpers::operators::arithmetic::arithmetic;
-use crate::recipes::_helpers::operators::exact_divide::{exact_divide, zero};
+use crate::recipes::_helpers::operators::exact_divide::{LONG, exact_divide, zero};
 use crate::recipes::_helpers::operators::whole_divide::{remainder, whole_divide};
 
 /// Snowflake's SQL for `operation`, or `None` when it is not written yet.
@@ -79,17 +79,23 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             on_zero: FloatOnZero::Null | FloatOnZero::Zero | FloatOnZero::ZeroEvenIfDivisorNull,
             past: PastFloat::InfinityOrZero | PastFloat::ErrorOrZero | PastFloat::Error,
             ..
-        } => safe_divide(operation, recipe, zero),
+        }
+        | Operation::FloatRemainder {
+            on_zero: FloatOnZero::Null,
+            ..
+        } => safe_divide(operation, recipe, zero, LONG),
         Operation::FloatDivide {
             width,
             on_zero,
             past,
         } => float_divide(width, on_zero, past),
-        Operation::FloatCheck { .. }
+        Operation::FloatRemainder { .. }
+        | Operation::FloatCheck { .. }
         | Operation::TruthAsNumber(_)
         | Operation::FloatReplace { .. }
         | Operation::FloatRound { .. }
         | Operation::FloatRoundDecimals { .. }
+        | Operation::FloatToBigint { .. }
         | Operation::Power(_)
         | Operation::Maths(_)
         | Operation::ListLength { .. }
@@ -129,19 +135,20 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             result,
             sign,
             on_zero: OnZero::Error,
+            fails: RemainderFails::Never,
         } => remainder(dividend, divisor, result, sign),
         Operation::ExactDivide {
             on_zero: OnZero::Null | OnZero::Zero | OnZero::ZeroEvenIfDivisorNull,
             ..
         }
         | Operation::WholeDivide {
-            on_zero: OnZero::Null,
+            on_zero: OnZero::Null | OnZero::Zero | OnZero::NullOrTooLarge | OnZero::ZeroOrTooLarge,
             ..
         }
         | Operation::Remainder {
-            on_zero: OnZero::Null,
+            on_zero: OnZero::Null | OnZero::Zero,
             ..
-        } => safe_divide(operation, recipe, zero),
+        } => safe_divide(operation, recipe, zero, LONG),
         Operation::ExactDivide { .. }
         | Operation::WholeDivide { .. }
         | Operation::Remainder { .. }
@@ -151,6 +158,8 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::Absolute { .. }
         | Operation::WholeNegate { .. }
         | Operation::WholeRound { .. }
+        | Operation::RoundQuotient { .. }
+        | Operation::DecimalRoot { .. }
         | Operation::SeededRandom(_)
         | Operation::MayHideFailure(_) => None,
     }

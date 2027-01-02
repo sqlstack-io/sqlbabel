@@ -3,8 +3,10 @@
 use sqlbabel_syntax::Expression;
 use sqlbabel_tree::operations::main::exact::exact_decimal::exact_decimal;
 use sqlbabel_tree::operations::main::exact::exact_quotient::exact_quotient;
-use sqlbabel_tree::operations::models::{NumberType, OnZero, Operation, RemainderSign};
-use sqlbabel_tree::tree::main::exact_remainder::exact_remainder;
+use sqlbabel_tree::operations::models::{
+    NumberType, OnZero, Operation, RemainderFails, RemainderSign,
+};
+use sqlbabel_tree::tree::main::shapes::exact_remainder::exact_remainder;
 use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::_helpers::functions::round::is_plain;
@@ -90,6 +92,7 @@ pub(crate) fn whole_divide(
             result,
             sign,
             on_zero,
+            fails: RemainderFails::Never,
         },
     };
     let kind = match result {

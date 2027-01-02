@@ -2,14 +2,22 @@
 
 use sqlbabel_tree::operations::main::sql::float_on_zero::float_on_zero;
 use sqlbabel_tree::operations::models::{
-    DecimalsRule, FloatOnZero, FloatSource, FloatWidth, NumberType, OnZero, Operation, Operator,
-    PastFloat, Replaces, Rounding, ToFloatRule, WorkedOut, ZeroSign,
+    BigintEnds, DecimalsRule, FloatOnZero, FloatSource, FloatWidth, NumberType, OnZero, Operation,
+    Operator, PastFloat, Replaces, Rounding, ToFloatRule, WholeType, WorkedOut, ZeroSign,
 };
-use sqlbabel_tree::tree::models::{Node, Unread};
+use sqlbabel_tree::tree::main::shapes::float_remainder as remainder_node;
+use sqlbabel_tree::tree::models::{Node, Unread, Value};
 
 use crate::expressions::_helpers::operators::hidden::between;
 use crate::expressions::models::Kind;
 
+/// What `floor` and `ceil` answer in.
+pub(crate) const BIGINT: WholeType = WholeType {
+    bits: 64,
+    signed: true,
+};
+/// The bits of an INT. No quotient of one by another whole number is near an end of a BIGINT.
+const SMALL_BITS: u16 = 32;
 /// The most decimals a floating-point number is rounded to here.
 const MOST_FLOAT_DECIMALS: u8 = 9;
 
@@ -85,6 +93,27 @@ pub(crate) fn nanvl(
     Ok((node, Kind::Float(width)))
 }
 
+/// `%` between two 64-bit numbers, which is exact. A number written in the query may be of any type. No other type was measured, so none is read.
+pub(crate) fn float_remainder(
+    (left, left_kind): (Node, Kind),
+    (right, right_kind): (Node, Kind),
+    on_zero: OnZero,
+) -> Result<(Node, Kind), Unread> {
+    let width = FloatWidth::Double;
+    let is_known =
+        |node: &Node, kind: Kind| kind == Kind::Float(width) || matches!(node, Node::Value(_));
+    if !is_known(&left, left_kind) || !is_known(&right, right_kind) {
+        return Err(Unread::UnsupportedTypes);
+    }
+    let node = remainder_node::float_remainder(
+        true,
+        float_on_zero(on_zero, FloatOnZero::Error),
+        to_float(left, left_kind, width)?,
+        to_float(right, right_kind, width)?,
+    )?;
+    Ok((node, Kind::Float(width)))
+}
+
 /// A minus sign.
 pub(crate) fn float_negate(value: Node, width: FloatWidth) -> (Node, Kind) {
     let node = Node::Operation {
@@ -117,16 +146,13 @@ pub(crate) fn float_round_decimals(
     Ok((node, Kind::Float(width)))
 }
 
-/// Rounding to a whole number. `round` and `bround` give a zero without a sign, and `rint` keeps it. 32-bit numbers are not read yet.
+/// Rounding to a whole number. `round` and `bround` give a zero without a sign, and `rint` keeps it.
 pub(crate) fn float_round(
     value: Node,
     width: FloatWidth,
     rounding: Rounding,
     zero: ZeroSign,
 ) -> Result<(Node, Kind), Unread> {
-    if width != FloatWidth::Double {
-        return Err(Unread::UnsupportedTypes);
-    }
     let node = Node::Operation {
         operation: Operation::FloatRound {
             width,
@@ -136,6 +162,66 @@ pub(crate) fn float_round(
         operands: vec![value],
     };
     Ok((node, Kind::Float(width)))
+}
+
+/// `floor` and `ceil`, which answer in BIGINT. A 32-bit number becomes a 64-bit one first.
+pub(crate) fn float_to_bigint(
+    value: Node,
+    width: FloatWidth,
+    rounding: Rounding,
+) -> Result<(Node, Kind), Unread> {
+    let value = to_float(value, Kind::Float(width), FloatWidth::Double)?;
+    let node = Node::Operation {
+        operation: Operation::FloatToBigint {
+            rounding,
+            ends: bigint_ends(&value),
+        },
+        operands: vec![value],
+    };
+    Ok((node, Kind::Whole(BIGINT)))
+}
+
+/// A quotient of two whole numbers stays inside a BIGINT when the first has at most 32 bits, or is signed with at most 64 and the second is written and not 0, 1 or -1. Half the largest unsigned number is already past the end as floating point.
+fn bigint_ends(value: &Node) -> BigintEnds {
+    let Node::Operation {
+        operation,
+        operands,
+    } = value
+    else {
+        return BigintEnds::Possible;
+    };
+    match (operation, operands.as_slice()) {
+        (Operation::MayHideFailure(_), [inner]) => bigint_ends(inner),
+        (Operation::FloatDivide { .. }, [dividend, divisor]) => {
+            match (whole_side(dividend), whole_side(divisor)) {
+                (Some((whole, _)), Some((_, number)))
+                    if whole.bits <= SMALL_BITS
+                        || (whole.signed
+                            && whole.bits <= BIGINT.bits
+                            && matches!(number, Node::Value(Value::Integer(number)) if number.unsigned_abs() > 1)) =>
+                {
+                    BigintEnds::Never
+                }
+                _ => BigintEnds::Possible,
+            }
+        }
+        _ => BigintEnds::Possible,
+    }
+}
+
+/// A whole number used as a floating-point one, and its type.
+fn whole_side(side: &Node) -> Option<(WholeType, &Node)> {
+    match side {
+        Node::Operation {
+            operation:
+                Operation::ToFloat {
+                    value: FloatSource::Exact(NumberType::Whole(whole)),
+                    ..
+                },
+            operands,
+        } => operands.first().map(|number| (*whole, number)),
+        _ => None,
+    }
 }
 
 /// The width an operation works in: 32 bits only when both sides have them, and never in a divide.

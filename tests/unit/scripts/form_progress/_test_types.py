@@ -113,6 +113,23 @@ class OwnFloatTestCase:
 
 
 @dataclass(frozen=True)
+class RootEndingTestCase:
+    description: str
+    ending: int
+    expected_misses: int
+
+
+@dataclass(frozen=True)
+class RootPairTestCase:
+    description: str
+    own: Answer
+    theirs: Answer
+    differences: list[str]
+    target: str
+    expected_match: bool
+
+
+@dataclass(frozen=True)
 class MissedFailureTestCase:
     description: str
     requirement: Requirement
@@ -393,3 +410,20 @@ class ListRowsTestCase:
     description: str
     requirement: Requirement
     expected_rows: set[Row]
+
+
+@dataclass(frozen=True)
+class WrittenDivisorTestCase:
+    description: str
+    first: str
+    divisor: str
+    expected_ends: str
+
+
+@dataclass(frozen=True)
+class BigintEndsTestCase:
+    description: str
+    requirement: Requirement
+    bits: int
+    ends: str
+    expected_match: bool

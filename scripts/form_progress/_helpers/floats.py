@@ -13,7 +13,7 @@ from scripts.form_progress._helpers.meaning import (
     values_of,
     worked_out,
 )
-from scripts.form_progress._helpers.steps import kind_of
+from scripts.form_progress._helpers.steps import is_float_answer, kind_of
 from scripts.form_progress.constants import (
     ABSOLUTE_FLOAT,
     ALWAYS,
@@ -27,11 +27,14 @@ from scripts.form_progress.constants import (
     DIGITS_THEN_DIVIDE,
     DIVIDE_BY_ZERO,
     ERROR,
+    ERROR_EVEN_FOR_NULL,
     ERROR_UNLESS_NAN,
+    EXACT_RULE,
     FLOAT_CHECKS,
-    FLOAT_DIVIDE,
+    FLOAT_DIVIDES,
     FLOAT_EXTREMES,
     FLOAT_OPERATIONS,
+    FLOAT_REMAINDER,
     GAMMA,
     GREATEST_FLOAT,
     INFINITY_OR_ZERO,
@@ -61,6 +64,7 @@ from scripts.form_progress.constants import (
     REPLACES,
     ROUND_DECIMALS,
     ROUND_FLOAT,
+    ROUND_TO_BIGINT,
     ROUNDING,
     RULE,
     SAFE_ON_ZERO,
@@ -88,7 +92,9 @@ from scripts.form_requirements.constants import GAMMA_IS_ONE, NEAREST
 from scripts.form_requirements.main.floats.as_float import as_float
 from scripts.form_requirements.main.floats.float_result import float_result
 from scripts.form_requirements.main.floats.maths_result import maths_result
+from scripts.form_requirements.main.floats.remainder_steps import remainder_steps
 from scripts.form_requirements.main.roundings.rounded_decimals import rounded_decimals
+from scripts.form_requirements.main.roundings.rounded_into import rounded_into
 from scripts.form_requirements.models import (
     DecimalType,
     FloatResult,
@@ -152,14 +158,18 @@ def worked_float(
             return checked
         said: float | None = truth_of(step=operand, number=checked.number)
         return replace(checked, number=said, base=None, function=None)
-    if isinstance(operand, Step) and operand.operation == BUCKET_FLOAT:
+    if isinstance(operand, Step) and operand.operation in (BUCKET_FLOAT, ROUND_TO_BIGINT):
         inside: WorkedFloat = worked_float(
             operand=operand.operands[0],
             values=values,
             requirement=requirement,
             differences=differences,
         )
-        reached: float | None = _bounds_reached(step=operand, number=inside.number)
+        reached: float | None = (
+            _bounds_reached(step=operand, number=inside.number)
+            if operand.operation == BUCKET_FLOAT
+            else _into_bigint(step=operand, number=inside.number)
+        )
         return replace(inside, number=reached, base=None, function=None)
     if isinstance(operand, Step) and operand.operation in LIST_ANSWERS:
         return worked_list(step=operand, values=values)
@@ -188,7 +198,7 @@ def worked_float(
         kept: list[float] = numbers if _answers_beside_null(step=operand, sides=sides) else []
         found_first: float | None = _first_extreme(step=operand, numbers=kept)
         return WorkedFloat(number=found_first, errors=errors, past=past, too_large=too_large)
-    if operand.operation == FLOAT_DIVIDE and _is_safe_on_zero(step=operand, sides=sides):
+    if operand.operation in FLOAT_DIVIDES and _is_safe_on_zero(step=operand, sides=sides):
         return WorkedFloat(
             number=None if operand.settings[ON_ZERO] == NULL_ON_ZERO else 0.0,
             errors=errors,
@@ -241,9 +251,16 @@ def worked_float(
     if operand.operation in (ROUND_FLOAT, ROUND_DECIMALS):
         cut: float = _rounded(step=operand, number=numbers[0])
         return WorkedFloat(number=cut, errors=errors, past=past, too_large=too_large)
-    if operand.operation == FLOAT_DIVIDE and _fails_on_zero(step=operand, numbers=numbers):
+    if operand.operation in FLOAT_DIVIDES and _fails_on_zero(step=operand, numbers=numbers):
         errors |= {DIVIDE_BY_ZERO}
         return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)
+    if operand.operation == FLOAT_REMAINDER:
+        return _rest(
+            step=operand,
+            numbers=numbers,
+            kind=kind,
+            before=WorkedFloat(number=None, errors=errors, past=past, too_large=too_large),
+        )
     found: FloatResult = float_result(
         operator=FLOAT_OPERATIONS[operand.operation], left=numbers[0], right=numbers[1], kind=kind
     )
@@ -253,6 +270,50 @@ def worked_float(
         errors |= {OUT_OF_RANGE}
     return WorkedFloat(
         number=found.number, errors=errors, past=past or found.past, too_large=too_large
+    )
+
+
+def number_of(
+    *, operand: Operand, values: Values, requirement: Requirement
+) -> Fraction | float | None:
+    """What one side gives, in floating point where that is its type."""
+    if is_float_answer(operand=operand, requirement=requirement):
+        return worked_float(operand=operand, values=values, requirement=requirement).number
+    return worked_out(operand=operand, values=values, requirement=requirement).number
+
+
+def is_over_zero_at(*, step: Step, values: Values, requirement: Requirement) -> bool:
+    """Whether it fails there. NULL over zero is NULL, and a safe divide never fails."""
+    if step.operation in FLOAT_DIVIDES:
+        return (
+            DIVIDE_BY_ZERO
+            in worked_float(operand=step, values=values, requirement=requirement).errors
+        )
+    if step.settings[ON_ZERO] not in (ERROR, ERROR_EVEN_FOR_NULL):
+        return False
+    dividend, divisor = (
+        worked_out(operand=one, values=values, requirement=requirement).number
+        for one in step.operands
+    )
+    return dividend is not None and divisor == 0
+
+
+def _rest(*, step: Step, numbers: list[float], kind: FloatType, before: WorkedFloat) -> WorkedFloat:
+    """A remainder. Only where every step fails past the limits does its divide fail there too."""
+    left, right = numbers
+    worked: tuple[FloatResult, ...] = remainder_steps(
+        left=left, right=right, kind=kind, is_exact=step.settings[RULE] == EXACT_RULE
+    )
+    setting: str = step.settings[PAST]
+    counted: tuple[FloatResult, ...] = worked if setting == ERROR else worked[1:]
+    fails: bool = any(
+        one.past and _fails_past(setting=setting, number=one.number) for one in counted
+    )
+    return replace(
+        before,
+        number=worked[-1].number,
+        errors=before.errors | {OUT_OF_RANGE} if fails else before.errors,
+        past=before.past or any(one.past for one in worked),
     )
 
 
@@ -274,6 +335,13 @@ def _rounded(*, step: Step, number: float) -> float:
         value=number, decimals=step.settings[DIGITS], rule=step.settings[RULE]
     )
     return cut if cut or keeps_sign else 0.0
+
+
+def _into_bigint(*, step: Step, number: float | None) -> float | None:
+    """A whole number, which floating point holds exactly for every answer."""
+    if number is None or not isinstance(step.result, WholeType):
+        return None
+    return rounded_into(value=number, rounding=step.settings[ROUNDING], kind=step.result)
 
 
 def _bounds_reached(*, step: Step, number: float | None) -> float | None:

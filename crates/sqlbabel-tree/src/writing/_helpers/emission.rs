@@ -1,12 +1,14 @@
 //! Joining recipes and operands into SQL, and measuring what each operation adds.
 
-use crate::operations::models::{Operation, Steps};
-use crate::tree::main::can_fail_unnoticed::can_fail_unnoticed;
-use crate::tree::main::can_overflow::can_overflow;
-use crate::tree::main::is_nonzero_number::is_nonzero_number;
-use crate::tree::main::needs_parentheses::needs_parentheses;
-use crate::tree::main::nulls_divisor::nulls_divisor;
+use crate::operations::models::{FloatDivisor, FloatRemainderRule, Operation, Steps};
+use crate::tree::main::failures::answers_on_zero::answers_on_zero;
+use crate::tree::main::failures::can_fail_unnoticed::can_fail_unnoticed;
+use crate::tree::main::failures::can_overflow::can_overflow;
+use crate::tree::main::numbers::is_nonzero_number::is_nonzero_number;
+use crate::tree::main::numbers::power_of_two::power_of_two;
+use crate::tree::main::shapes::needs_parentheses::needs_parentheses;
 use crate::tree::models::Node;
+use crate::writing::_helpers::needless_nullif::without_needless_nullif;
 use crate::writing::_helpers::operand_count::operand_count;
 use crate::writing::_helpers::spelling::{column, value};
 use crate::writing::constants::{MAX_ADDED_CHARACTERS, MAX_HELD_OPERANDS};
@@ -33,7 +35,7 @@ fn operation_sql(
     recipes: Recipes,
 ) -> Result<String, Refusal> {
     let name = operation_name(operation);
-    if operands.len() != operand_count(operation) {
+    if operands.len() != operand_count(operation) || !is_named_power(operation, operands) {
         return Err(Refusal::WrongOperands {
             operation: name,
             given: operands.len(),
@@ -50,6 +52,7 @@ fn operation_sql(
         }),
         None => recipe,
     }
+    .map(|pieces| without_needless_nullif(&pieces, operands))
     .ok_or(Refusal::NoRecipe { operation: name })?;
     let written = operands
         .iter()
@@ -69,6 +72,18 @@ fn operation_sql(
         }
     }
     Ok(sql)
+}
+
+/// Whether the divisor is the power of two that `operation` says it is, where it says so.
+fn is_named_power(operation: Operation, operands: &[Node]) -> bool {
+    let Operation::FloatRemainder {
+        rule: FloatRemainderRule::Exact(FloatDivisor::PowerOfTwo(exponent)),
+        ..
+    } = operation
+    else {
+        return true;
+    };
+    operands.get(1).and_then(power_of_two) == Some(exponent)
 }
 
 /// `pieces` with each operand worked out once and then used by name. `None` when no calculation is used more than once, or when one must be worked out only where it is needed.
@@ -116,7 +131,7 @@ fn length(operation: &'static str, pieces: &[Piece], written: &[String]) -> Resu
 fn needs_both(operation: Operation, operands: &[Node], warehouse: Warehouse) -> bool {
     !only_where_needed(operation)
         && (can_hide_an_error(operands)
-            || (nulls_divisor(operation)
+            || (answers_on_zero(operation)
                 && operands.iter().any(can_overflow)
                 && !(warehouse == Warehouse::Snowflake && operands.iter().any(holds_128))))
 }

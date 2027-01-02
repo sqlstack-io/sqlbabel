@@ -4,38 +4,8 @@
 form = "Ceiling"
 
 [not_covered.columns]
-"a BigQuery whole-number column" = "answers in floating point; next, with floating-point columns"
-"a PostgreSQL whole-number column without digits, such as ceil(a)" = "answers in floating point; next, with floating-point columns"
-"a DuckDB whole-number column" = "answers in floating point; next, with floating-point columns"
 "a floating-point column rounded to decimals or to tens" = "each warehouse calculates it differently; next"
-"a 32-bit floating-point column" = "next, with its own rows"
-"a Databricks floating-point column" = "answers in BIGINT, and gives a wrong one past it; next"
-"a PostgreSQL divide inside the rounding, such as ceil(a / b)" = "its decimals depend on the values; next"
-
-[[left_out]]
-claim = "a BigQuery whole-number column"
-warehouse = "bigquery"
-refused = [
-  { sql = "CEIL(a)", a = "int64" },
-]
-read = { sql = "CEIL(a)", a = [38, 9] }
-
-[[left_out]]
-claim = "a PostgreSQL whole-number column without digits, such as ceil(a)"
-warehouse = "postgres"
-refused = [
-  { sql = "ceil(a)", a = "int64" },
-  { sql = "ceiling(a)", a = "int64" },
-]
-read = { sql = "ceil(a)", a = [10, 2] }
-
-[[left_out]]
-claim = "a DuckDB whole-number column"
-warehouse = "duckdb"
-refused = [
-  { sql = "ceil(a)", a = "int64" },
-]
-read = { sql = "ceil(a)", a = [10, 2] }
+"a Databricks floating-point column given digits, such as ceil(a, 2)" = "a cast to a decimal comes first; next"
 
 [[left_out]]
 claim = "a floating-point column rounded to decimals or to tens"
@@ -56,49 +26,14 @@ refused = [
 read = { sql = "ceiling(a)", a = "float64" }
 
 [[left_out]]
-claim = "a 32-bit floating-point column"
-warehouse = "postgres"
-refused = [
-  { sql = "ceil(a)", a = "float32" },
-]
-read = { sql = "ceil(a)", a = "float64" }
-
-[[left_out]]
-claim = "a 32-bit floating-point column"
-warehouse = "clickhouse"
-refused = [
-  { sql = "ceiling(a)", a = "float32" },
-]
-read = { sql = "ceiling(a)", a = "float64" }
-
-[[left_out]]
-claim = "a 32-bit floating-point column"
-warehouse = "duckdb"
-refused = [
-  { sql = "ceil(a)", a = "float32" },
-]
-read = { sql = "ceil(a)", a = "float64" }
-
-[[left_out]]
-claim = "a Databricks floating-point column"
+claim = "a Databricks floating-point column given digits, such as ceil(a, 2)"
 warehouse = "databricks"
 refused = [
-  { sql = "ceil(a)", a = "float64" },
-  { sql = "ceiling(a)", a = "float64" },
   { sql = "ceil(a, 0)", a = "float64" },
   { sql = "ceil(a, 2)", a = "float64" },
   { sql = "ceil(a, -1)", a = "float64" },
-  { sql = "ceil(a)", a = "float32" },
 ]
-read = { sql = "ceil(a)", a = [10, 2] }
-
-[[left_out]]
-claim = "a PostgreSQL divide inside the rounding, such as ceil(a / b)"
-warehouse = "postgres"
-refused = [
-  { sql = "ceil(a / b)", a = [10, 2], b = [10, 2] },
-]
-read = { sql = "ceil(a)", a = [10, 2] }
+read = { sql = "ceil(a)", a = "float64" }
 
 [[requirement]]
 warehouse = "snowflake"
@@ -1165,6 +1100,7 @@ rounding = "up"
 zero = "keeps its sign"
 types = [
   { a = "float64", result = "float64" },
+  { a = "float32", as_float = { a = "nearest" }, result = "float64" },
 ]
 
 [[requirement]]
@@ -1175,6 +1111,7 @@ operation = "negate a floating-point number"
 operands = [{ operation = "round a floating-point number", operands = ["a"], rounding = "up", zero = "keeps its sign" }]
 types = [
   { a = "float64", inner = "float64", answer_type = "float64" },
+  { a = "float32", inner_as_float = { a = "nearest" }, inner = "float64", answer_type = "float64" },
 ]
 
 [[requirement]]
@@ -1198,6 +1135,7 @@ rounding = "up"
 zero = "keeps its sign"
 types = [
   { a = "float64", result = "float64" },
+  { a = "float32", result = "float32" },
 ]
 
 [[requirement]]
@@ -1208,6 +1146,7 @@ operation = "negate a floating-point number"
 operands = [{ operation = "round a floating-point number", operands = ["a"], rounding = "up", zero = "keeps its sign" }]
 types = [
   { a = "float64", inner = "float64", answer_type = "float64" },
+  { a = "float32", inner = "float32", answer_type = "float32" },
 ]
 
 [[requirement]]
@@ -1219,6 +1158,7 @@ operands = [{ operation = "round a floating-point number", operands = ["a"], rou
 past = "infinity or zero"
 types = [
   { a = "float64", inner = "float64", result = "float64" },
+  { a = "float32", inner = "float32", as_float = { inner = "nearest", a = "nearest" }, result = "float64" },
 ]
 
 [[requirement]]
@@ -1231,6 +1171,7 @@ rounding = "up"
 zero = "keeps its sign"
 types = [
   { a = "float64", result = "float64" },
+  { a = "float32", result = "float32" },
 ]
 
 [[requirement]]
@@ -1241,6 +1182,7 @@ operation = "negate a floating-point number"
 operands = [{ operation = "round a floating-point number", operands = ["a"], rounding = "up", zero = "keeps its sign" }]
 types = [
   { a = "float64", inner = "float64", answer_type = "float64" },
+  { a = "float32", inner = "float32", answer_type = "float32" },
 ]
 
 [[requirement]]
@@ -1252,6 +1194,7 @@ operands = [{ operation = "round a floating-point number", operands = ["a"], rou
 past = "infinity or zero"
 types = [
   { a = "float64", inner = "float64", result = "float64" },
+  { a = "float32", inner = "float32", result = "float32" },
 ]
 
 [[requirement]]
@@ -1373,4 +1316,159 @@ rounding = "up"
 zero = "keeps its sign"
 types = [
   { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.ceil"]
+sql = "ceil(a / b)"
+operation = "round"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }]
+digits = 0
+rounding = "up"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [16, 5], result = [12, 0], answer_type = "by value" },
+  { a = [16, 2], b = [5, 0], inner = [22, 7], result = [16, 0], answer_type = "by value" },
+  { a = [5, 0], b = [9, 4], inner = [19, 9], result = [11, 0], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.ceil"]
+sql = "ceil(a / b)"
+operation = "round a PostgreSQL divide"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }]
+digits = 0
+rounding = "up"
+types = [
+  { a = [17, 2], b = [5, 2], inner = "by value", result = [19, 0], answer_type = "by value" },
+  { a = [18, 2], b = [18, 2], inner = "by value", result = [20, 0], answer_type = "by value" },
+  { a = "int64", b = [5, 2], inner = "by value", inner_as_decimal = { a = [19, 0] }, result = [23, 0], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.ceil"]
+sql = "CEIL(a)"
+operation = "round a floating-point number"
+operands = ["a"]
+rounding = "up"
+zero = "keeps its sign"
+types = [
+  { a = "int64", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.ceil"]
+sql = "ceil(a)"
+operation = "round a floating-point number"
+operands = ["a"]
+rounding = "up"
+zero = "keeps its sign"
+types = [
+  { a = "int64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int32", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int16", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.ceil"]
+sql = "ceil(a / b)"
+operation = "round a floating-point number"
+operands = [{ operation = "whole-number divide", operands = ["a", "b"], on_zero = "error" }]
+rounding = "up"
+zero = "keeps its sign"
+types = [
+  { a = "int64", b = "int64", inner = "int64", as_float = { inner = "nearest" }, result = "float64" },
+  { a = "int32", b = "int32", inner = "int32", as_float = { inner = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.ceil"]
+sql = "ceil(a)"
+operation = "round a floating-point number"
+operands = ["a"]
+rounding = "up"
+zero = "keeps its sign"
+types = [
+  { a = "int64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int32", as_float = { a = "nearest" }, result = "float64" },
+  { a = "uint64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int128", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.ceil"]
+sql = "ceil(a)"
+operation = "round a floating-point number into a BIGINT"
+operands = ["a"]
+rounding = "up"
+types = [
+  { a = "float64", result = "int64" },
+  { a = "float32", as_float = { a = "nearest" }, result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.ceil"]
+sql = "-ceil(a)"
+operation = "negate a whole number"
+operands = [{ operation = "round a floating-point number into a BIGINT", operands = ["a"], rounding = "up" }]
+past = "error"
+types = [
+  { a = "float64", inner = "int64", result = "int64" },
+  { a = "float32", inner_as_float = { a = "nearest" }, inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.ceil"]
+sql = "ceil(a + b)"
+operation = "round a floating-point number into a BIGINT"
+operands = [{ operation = "add floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }]
+rounding = "up"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.ceil"]
+sql = "ceil(a / b)"
+operation = "round a floating-point number into a BIGINT"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error", past = "infinity or zero" }]
+rounding = "up"
+types = [
+  { a = "int64", b = "int64", inner = "float64", inner_as_float = { a = "nearest", b = "nearest" }, result = "int64" },
+  { a = "int32", b = "int32", inner = "float64", inner_as_float = { a = "nearest", b = "nearest" }, result = "int64" },
+  { a = "int64", b = "int32", inner = "float64", inner_as_float = { a = "nearest", b = "nearest" }, result = "int64" },
+  { a = "int32", b = "int64", inner = "float64", inner_as_float = { a = "nearest", b = "nearest" }, result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.ceil"]
+sql = "ceil(a / NULLIF(b, 0))"
+operation = "round a floating-point number into a BIGINT"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "NULL", past = "infinity or zero" }]
+rounding = "up"
+types = [
+  { a = "int64", b = "int64", inner = "float64", inner_as_float = { a = "nearest", b = "nearest" }, result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.ceil"]
+sql = "ceil(a / 10)"
+operation = "round a floating-point number into a BIGINT"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "10"], on_zero = "error", past = "infinity or zero" }]
+rounding = "up"
+constant_type = "int32"
+types = [
+  { a = "int64", inner = "float64", inner_as_float = { a = "nearest", "10" = "nearest" }, result = "int64" },
+  { a = "int32", inner = "float64", inner_as_float = { a = "nearest", "10" = "nearest" }, result = "int64" },
 ]

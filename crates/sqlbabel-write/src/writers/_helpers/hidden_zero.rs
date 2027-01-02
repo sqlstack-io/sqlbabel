@@ -3,11 +3,11 @@
 use sqlbabel_tree::operations::main::exact::passed_ends::passed_ends;
 use sqlbabel_tree::operations::models::{
     AtPole, AtZero, BelowZero, CheckedNull, CommonOf, FloatOnZero, Hides, MathsFunction,
-    MathsRules, Nulls, OnZero, Operation, Operator, PastFloat, PastType, Replaces,
+    MathsRules, Nulls, OnZero, Operation, Operator, PastFloat, PastType, PowerLimit, Replaces,
 };
-use sqlbabel_tree::tree::main::is_nonzero_number::is_nonzero_number;
-use sqlbabel_tree::tree::main::is_written_number::is_written_number;
-use sqlbabel_tree::tree::main::nulls_divisor::nulls_divisor;
+use sqlbabel_tree::tree::main::failures::answers_on_zero::answers_on_zero;
+use sqlbabel_tree::tree::main::numbers::is_nonzero_number::is_nonzero_number;
+use sqlbabel_tree::tree::main::numbers::is_written_number::is_written_number;
 use sqlbabel_tree::tree::models::{Node, Value};
 
 use crate::writers::_helpers::float_limits::is_far_inside;
@@ -22,6 +22,7 @@ pub(crate) fn changes_zero(operation: Operation) -> bool {
         Operation::SeededRandom(_)
         | Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. }
+        | Operation::FloatRemainder { .. }
         | Operation::Power(_)
         | Operation::Maths(_)
         | Operation::ListLength { .. }
@@ -34,11 +35,13 @@ pub(crate) fn changes_zero(operation: Operation) -> bool {
         | Operation::WholeDivide { .. }
         | Operation::Remainder { .. }
         | Operation::Round { .. }
+        | Operation::RoundQuotient { .. }
         | Operation::Negate { .. }
         | Operation::Absolute { .. }
         | Operation::WholeAbsolute { .. }
         | Operation::FloatAbsolute(_)
         | Operation::SquareRoot(_)
+        | Operation::DecimalRoot { .. }
         | Operation::Sign { .. }
         | Operation::FloatSign { .. }
         | Operation::WholeNegate { .. }
@@ -55,6 +58,7 @@ pub(crate) fn changes_zero(operation: Operation) -> bool {
         | Operation::TruthAsNumber(_)
         | Operation::FloatRound { .. }
         | Operation::FloatRoundDecimals { .. }
+        | Operation::FloatToBigint { .. }
         | Operation::ToFloat { .. }
         | Operation::MayHideFailure(_) => false,
     }
@@ -106,6 +110,9 @@ pub(crate) fn can_divide_by_zero(node: &Node) -> bool {
             on_zero: OnZero::Error | OnZero::ErrorEvenIfDividendNull,
             ..
         } | Operation::FloatDivide {
+            on_zero: FloatOnZero::Error | FloatOnZero::ErrorUnlessNan,
+            ..
+        } | Operation::FloatRemainder {
             on_zero: FloatOnZero::Error | FloatOnZero::ErrorUnlessNan,
             ..
         } | Operation::Power(_)
@@ -183,7 +190,7 @@ pub(crate) fn can_hide_as_zero(node: &Node) -> bool {
         || operands.iter().any(can_hide_as_zero)
 }
 
-/// Whether `node`, as it was read, divides by something it turns into NULL, and a side of it can fail on the source where a warehouse with other limits goes on to NULL. Too large or too small a dividend does so over zero or NULL. Too large a divisor does so beside a dividend that is NULL, and one that becomes the zero that is turned into NULL does so beside any.
+/// Whether `node`, as it was read, gives NULL for a zero on one side, and a side of it can fail on the source where a warehouse with other limits goes on to NULL. That side does so beside another that is NULL, and where it becomes the zero. The other side also does so beside the zero.
 pub(crate) fn hides_a_limit(node: &Node) -> bool {
     let Node::Operation {
         operation,
@@ -192,18 +199,24 @@ pub(crate) fn hides_a_limit(node: &Node) -> bool {
     else {
         return false;
     };
-    let [dividend, divisor] = operands.as_slice() else {
-        return false;
+    let can_be_zero = |side: &Node| fails_past(side, true) || large_can_vanish(side);
+    let (other, over) = match (*operation, operands.as_slice()) {
+        (Operation::Maths(rules), [side])
+            if rules.function == MathsFunction::Cosecant(AtZero::Null) =>
+        {
+            return can_be_zero(side);
+        }
+        (Operation::Power(rules), [base, exponent])
+            if rules.zero_to_negative == PowerLimit::Null =>
+        {
+            (exponent, base)
+        }
+        (_, [dividend, divisor]) if answers_on_zero(*operation) => (dividend, divisor),
+        _ => return false,
     };
-    nulls_divisor(*operation)
-        && ((fails_past(dividend, false)
-            && !is_nonzero_number(divisor)
-            && !shares_a_column(dividend, divisor))
-            || (fails_past(divisor, false)
-                && !is_written_number(dividend)
-                && !shares_a_column(divisor, dividend))
-            || fails_past(divisor, true)
-            || large_can_vanish(divisor))
+    (fails_past(other, false) && !is_nonzero_number(over) && !shares_a_column(other, over))
+        || (fails_past(over, false) && !is_written_number(other) && !shares_a_column(over, other))
+        || can_be_zero(over)
 }
 
 /// Whether a number too large inside `node` can end as zero once it is infinity, as the 1 / (a + a) in a divide by it does. The operations listed keep infinity, or make it NaN. Any other one is taken to lose it.

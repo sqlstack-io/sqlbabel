@@ -1,4 +1,4 @@
-//! `float_function`: PostgreSQL's SQL for the functions of floating-point numbers alone.
+//! `float_function`: PostgreSQL's SQL for the functions and the remainder of floating-point numbers.
 
 use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::models::{BelowZero, Operation, Replaces};
@@ -7,14 +7,17 @@ use sqlbabel_tree::writing::models::Piece;
 use crate::recipes::_helpers::functions::float_check::float_check;
 use crate::recipes::_helpers::functions::float_round::float_round;
 use crate::recipes::_helpers::functions::float_round_decimals::float_round_decimals;
+use crate::recipes::_helpers::functions::float_to_bigint::float_to_bigint;
 use crate::recipes::_helpers::functions::list_length::list_length;
 use crate::recipes::_helpers::functions::list_product::list_product;
 use crate::recipes::_helpers::functions::maths::maths;
 use crate::recipes::_helpers::functions::power::power;
+use crate::recipes::_helpers::operators::float_remainder::float_remainder;
 
-/// A check, a replacement for NaN, rounding to a whole number or to decimals, a power, another maths function or a square root. `None` for any other operation.
+/// A check, a remainder, a replacement for NaN, rounding to a whole number or to decimals, a power, another maths function or a square root. `None` for any other operation.
 pub(crate) fn float_function(operation: Operation) -> Option<Vec<Piece>> {
     match operation {
+        Operation::FloatRemainder { rule, on_zero } => float_remainder(rule, on_zero),
         Operation::FloatRound {
             width,
             rounding,
@@ -25,6 +28,7 @@ pub(crate) fn float_function(operation: Operation) -> Option<Vec<Piece>> {
             rule,
             zero,
         } => float_round_decimals(decimals, rule, zero),
+        Operation::FloatToBigint { rounding, ends } => float_to_bigint(rounding, ends),
         Operation::FloatCheck { .. } | Operation::TruthAsNumber(_) => float_check(operation),
         Operation::FloatReplace {
             replaces: Replaces::Nan,

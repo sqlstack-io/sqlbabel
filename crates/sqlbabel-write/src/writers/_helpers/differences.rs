@@ -6,20 +6,21 @@ use sqlbabel_tree::operations::main::exact::exact_quotient::exact_quotient;
 use sqlbabel_tree::operations::main::exact::exact_whole::exact_whole;
 use sqlbabel_tree::operations::main::exact::holds_whole::holds_whole;
 use sqlbabel_tree::operations::main::exact::passes_digits::passes_digits;
+use sqlbabel_tree::operations::main::exact::quotient_once::quotient_once;
 use sqlbabel_tree::operations::main::exact::rounds_past::rounds_past;
 use sqlbabel_tree::operations::models::{
     BelowZero, CastNull, CommonFails, CommonOf, DecimalType, DivideResult, ExtremeOf, FloatOnZero,
-    FloatSource, LengthOf, NanBeside, Nulls, NumberType, OnZero, Operation, Operator, PastFloat,
-    PastRounding, PastType, Pick, PowerRules, RemainderSign, Rounding, SeededFunction, Steps,
-    WholeType,
+    FloatSource, FloatWidth, Hides, LengthOf, NanBeside, Nulls, NumberType, OnZero, Operation,
+    Operator, PastFloat, PastRounding, PastType, Pick, PowerRules, RemainderFails, RemainderSign,
+    RootDigits, Rounding, SeededFunction, Steps, ToFloatRule, WholeType,
 };
-use sqlbabel_tree::tree::main::can_overflow::can_overflow;
-use sqlbabel_tree::tree::main::is_nonzero_number::is_nonzero_number;
-use sqlbabel_tree::tree::main::is_written_number::is_written_number;
-use sqlbabel_tree::tree::main::nulls_divisor::nulls_divisor;
-use sqlbabel_tree::tree::main::overflows_after_null::overflows_after_null;
-use sqlbabel_tree::tree::main::overflows_beside_zero::overflows_beside_zero;
-use sqlbabel_tree::tree::main::regroups::regroups;
+use sqlbabel_tree::tree::main::failures::answers_on_zero::answers_on_zero;
+use sqlbabel_tree::tree::main::failures::can_overflow::can_overflow;
+use sqlbabel_tree::tree::main::failures::overflows_after_null::overflows_after_null;
+use sqlbabel_tree::tree::main::failures::overflows_beside_zero::overflows_beside_zero;
+use sqlbabel_tree::tree::main::numbers::is_nonzero_number::is_nonzero_number;
+use sqlbabel_tree::tree::main::numbers::is_written_number::is_written_number;
+use sqlbabel_tree::tree::main::shapes::regroups::regroups;
 use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::errors::Refusal;
 use sqlbabel_tree::writing::main::operation_name::operation_name;
@@ -48,9 +49,9 @@ use crate::writers::constants::{
     CAST_NULL, COMMON_FAILS, FEWEST_DECIMALS, FLOAT_LIMITS, HIDDEN_LIMITS, LARGEST_WHOLE,
     LENGTH_DIGITS, MATHS_DIGITS, MAX_PRECISION, MISSED_LARGE, MISSED_ROOT, MISSED_ZERO,
     MOST_DECIMALS, MOST_DIGITS, NULL_OVER_ZERO, NULL_PAST_LIMITS, NULL_SKIPPED, NULL_WHEN_LARGE,
-    OVER_NULL, POWER_DIGITS, POWER_INSIDE, QUOTIENT_DECIMALS, REGROUPED, ROOT_PAST_LIMITS,
-    ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE, UNNOTICED_INSIDE, WRAPPED, WRAPPED_INSIDE,
-    WRAPPED_PMOD, WRAPPED_ROUNDING,
+    OVER_NULL, POWER_DIGITS, POWER_INSIDE, QUOTIENT_DECIMALS, REGROUPED, REMAINDER_FAILS,
+    REMAINDER_FAILS_INSIDE, ROOT_DIGITS, ROOT_PAST_LIMITS, ROUNDED_DOWN, ROUNDED_TWICE, TOO_LARGE,
+    TOO_LARGE_ELSEWHERE, UNNOTICED_INSIDE, WRAPPED, WRAPPED_INSIDE, WRAPPED_PMOD, WRAPPED_ROUNDING,
 };
 use crate::writers::models::{Differences, KnownDifference, Target};
 
@@ -61,8 +62,107 @@ pub(crate) fn settle(node: &Node, target: Target) -> Result<(Node, Vec<KnownDiff
             operation: operation @ Operation::SeededRandom(function),
             ..
         } => kept_at_home(node, *operation, *function, target.warehouse),
+        Node::Operation {
+            operation: operation @ Operation::RoundQuotient { .. },
+            operands,
+        } if (target.recipe)(*operation).is_none() => {
+            round_exact_quotient(*operation, operands, target)
+        }
+        Node::Operation {
+            operation: operation @ Operation::DecimalRoot { .. },
+            operands,
+        } if (target.recipe)(*operation).is_none() => root_elsewhere(*operation, operands, target),
         _ => settle_inside(node, target, None, false),
     }
+}
+
+/// A PostgreSQL divide and the rounding around it, rounded once. Only where no other calculation uses the answer, and no divide is inside that one: a small gap could grow there.
+fn round_exact_quotient(
+    operation: Operation,
+    operands: &[Node],
+    target: Target,
+) -> Result<(Node, Vec<KnownDifference>), Refusal> {
+    let refused = Refusal::NoRecipe {
+        operation: operation_name(operation),
+    };
+    let (
+        Operation::RoundQuotient {
+            digits, rounding, ..
+        },
+        [
+            Node::Operation {
+                operation: divide,
+                operands: sides,
+            },
+        ],
+    ) = (operation, operands)
+    else {
+        return Err(refused);
+    };
+    let Some((steps, _)) =
+        quotient_once(*divide, digits, rounding).filter(|_| sides.iter().all(keeps_every_digit))
+    else {
+        return Err(refused);
+    };
+    let nodes = steps
+        .into_iter()
+        .fold(sides.clone(), |operands, operation| {
+            vec![Node::Operation {
+                operation,
+                operands,
+            }]
+        });
+    let [node] = nodes.as_slice() else {
+        return Err(refused);
+    };
+    let (node, used) = settle_inside(node, target, None, false)?;
+    Ok((
+        node,
+        with_difference(used, ROUNDED_TWICE, operation, target)?,
+    ))
+}
+
+/// The square root of a decimal where `target` has other digits for it: 9 decimals rounded from the exact root where it writes those, and a 64-bit floating-point root elsewhere. Only where no other calculation uses the answer.
+fn root_elsewhere(
+    operation: Operation,
+    operands: &[Node],
+    target: Target,
+) -> Result<(Node, Vec<KnownDifference>), Refusal> {
+    let Operation::DecimalRoot {
+        value,
+        digits,
+        below_zero,
+    } = operation
+    else {
+        return Err(Refusal::NoRecipe {
+            operation: operation_name(operation),
+        });
+    };
+    let nine = Operation::DecimalRoot {
+        value,
+        digits: RootDigits::Nine,
+        below_zero,
+    };
+    let node = if digits == RootDigits::NineInBinary && (target.recipe)(nine).is_some() {
+        Node::Operation {
+            operation: nine,
+            operands: operands.to_vec(),
+        }
+    } else {
+        Node::Operation {
+            operation: Operation::SquareRoot(below_zero),
+            operands: vec![Node::Operation {
+                operation: Operation::ToFloat {
+                    value: FloatSource::Exact(NumberType::Decimal(value)),
+                    width: FloatWidth::Double,
+                    rule: ToFloatRule::Nearest,
+                },
+                operands: operands.to_vec(),
+            }],
+        }
+    };
+    let (node, used) = settle_inside(&node, target, None, false)?;
+    Ok((node, with_difference(used, ROOT_DIGITS, operation, target)?))
 }
 
 /// A random number from a seed, on the warehouse it came from only.
@@ -143,13 +243,7 @@ fn settle_inside(
     }
     let failing = fails_when_large(source, &operands, target);
     let answering = answers_every_number(source, &operands, target);
-    let first = match (failing, answering) {
-        (Some(_), _) => (can_be_too_large(source) && !operands.iter().all(is_far_inside))
-            .then_some(NULL_WHEN_LARGE),
-        (_, Some(_)) => Some(COMMON_FAILS),
-        _ => None,
-    };
-    if let Some(difference) = first {
+    if let Some(difference) = replaced_failure(source, &operands, [failing, answering], inside)? {
         used = with_difference(used, difference, source, target)?;
     }
     let source = failing.or(answering).unwrap_or(source);
@@ -194,7 +288,7 @@ fn settle_inside(
         } else {
             operands
         }
-    } else if let Operation::FloatReplace { .. } = source {
+    } else if let Operation::FloatReplace { .. } | Operation::FloatRemainder { .. } = source {
         with_short_numbers(operands, target.warehouse)
     } else {
         operands
@@ -366,7 +460,7 @@ fn never_around(operation: Operation, operands: &[Node]) -> Option<&'static str>
         Some(POWER_INSIDE)
     } else if skips_null(operation) && operands.iter().any(can_hide) {
         Some(NULL_SKIPPED)
-    } else if nulls_divisor(operation)
+    } else if answers_on_zero(operation)
         && let [left, right] = operands
         && is_written_number(right)
         && !is_nonzero_number(right)
@@ -397,12 +491,18 @@ fn worked_out_otherwise(
 
 /// Whether `mark` is around a step that may miss a number too large. Asked of the step as it was read, because a warehouse may write it in a larger type.
 fn misses_large(mark: &Node) -> bool {
-    let Node::Operation { operands, .. } = mark else {
+    let Node::Operation {
+        operation: hides,
+        operands,
+    } = mark
+    else {
         return false;
     };
+    let is_either = *hides == Operation::MayHideFailure(Hides::BesideNullNotZero);
     operands.iter().any(|marked| {
         matches!(marked, Node::Operation { operation, operands }
-            if matches!(operands.as_slice(), [left, right] if overflows_beside_zero(*operation, left, right) || overflows_after_null(*operation, left, right)))
+            if (is_either && operands.iter().any(can_overflow))
+                || matches!(operands.as_slice(), [left, right] if overflows_beside_zero(*operation, left, right) || overflows_after_null(*operation, left, right)))
     })
 }
 
@@ -560,7 +660,7 @@ fn has_longer_side(operation: Operation) -> bool {
     whole(left).max(whole(right)) > whole(result)
 }
 
-/// Whether `operation` gives NULL for an answer too large, so that it never fails for one.
+/// Whether `operation` gives NULL or zero for an answer too large, so that it never fails for one.
 fn is_null_when_large(operation: Operation) -> bool {
     matches!(
         operation,
@@ -568,7 +668,7 @@ fn is_null_when_large(operation: Operation) -> bool {
             on_zero: OnZero::NullOrTooLarge,
             ..
         } | Operation::WholeDivide {
-            on_zero: OnZero::NullOrTooLarge,
+            on_zero: OnZero::NullOrTooLarge | OnZero::ZeroOrTooLarge,
             ..
         } | Operation::Arithmetic {
             steps: Steps::ExactOrNull,
@@ -642,26 +742,50 @@ fn fails_when_large(operation: Operation, operands: &[Node], target: Target) -> 
         .then_some(other)
 }
 
-/// The same greatest divisor or lowest multiple without ClickHouse's failures on numbers that have an answer, when `target` does not fail on them itself.
+/// The difference `source` makes when another step stands in for it: one that fails for an answer too large (`failing`), or one without ClickHouse's own failures (`answering`). Nothing is calculated with a remainder that may fail, because the checker does not predict the answer around one.
+fn replaced_failure(
+    source: Operation,
+    operands: &[Node],
+    [failing, answering]: [Option<Operation>; 2],
+    inside: bool,
+) -> Result<Option<KnownDifference>, Refusal> {
+    if failing.is_some() {
+        let can_differ = can_be_too_large(source) && !operands.iter().all(is_far_inside);
+        return Ok(can_differ.then_some(NULL_WHEN_LARGE));
+    }
+    match answering {
+        Some(Operation::Remainder { .. }) if inside => Err(Refusal::NoRecipe {
+            operation: REMAINDER_FAILS_INSIDE,
+        }),
+        Some(Operation::Remainder { .. }) => Ok(Some(REMAINDER_FAILS)),
+        Some(_) => Ok(Some(COMMON_FAILS)),
+        None => Ok(None),
+    }
+}
+
+/// The same greatest divisor, lowest multiple or remainder without ClickHouse's failures on numbers that have an answer, when `target` does not fail on them itself.
 fn answers_every_number(
     operation: Operation,
     operands: &[Node],
     target: Target,
 ) -> Option<Operation> {
     let mut other = operation;
-    let Operation::Common { fails, .. } = &mut other else {
-        return None;
+    let fails_somewhere = match &mut other {
+        Operation::Common { fails, .. } => {
+            std::mem::replace(fails, CommonFails::Never) != CommonFails::Never
+        }
+        Operation::Remainder { fails, .. } if *fails == RemainderFails::SmallestOverMinusOne => {
+            *fails = RemainderFails::Never;
+            true
+        }
+        _ => return None,
     };
     let typed = on_constant_types(
         on_written_types(operation, operands),
         operands,
         target.warehouse,
     );
-    if *fails == CommonFails::Never || (target.recipe)(typed).is_some() {
-        return None;
-    }
-    *fails = CommonFails::Never;
-    Some(other)
+    (fails_somewhere && (target.recipe)(typed).is_none()).then_some(other)
 }
 
 /// The same cast that keeps NULL, when `operation` fails on it and `target` has no such cast.
@@ -848,12 +972,14 @@ fn unwrapped(
             result,
             sign: RemainderSign::NegativeWhenBothAreOrWraps,
             on_zero,
+            fails,
         } => Operation::Remainder {
             dividend,
             divisor,
             result,
             sign: RemainderSign::NegativeWhenBothAre,
             on_zero,
+            fails,
         },
         _ => return None,
     };
@@ -1054,6 +1180,7 @@ pub(crate) fn can_be_too_large(operation: Operation) -> bool {
         }) => true,
         Operation::ExactDivide { .. }
         | Operation::Extreme { .. }
+        | Operation::RoundQuotient { .. }
         | Operation::SeededRandom(_)
         | Operation::Bucket { .. }
         | Operation::CountBits { .. }
@@ -1068,6 +1195,7 @@ pub(crate) fn can_be_too_large(operation: Operation) -> bool {
         | Operation::Absolute { .. }
         | Operation::FloatAbsolute(_)
         | Operation::SquareRoot(_)
+        | Operation::DecimalRoot { .. }
         | Operation::Power(_)
         | Operation::Maths(_)
         | Operation::ListLength { .. }
@@ -1076,12 +1204,14 @@ pub(crate) fn can_be_too_large(operation: Operation) -> bool {
         | Operation::FloatSign { .. }
         | Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. }
+        | Operation::FloatRemainder { .. }
         | Operation::FloatNegate(_)
         | Operation::FloatCheck { .. }
         | Operation::TruthAsNumber(_)
         | Operation::FloatReplace { .. }
         | Operation::FloatRound { .. }
         | Operation::FloatRoundDecimals { .. }
+        | Operation::FloatToBigint { .. }
         | Operation::ToFloat { .. }
         | Operation::MayHideFailure(_) => false,
     }

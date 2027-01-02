@@ -2,11 +2,12 @@
 
 use crate::operations::models::{
     AtPole, AtZero, BelowZero, FloatOnZero, MathsFunction, OnZero, Operation, PowerLimit,
+    RemainderFails,
 };
-use crate::tree::main::is_nonzero_number::is_nonzero_number;
+use crate::tree::main::numbers::is_nonzero_number::is_nonzero_number;
 use crate::tree::models::Node;
 
-/// Whether `node`, or anything inside it, is a square root that fails below zero, a power that fails on 0 or below zero, a maths function that fails where it has no value, or a divide that fails on zero and whose divisor is not a written number other than zero.
+/// Whether `node`, or anything inside it, is a square root that fails below zero, a power that fails on 0 or below zero, a maths function that fails where it has no value, a remainder that fails although it has an answer, or a divide that fails on zero and whose divisor is not a written number other than zero.
 pub fn can_fail_unnoticed(node: &Node) -> bool {
     let Node::Operation {
         operation,
@@ -29,10 +30,15 @@ pub fn can_fail_unnoticed(node: &Node) -> bool {
         } | Operation::FloatDivide {
             on_zero: FloatOnZero::Error | FloatOnZero::ErrorUnlessNan,
             ..
+        } | Operation::FloatRemainder {
+            on_zero: FloatOnZero::Error | FloatOnZero::ErrorUnlessNan,
+            ..
         }
     );
     let fails_inside = match operation {
-        Operation::SquareRoot(below_zero) => *below_zero == BelowZero::Error,
+        Operation::SquareRoot(below_zero) | Operation::DecimalRoot { below_zero, .. } => {
+            *below_zero == BelowZero::Error
+        }
         Operation::Power(rules) => {
             rules.zero_to_negative == PowerLimit::Error
                 || rules.negative_to_fraction == BelowZero::Error
@@ -43,6 +49,7 @@ pub fn can_fail_unnoticed(node: &Node) -> bool {
                 | MathsFunction::Gamma(AtPole::Error)
                 | MathsFunction::LogGamma(AtPole::Error)
         ),
+        Operation::Remainder { fails, .. } => *fails == RemainderFails::SmallestOverMinusOne,
         _ => false,
     };
     fails_inside
