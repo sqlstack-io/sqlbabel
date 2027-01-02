@@ -13,7 +13,7 @@ fn given_a_number_cast_to_a_decimal_when_writing_then_the_column_keeps_its_own_n
             description: "Snowflake would read a name given beside the column, so it stands alone",
             node: float_to_decimal(30),
             warehouse: Warehouse::Snowflake,
-            expected_sql: "(SELECT CAST(CASE WHEN ABS(f) < 1e-6 THEN ROUND(IFF(TO_DOUBLE(ROUND(y, 16)) = f, ROUND(y, 16), y), 15) WHEN TO_DOUBLE(ROUND(x, 14 - e)) = f THEN ROUND(x, 14 - e) WHEN TO_DOUBLE(ROUND(x, 15 - e, 'HALF_TO_EVEN')) = f THEN ROUND(x, 15 - e, 'HALF_TO_EVEN') ELSE ROUND(x, 16 - e) END AS NUMBER(30, 15)) FROM (SELECT f, CAST(f AS NUMBER(38, 22)) AS x, CAST(IFF(ABS(f) < 1e-6, f, 0) AS NUMBER(38, 37)) AS y, CAST(FLOOR(LOG(10, GREATEST(ABS(f), 1e-6))) AS NUMBER(4, 0)) AS e FROM (SELECT \"Y\" AS f)))",
+            expected_sql: "(SELECT CAST(IFF(ABS(f) < 1e-6, ROUND(IFF(ROUND(y, 16)::FLOAT = f, ROUND(y, 16), y), 15), CASE f WHEN ROUND(x, 14 - e)::FLOAT THEN ROUND(x, 14 - e) WHEN ROUND(x, 15 - e, 'HALF_TO_EVEN')::FLOAT THEN ROUND(x, 15 - e, 'HALF_TO_EVEN') ELSE ROUND(x, 16 - e, 'HALF_TO_EVEN') END) AS NUMBER(30, 15)) FROM (SELECT f, CAST(f AS NUMBER(38, 22)) AS x, CAST(IFF(ABS(f) < 1e-6, f, 0) AS NUMBER(38, 37)) AS y, FLOOR(LOG(10, GREATEST(ABS(f), 1e-6)))::INT AS e FROM (SELECT \"Y\" AS f)))",
         },
         HiddenErrorTestCase {
             description: "PostgreSQL fails on NaN, which a numeric holds",
