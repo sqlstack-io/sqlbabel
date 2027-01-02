@@ -2,9 +2,9 @@
 
 use sqlbabel_tree::operations::main::sql::float_on_zero::float_on_zero;
 use sqlbabel_tree::operations::models::{
-    BigintEnds, DecimalType, DecimalsRule, FloatOnZero, FloatSource, FloatWidth, NumberType,
-    OnZero, Operation, Operator, PastFloat, Replaces, Rounding, ToFloatRule, WholeType, WorkedOut,
-    ZeroSign,
+    BigintEnds, DecimalType, DecimalsRule, FloatDivisor, FloatOnZero, FloatRemainderRule,
+    FloatSource, FloatWidth, NumberType, OnZero, Operation, Operator, PastFloat, RemainderSign,
+    Replaces, Rounding, ToFloatRule, WholeType, WorkedOut, ZeroSign,
 };
 use sqlbabel_tree::tree::main::shapes::float_remainder as remainder_node;
 use sqlbabel_tree::tree::main::shapes::single_round_digits::single_round_digits;
@@ -100,10 +100,11 @@ pub(crate) fn nanvl(
     Ok((node, Kind::Float(width)))
 }
 
-/// `%`, which is exact. Two 32-bit sides answer in 32 bits. Otherwise each side becomes a 64-bit number first.
+/// `%`, which is exact. Two 32-bit sides answer in 32 bits. Otherwise each side becomes a 64-bit number first. `pmod` is read between two 64-bit columns.
 pub(crate) fn float_remainder(
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),
+    sign: RemainderSign,
     on_zero: OnZero,
 ) -> Result<(Node, Kind), Unread> {
     let width = if [left_kind, right_kind] == [Kind::Float(FloatWidth::Single); 2] {
@@ -111,8 +112,15 @@ pub(crate) fn float_remainder(
     } else {
         FloatWidth::Double
     };
+    let are_columns = [left_kind, right_kind] == [Kind::Float(FloatWidth::Double); 2]
+        && matches!([&left, &right], [Node::Column(_), Node::Column(_)]);
+    let rule = match sign {
+        RemainderSign::Dividend => FloatRemainderRule::Exact(width, FloatDivisor::Any),
+        _ if are_columns => FloatRemainderRule::ExactPlusDivisor,
+        _ => return Err(Unread::UnsupportedTypes),
+    };
     let node = remainder_node::float_remainder(
-        Some(width),
+        rule,
         float_on_zero(on_zero, FloatOnZero::Error),
         to_float(left, left_kind, width)?,
         to_float(right, right_kind, width)?,

@@ -664,6 +664,10 @@ pub enum FloatRemainderRule {
     Exact(FloatWidth, FloatDivisor),
     /// As `a - b * trunc(a / b)` between 64-bit numbers, with every step rounded to 64 bits. An infinite divisor gives NaN, and a zero has the sign those steps give it. A step too large or too small does what this says.
     Divided(PastFloat),
+    /// As `Exact` between 64-bit numbers. Below zero, the divisor is added and the exact remainder is taken once more, as Databricks's `pmod` does. -5 and 3 leave 1, but -5 and -3 leave -2. The sum can go past the limits: -1e308 and -1.7e308 leave NaN.
+    ExactPlusDivisor,
+    /// As `Divided`. Below zero, the divisor without its sign is added, as ClickHouse's `positiveModulo` does. It fails where the divisor is the lowest number of all and the dividend is between that and zero.
+    DividedPlusSize(PastFloat),
 }
 
 /// What is known about the divisor of an exact `FloatRemainder`. A recipe never sees the divisor itself, so this is how it learns that a shorter one is exact.

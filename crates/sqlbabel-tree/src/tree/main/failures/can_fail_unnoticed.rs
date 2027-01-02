@@ -1,8 +1,8 @@
 //! `can_fail_unnoticed`: whether working a node out can fail in a way that another side may hide.
 
 use crate::operations::models::{
-    AtPole, AtZero, BelowZero, FloatOnZero, MathsFunction, OnZero, Operation, PowerLimit,
-    RemainderFails,
+    AtPole, AtZero, BelowZero, FloatOnZero, FloatRemainderRule, MathsFunction, OnZero, Operation,
+    PowerLimit, RemainderFails,
 };
 use crate::tree::main::numbers::is_nonzero_number::is_nonzero_number;
 use crate::tree::models::Node;
@@ -50,6 +50,9 @@ pub fn can_fail_unnoticed(node: &Node) -> bool {
                 | MathsFunction::LogGamma(AtPole::Error)
         ),
         Operation::Remainder { fails, .. } => *fails == RemainderFails::SmallestOverMinusOne,
+        Operation::FloatRemainder { rule, .. } => {
+            matches!(rule, FloatRemainderRule::DividedPlusSize(_))
+        }
         _ => false,
     };
     fails_inside

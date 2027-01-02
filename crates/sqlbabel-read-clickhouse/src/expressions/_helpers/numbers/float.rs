@@ -2,8 +2,8 @@
 
 use sqlbabel_tree::operations::main::sql::float_on_zero::float_on_zero;
 use sqlbabel_tree::operations::models::{
-    FloatOnZero, FloatSource, FloatWidth, NumberType, OnZero, Operation, Operator, PastFloat,
-    Replaces, Rounding, ToFloatRule, WorkedOut, ZeroSign,
+    FloatOnZero, FloatRemainderRule, FloatSource, FloatWidth, NumberType, OnZero, Operation,
+    Operator, PastFloat, RemainderSign, Replaces, Rounding, ToFloatRule, WorkedOut, ZeroSign,
 };
 use sqlbabel_tree::tree::main::shapes::{
     float_remainder as remainder_node, float_round_digits as rounded_node,
@@ -126,20 +126,29 @@ fn in_width(node: Node, kind: Kind, width: FloatWidth) -> Result<Node, Unread> {
     }
 }
 
-/// `%` in 64 bits, which divides first. Each side becomes a 64-bit number before that, also two 32-bit ones.
+/// `%` in 64 bits, which divides first. Each side becomes a 64-bit number before that, also two 32-bit ones. `positiveModulo` is read between two 64-bit columns, and nothing around it is: it fails on some rows that have an answer, and whether NULL beside it hides that was not measured.
 pub(crate) fn float_remainder(
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),
+    sign: RemainderSign,
     on_zero: OnZero,
 ) -> Result<(Node, Kind), Unread> {
     let width = FloatWidth::Double;
+    let past = PastFloat::InfinityOrZero;
+    let are_columns = [left_kind, right_kind] == [Kind::Float(width); 2]
+        && matches!([&left, &right], [Node::Column(_), Node::Column(_)]);
+    let (rule, kind) = match sign {
+        RemainderSign::Dividend => (FloatRemainderRule::Divided(past), Kind::Float(width)),
+        _ if are_columns => (FloatRemainderRule::DividedPlusSize(past), Kind::Other),
+        _ => return Err(Unread::UnsupportedTypes),
+    };
     let node = remainder_node::float_remainder(
-        None,
+        rule,
         float_on_zero(on_zero, FloatOnZero::InfinityOrNan),
         to_float(left, left_kind, width)?,
         to_float(right, right_kind, width)?,
     )?;
-    Ok((node, Kind::Float(width)))
+    Ok((node, kind))
 }
 
 /// A minus sign.

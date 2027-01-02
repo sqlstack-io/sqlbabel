@@ -698,6 +698,8 @@ FLOAT_OPERATIONS: dict[str, str] = {
 FLOAT_REMAINDER: str = "remainder of floating-point numbers"
 FLOAT_DIVIDES: tuple[str, ...] = (FLOAT_DIVIDE, FLOAT_REMAINDER)
 EXACT_RULE: str = "exact"
+EXACT_PLUS_DIVISOR: str = "exact, plus the divisor below zero"
+DIVIDED_PLUS_SIZE: str = "divided, plus the divisor's size below zero"
 DIVISOR_EXPONENT: str = "divisor_exponent"
 HARD_REMAINDERS: tuple[tuple[float, float], ...] = (
     (1e17, 11.0),
@@ -712,6 +714,23 @@ HARD_REMAINDERS: tuple[tuple[float, float], ...] = (
     (1.0, 5e-324),
     (5e-324, 2.0),
     (9007199254740993.0, 2.0),
+)
+LOWEST_FLOAT: str = "-1.7976931348623157e+308"
+NEXT_LOWEST_FLOAT: str = "-1.7976931348623155e+308"
+MOVED_REMAINDERS: tuple[tuple[str | None, str | None], ...] = (
+    *((left, LOWEST_FLOAT) for left in ("-1", "-5e-324", "-1e308", LOWEST_FLOAT, "1")),
+    *((left, LOWEST_FLOAT) for left in ("0", "-0.0", None, "nan", "-inf")),
+    *((left, NEXT_LOWEST_FLOAT) for left in ("-1", "-5e-324", LOWEST_FLOAT)),
+    ("1e308", "1e-300"),
+    ("-1e308", "1e-300"),
+    ("-5", "3"),
+    ("-5", "-3"),
+    ("-6", "3"),
+    ("-6", "-3"),
+    ("-1", "-1e308"),
+    ("-1e308", "-1.7e308"),
+    *((left, "0") for left in ("nan", "inf", "-inf", "-1", None)),
+    *((left, "-0.0") for left in ("nan", "inf", "-inf", "-1", None)),
 )
 WHOLE_FROM: tuple[int, int] = (2**52, 2**53)
 BESIDE_REMAINDER: str = repr(2.0**127)

@@ -2,8 +2,8 @@
 
 use sqlbabel_tree::operations::main::sql::float_on_zero::float_on_zero;
 use sqlbabel_tree::operations::models::{
-    FloatOnZero, FloatSource, FloatWidth, NumberType, OnZero, Operation, Operator, PastFloat,
-    Rounding, ToFloatRule, ZeroSign,
+    FloatOnZero, FloatRemainderRule, FloatSource, FloatWidth, NumberType, OnZero, Operation,
+    Operator, PastFloat, Rounding, ToFloatRule, ZeroSign,
 };
 use sqlbabel_tree::tree::main::shapes::float_remainder as remainder_node;
 use sqlbabel_tree::tree::models::{ColumnType as Kind, DoubleConstant, Node, Unread, Value};
@@ -67,7 +67,7 @@ pub(crate) fn float_remainder(
 ) -> Result<(Node, Kind), Unread> {
     let width = FloatWidth::Double;
     let node = remainder_node::float_remainder(
-        None,
+        FloatRemainderRule::Divided(PastFloat::InfinityOrZero),
         float_on_zero(on_zero, FloatOnZero::Error),
         to_float(left, left_kind, width)?,
         to_float(right, right_kind, width)?,

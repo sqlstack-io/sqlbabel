@@ -4,25 +4,43 @@
 form = "Remainder that is never negative"
 
 [not_covered.columns]
-"a floating-point column" = "next, with floating-point rows"
+"a floating-point column beside another type, a written number or a calculation" = "only two 64-bit columns were measured"
+"a calculation with a ClickHouse one in floating point" = "it fails on some rows that have an answer, and whether NULL beside it hides that was not measured"
 "two signed ClickHouse columns" = "fails on some rows whose answer fits; waits for a named difference"
 "a Databricks divisor with more digits before the point than the dividend" = "pmod adds the divisor in a type that may not hold it"
 
 [[left_out]]
-claim = "a floating-point column"
+claim = "a floating-point column beside another type, a written number or a calculation"
 warehouse = "databricks"
 refused = [
-  { sql = "pmod(a, b)", a = "float64", b = "float64" },
+  { sql = "pmod(a, b)", a = "float64", b = "float32" },
+  { sql = "pmod(a, b)", a = "float64", b = "int32" },
+  { sql = "pmod(a, b)", a = [10, 2], b = "float64" },
+  { sql = "pmod(a, 7)", a = "float64" },
+  { sql = "pmod(a + b, b)", a = "float64", b = "float64" },
 ]
-read = { sql = "pmod(a, b)", a = [10, 2], b = [5, 2] }
+read = { sql = "pmod(a, b)", a = "float64", b = "float64" }
 
 [[left_out]]
-claim = "a floating-point column"
+claim = "a floating-point column beside another type, a written number or a calculation"
 warehouse = "clickhouse"
 refused = [
-  { sql = "positiveModulo(a, b)", a = "float64", b = "float64" },
+  { sql = "positiveModulo(a, b)", a = "float64", b = "float32" },
+  { sql = "positiveModulo(a, b)", a = "float64", b = "int32" },
+  { sql = "positiveModulo(a, b)", a = [10, 2], b = "float64" },
+  { sql = "positiveModulo(a, 7)", a = "float64" },
+  { sql = "positiveModulo(a + b, b)", a = "float64", b = "float64" },
 ]
-read = { sql = "positiveModulo(a, b)", a = "int64", b = "uint32" }
+read = { sql = "positiveModulo(a, b)", a = "float64", b = "float64" }
+
+[[left_out]]
+claim = "a calculation with a ClickHouse one in floating point"
+warehouse = "clickhouse"
+refused = [
+  { sql = "positiveModulo(a, b) + a", a = "float64", b = "float64" },
+  { sql = "abs(positiveModulo(a, b))", a = "float64", b = "float64" },
+]
+read = { sql = "positiveModulo(a, b)", a = "float64", b = "float64" }
 
 [[left_out]]
 claim = "two signed ClickHouse columns"
@@ -185,4 +203,108 @@ sign = "never negative"
 on_zero = "NULL"
 types = [
   { a = "int64", b = "uint32", result = "uint32" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.pmod"]
+sql = "pmod(a, b)"
+operation = "remainder of floating-point numbers"
+operands = ["a", "b"]
+rule = "exact, plus the divisor below zero"
+on_zero = "error"
+past = "never"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.pmod"]
+sql = "pmod(a, nullif(b, 0))"
+operation = "remainder of floating-point numbers"
+operands = ["a", "b"]
+rule = "exact, plus the divisor below zero"
+on_zero = "NULL"
+past = "never"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.positivemodulo", "ch.functions.arithmetic.positive-modulo"]
+sql = "positiveModulo(a, b)"
+operation = "remainder of floating-point numbers"
+operands = ["a", "b"]
+rule = "divided, plus the divisor's size below zero"
+on_zero = "NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.pmod"]
+sql = "pmod(a, b)"
+operation = "remainder of floating-point numbers"
+operands = ["a", "b"]
+rule = "divided, plus the divisor's size below zero"
+on_zero = "NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.positivemodulo", "ch.functions.arithmetic.positive-modulo"]
+sql = "positiveModulo(a, nullIf(b, 0))"
+operation = "remainder of floating-point numbers"
+operands = ["a", "b"]
+rule = "divided, plus the divisor's size below zero"
+on_zero = "NULL"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.positivemoduloornull"]
+sql = "positiveModuloOrNull(a, b)"
+operation = "remainder of floating-point numbers"
+operands = ["a", "b"]
+rule = "divided, plus the divisor's size below zero"
+on_zero = "NULL"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.positive-modulo-or-null"]
+sql = "positive_modulo_or_null(a, b)"
+operation = "remainder of floating-point numbers"
+operands = ["a", "b"]
+rule = "divided, plus the divisor's size below zero"
+on_zero = "NULL"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.pmodornull"]
+sql = "pmodOrNull(a, b)"
+operation = "remainder of floating-point numbers"
+operands = ["a", "b"]
+rule = "divided, plus the divisor's size below zero"
+on_zero = "NULL"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
 ]

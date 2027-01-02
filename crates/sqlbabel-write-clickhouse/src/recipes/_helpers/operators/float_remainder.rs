@@ -18,6 +18,10 @@ pub(crate) fn float_remainder(
         (FloatRemainderRule::Divided(PastFloat::InfinityOrZero), FloatOnZero::Error) => {
             "if(throwIf(@ = 0 AND # IS NOT NULL, 'division by zero'), NULL, # % @)"
         }
+        (
+            FloatRemainderRule::DividedPlusSize(PastFloat::InfinityOrZero),
+            FloatOnZero::InfinityOrNan,
+        ) => "positiveModulo(#, @)",
         _ => return None,
     }))
 }

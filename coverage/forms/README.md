@@ -217,6 +217,10 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   column and a decimal or whole number, which becomes a 32-bit number first. A ClickHouse number of 20 digits or more is refused
   elsewhere, because its last bit can differ there, and beside a multiple of the divisor that bit moves the answer by almost the
   whole divisor.
+  Two more rules move an answer below zero up, between two 64-bit columns. `exact, plus the divisor below zero` is Databricks's
+  `pmod`: it adds the divisor and takes the exact remainder again, so -5 and 3 leave 1, but -5 and -3 leave -2. Only DuckDB can do
+  the same. `divided, plus the divisor's size below zero` is ClickHouse's `positiveModulo`: -5 and -3 leave 1. It fails where the
+  divisor is -1.7976931348623157e308 and the dividend is between that and zero, so the SQL for the others fails there on purpose.
 - `zero` of a `sign of a floating-point number`: whether -0 gives -0 or 0.
 - `rounding` and `zero` of a `round a floating-point number`, which gives a whole number: which way it rounds, as
   above, and the sign of an answer that is zero. -0.4 becomes -0 where `zero` is `keeps its sign`, and 0 where it

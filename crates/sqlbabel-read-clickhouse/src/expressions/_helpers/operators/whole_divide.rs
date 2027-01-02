@@ -89,13 +89,15 @@ pub(crate) fn whole_divide(
     let has_float = [left_kind, right_kind]
         .iter()
         .any(|kind| matches!(kind, Kind::Float(_)));
-    if has_float && asked == SIGNED {
+    if let Asked::Remainder(sign) = asked
+        && has_float
+    {
         let on_zero = if instead == Instead::Zero {
             OnZero::Error
         } else {
             on_zero
         };
-        return float_remainder((left, left_kind), (right, right_kind), on_zero);
+        return float_remainder((left, left_kind), (right, right_kind), sign, on_zero);
     }
     if let Some((left_type, right_type)) = whole_sides(left_kind, right_kind) {
         let is_minus_one = matches!(right, Node::Value(Value::Integer(-1)));
