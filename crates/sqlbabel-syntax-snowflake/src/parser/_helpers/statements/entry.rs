@@ -1193,6 +1193,28 @@ impl Parser {
         self.parse_set_operation(result)
     }
 
+    /// DISTINCTROW can itself be the item, as can LIMIT and EXCEPT.
+    fn definitely_empty_select(&self, list_at: usize) -> bool {
+        let only_quantifier = match &self.tokens[list_at..self.current] {
+            [] => true,
+            [token] => matches!(token.token_type, TokenType::Distinct | TokenType::All),
+            _ => false,
+        };
+        only_quantifier
+            && (self.is_at_end()
+                || matches!(
+                    self.peek().token_type,
+                    TokenType::From
+                        | TokenType::Where
+                        | TokenType::Into
+                        | TokenType::Order
+                        | TokenType::Union
+                        | TokenType::Intersect
+                        | TokenType::Qualify
+                        | TokenType::Semicolon
+                ))
+    }
+
     #[inline(never)]
     pub(crate) fn parse_select_body_head(&mut self) -> Result<Box<SelectBodyHead>> {
         let select_at = self.current;
@@ -1258,13 +1280,11 @@ impl Parser {
         let select_span = self.token_range(select_at);
         let item_spans = std::mem::take(&mut self.select_items);
         let list_head_span = self.token_range(list_at);
-        if expressions.is_empty()
-            && matches!(
-                self.config.dialect,
-                Some(sqlbabel_syntax::tokens::models::DialectType::Snowflake)
-            )
-        {
-            return Err(self.parse_error("Snowflake requires at least one select item"));
+        if expressions.is_empty() && self.is_snowflake() {
+            return Err(self.error_at_cursor(
+                "Snowflake requires at least one select item",
+                self.definitely_empty_select(list_at),
+            ));
         }
 
         let exclude = { None };
@@ -1582,7 +1602,9 @@ impl Parser {
             None
         };
         if limit.is_some() && fetch.is_some() {
-            return Err(self.parse_error("LIMIT and FETCH cannot be combined in the same query"));
+            return Err(
+                self.snowflake_syntax_error("LIMIT and FETCH cannot be combined in the same query")
+            );
         }
         let limited = limit.is_some() || offset.is_some() || fetch.is_some();
         let row_limit_span = self.token_range_if(limited, row_limit_at);

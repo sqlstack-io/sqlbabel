@@ -728,7 +728,9 @@ impl Parser {
 
     fn parse_int_data_type(&mut self, name: String) -> Result<DataType> {
         if self.is_snowflake() && self.check(TokenType::LParen) {
-            return Err(self.parse_error("Snowflake's INT and INTEGER take no precision"));
+            return Err(
+                self.snowflake_syntax_error("Snowflake's INT and INTEGER take no precision")
+            );
         }
         let length = if self.match_token(TokenType::LParen) {
             if self.check(TokenType::RParen) {

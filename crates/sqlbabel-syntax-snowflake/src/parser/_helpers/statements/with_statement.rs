@@ -168,7 +168,7 @@ impl Parser {
                 Some(sqlbabel_syntax::tokens::models::DialectType::Snowflake)
             ) && self.check(TokenType::Values)
             {
-                return Err(self.parse_error(format!(
+                return Err(self.snowflake_syntax_error(format!(
                     "Snowflake does not accept a bare VALUES list as the body of CTE '{}'; \
                      select from it instead, as SELECT * FROM (VALUES ...) AS t(column, ...)",
                     name.name

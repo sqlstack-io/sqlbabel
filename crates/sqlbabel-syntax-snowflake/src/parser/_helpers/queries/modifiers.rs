@@ -365,8 +365,13 @@ impl Parser {
                 Some(sqlbabel_syntax::tokens::models::DialectType::Snowflake)
             ) && (side.is_some() || kind.is_some())
             {
-                return Err(self.parse_error(
+                return Err(self.error_at_cursor(
                     "Snowflake set operations take no LEFT, RIGHT, FULL, INNER or OUTER",
+                    (side.is_some() && kind.is_some())
+                        || matches!(
+                            &self.tokens[..self.current],
+                            [.., keyword, _, _] if keyword.token_type == TokenType::As
+                        ),
                 ));
             }
 
@@ -753,7 +758,7 @@ impl Parser {
                 Some(sqlbabel_syntax::tokens::models::DialectType::Snowflake)
             ) && (!union || self.check(TokenType::On))
             {
-                return Err(self.parse_error(
+                return Err(self.snowflake_syntax_error(
                     "Snowflake allows BY NAME only after UNION, without an ON column list",
                 ));
             }
@@ -829,7 +834,9 @@ impl Parser {
             _ => false,
         };
         if existing_limit && limit.is_some() {
-            return Err(self.parse_error("Multiple LIMIT/FETCH clauses in the same query"));
+            return Err(
+                self.snowflake_syntax_error("Multiple LIMIT/FETCH clauses in the same query")
+            );
         }
 
         match expr {

@@ -62,7 +62,7 @@ impl Parser {
         quoted: bool,
     ) -> Result<Expression> {
         if self.is_snowflake() && !quoted && name.eq_ignore_ascii_case("IN") {
-            return Err(self.parse_error("IN is an operator, not a function"));
+            return Err(self.snowflake_syntax_error("IN is an operator, not a function"));
         }
         let is_known_agg = self.is_aggregate_function(name);
         let mut all = false;
@@ -422,7 +422,9 @@ impl Parser {
         let stage = self.check(TokenType::DAt)
             || (self.check(TokenType::Var) && self.peek_text().starts_with('@'));
         if self.is_snowflake() && stage {
-            return Err(self.parse_error("A named argument takes a quoted stage location"));
+            return Err(
+                self.snowflake_syntax_error("A named argument takes a quoted stage location")
+            );
         }
         if matches!(
             self.config.dialect,
@@ -1169,7 +1171,7 @@ impl Parser {
         if self.config.dialect == Some(sqlbabel_syntax::tokens::models::DialectType::Snowflake)
             && matches!(&expr, Expression::Literal(_))
         {
-            return Err(self.parse_error("A literal has no fields to read with a dot"));
+            return Err(self.snowflake_syntax_error("A literal has no fields to read with a dot"));
         }
         if self.match_token(TokenType::Star) {
             let mut table_name = match &expr {
@@ -1470,7 +1472,7 @@ impl Parser {
         } else if self.match_token(TokenType::Preceding) {
             let text = self.tokens[self.current - 1].text.to_string();
             if snowflake {
-                Err(self.parse_error(
+                Err(self.snowflake_syntax_error(
                     "Snowflake frame bounds need a value or UNBOUNDED before PRECEDING",
                 ))
             } else if self.check(TokenType::RParen) || self.check(TokenType::Comma) {
@@ -1482,7 +1484,7 @@ impl Parser {
         } else if self.match_token(TokenType::Following) {
             let text = self.tokens[self.current - 1].text.to_string();
             if snowflake {
-                Err(self.parse_error(
+                Err(self.snowflake_syntax_error(
                     "Snowflake frame bounds need a value or UNBOUNDED before FOLLOWING",
                 ))
             } else if self.check(TokenType::RParen) || self.check(TokenType::Comma) {
@@ -1493,7 +1495,8 @@ impl Parser {
             }
         } else {
             if snowflake && self.check(TokenType::String) {
-                return Err(self.parse_error("Snowflake frame bounds take a number, not a string"));
+                return Err(self
+                    .snowflake_syntax_error("Snowflake frame bounds take a number, not a string"));
             }
             let expr = self.parse_addition()?;
             if self.applies_snowflake_context_rules()

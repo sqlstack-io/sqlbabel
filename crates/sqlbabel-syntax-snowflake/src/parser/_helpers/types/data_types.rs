@@ -241,7 +241,7 @@ impl Parser {
             return None;
         }
         self.current = stop;
-        Some(self.parse_error(format!(
+        Some(self.snowflake_syntax_error(format!(
             "Snowflake has no TIMESTAMP literal with a time zone clause; cast the string instead, \
              as '...'::{target} or TO_{target}('...')"
         )))
@@ -255,7 +255,7 @@ impl Parser {
                 .iter()
                 .find(|(listed, _)| *listed == name)?;
         self.current = end;
-        Some(self.parse_error(format!(
+        Some(self.snowflake_syntax_error(format!(
             "Snowflake has no {name} literal; cast the string instead, as '...'::{name} or {function}('...')"
         )))
     }
@@ -1038,7 +1038,7 @@ impl Parser {
     /// One EXCLUDE name; Snowflake names columns there, never strings.
     fn parse_star_exclude_name(&mut self) -> Result<String> {
         if self.config.dialect == Some(DialectType::Snowflake) && self.check(TokenType::String) {
-            return Err(self.parse_error("Snowflake EXCLUDE names columns, not strings"));
+            return Err(self.snowflake_syntax_error("Snowflake EXCLUDE names columns, not strings"));
         }
         if self.check(TokenType::String) || self.is_safe_keyword_as_identifier() {
             self.advance_text()
@@ -1208,6 +1208,19 @@ impl Parser {
 
     /// Create a parse error with position from the current token
     pub(crate) fn parse_error(&self, message: impl Into<String>) -> Error {
+        self.error_at_cursor(message, false)
+    }
+
+    /// Only use for grammar that Snowflake itself rejects, never a parser limitation.
+    pub(crate) fn snowflake_syntax_error(&self, message: impl Into<String>) -> Error {
+        self.error_at_cursor(message, true)
+    }
+
+    pub(crate) fn error_at_cursor(
+        &self,
+        message: impl Into<String>,
+        snowflake_syntax: bool,
+    ) -> Error {
         if let Some(error) = self.recursion.error() {
             return error;
         }
@@ -1217,7 +1230,11 @@ impl Parser {
             .or_else(|| self.tokens.last())
             .map(|token| token.span)
             .unwrap_or_default();
-        Error::parse(message, span)
+        if snowflake_syntax && self.is_snowflake() {
+            Error::syntax(message, span)
+        } else {
+            Error::parse(message, span)
+        }
     }
 
     /// The current token, or the last one at the end.

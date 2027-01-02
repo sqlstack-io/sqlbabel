@@ -616,14 +616,17 @@ impl Parser {
         loop {
             if self.check(TokenType::Limit) {
                 if limit.is_some() || fetch.is_some() {
-                    return Err(self.parse_error("Multiple LIMIT/FETCH clauses in the same query"));
+                    return Err(self
+                        .snowflake_syntax_error("Multiple LIMIT/FETCH clauses in the same query"));
                 }
                 let comments = self.current_leading_comments().to_vec();
                 self.skip();
                 let (mut this, percent) = self.parse_limit_value()?;
                 if self.match_token(TokenType::Comma) {
                     if offset.is_some() || percent {
-                        return Err(self.parse_error("Invalid LIMIT offset/count combination"));
+                        return Err(
+                            self.snowflake_syntax_error("Invalid LIMIT offset/count combination")
+                        );
                     }
                     offset = Some(Offset { this, rows: None });
                     this = self.parse_expression()?;
@@ -635,7 +638,9 @@ impl Parser {
                 });
             } else if self.match_token(TokenType::Offset) {
                 if offset.is_some() {
-                    return Err(self.parse_error("Multiple OFFSET clauses in the same query"));
+                    return Err(
+                        self.snowflake_syntax_error("Multiple OFFSET clauses in the same query")
+                    );
                 }
                 let this = self.parse_expression()?;
                 let rows = (self.match_token(TokenType::Row) || self.match_token(TokenType::Rows))
@@ -643,7 +648,8 @@ impl Parser {
                 offset = Some(Offset { this, rows });
             } else if self.match_token(TokenType::Fetch) {
                 if limit.is_some() || fetch.is_some() {
-                    return Err(self.parse_error("Multiple LIMIT/FETCH clauses in the same query"));
+                    return Err(self
+                        .snowflake_syntax_error("Multiple LIMIT/FETCH clauses in the same query"));
                 }
                 fetch = Some(self.parse_fetch()?);
             } else {
@@ -1311,13 +1317,19 @@ impl Parser {
 
         if !self.match_keywords(&[TokenType::Connect, TokenType::By]) {
             if start_before.is_some() {
-                return Err(self.parse_error("START WITH without CONNECT BY"));
+                return Err(self.error_at_cursor(
+                    "START WITH without CONNECT BY",
+                    self.is_at_end() || self.check(TokenType::Semicolon),
+                ));
             }
             return Ok(None);
         }
 
         if self.is_snowflake() && self.check(TokenType::NoCycle) {
-            return Err(self.parse_error("Snowflake CONNECT BY takes no NOCYCLE"));
+            return Err(self.error_at_cursor(
+                "Snowflake CONNECT BY takes no NOCYCLE",
+                self.check_next(TokenType::Prior),
+            ));
         }
         let nocycle = self.match_token(TokenType::NoCycle);
 
@@ -1498,7 +1510,10 @@ impl Parser {
         };
 
         if self.is_snowflake() && (pattern.is_none() || define.is_none()) {
-            return Err(self.parse_error("MATCH_RECOGNIZE needs PATTERN and DEFINE"));
+            return Err(self.error_at_cursor(
+                "MATCH_RECOGNIZE needs PATTERN and DEFINE",
+                self.check(TokenType::RParen),
+            ));
         }
         self.expect_token(TokenType::RParen)?;
 
