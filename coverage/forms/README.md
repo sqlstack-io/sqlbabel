@@ -273,9 +273,12 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   ClickHouse, so it is required to be `multiply floating-point numbers` there, with no room at all.
 - `measured_max_ulps` of the nine maths functions from `long side of a right triangle` to `2 to the power of a number`: the same, for
   the known difference "last digits of a maths function". It is the most measured of the warehouse's own function, or of the SQL
-  written there in its place. The checker allows no more, except that Snowflake and DuckDB lose digits of a secant or cosecant of an
-  angle above 1 in size that is close to a pole. There the limit grows with the size of the exact answer: 6 from 10^12, 50 from 10^13,
-  700 from 10^14, 7,500 from 10^15, 42,000 from 10^16 and 150,000 from 10^17. Calculating with one is refused as well.
+  written there in its place. The checker allows no more, except that Snowflake, DuckDB and Databricks lose digits of a secant or cosecant of
+  an angle above 1 in size that is close to a pole. There the limit grows with the size of the exact answer: 10 from 10^12, 60 from
+  10^13, 800 from 10^14, 7,500 from 10^15, 42,000 from 10^16 and 150,000 from 10^17. The most that was measured at 15,151 such angles
+  was 9, 57, 742, 7,263, 40,740 and 143,270, the same on all three. Databricks does so only on stored rows, and is 1
+  off at most on rows written in the query, so its saved secants and cosecants are those of stored rows, through `REPARTITION(1)`.
+  Calculating with one is refused as well.
   Near the top of floating point, a long side whose exact answer rounds to infinity may be the largest number instead, if the exact
   answer is no more steps past that number than the warehouse's limit. The difference "outside what floating point holds" has to be
   named too. No other answer may stand for an infinity, and an infinity may not stand for a number.
