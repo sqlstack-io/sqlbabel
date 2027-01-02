@@ -76,6 +76,7 @@ class RoundedDecimalsTestCase:
     decimals: int
     rule: str
     expected_number: str
+    rounding: str = "half away from zero"
 
 
 @dataclass(frozen=True)

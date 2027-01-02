@@ -19,6 +19,7 @@ pub fn is_plain_arithmetic(node: &Node) -> bool {
             | Operation::WholeRound { .. }
             | Operation::FloatRound { .. }
             | Operation::FloatRoundDecimals { .. }
+            | Operation::FloatRoundTens { .. }
             | Operation::Absolute { .. }
             | Operation::WholeAbsolute { .. }
             | Operation::FloatAbsolute(_)

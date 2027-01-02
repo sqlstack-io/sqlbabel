@@ -195,6 +195,23 @@ def test_given_a_rounded_calculation_when_pairs_are_made_then_both_sides_of_a_ha
         RoundedDecimalsTestCase("zero keeps its sign", -0.0001, 2, "the product", "-0.0"),
         RoundedDecimalsTestCase("product too large", 1.7e308, 2, "the product", "1.7e+308"),
         RoundedDecimalsTestCase("infinity", float("-inf"), 2, "the shortest text", "-inf"),
+        RoundedDecimalsTestCase(
+            "hundreds of the exact number, below its text",
+            -4.935945191598065e16,
+            -2,
+            "the exact number",
+            "-4.93594519159806e+16",
+        ),
+        RoundedDecimalsTestCase(
+            "hundreds of the text",
+            -4.935945191598065e16,
+            -2,
+            "the shortest text",
+            "-4.93594519159807e+16",
+        ),
+        RoundedDecimalsTestCase(
+            "tens toward zero", -19.999999999999996, -1, "the exact number", "-10.0", "toward zero"
+        ),
     ),
     ids=lambda case: case.description,
 )
@@ -202,7 +219,10 @@ def test_given_a_warehouse_rule_when_rounding_to_decimals_then_its_own_answer_is
     test_case: RoundedDecimalsTestCase,
 ) -> None:
     found: float = rounded_decimals(
-        value=test_case.value, decimals=test_case.decimals, rule=test_case.rule
+        value=test_case.value,
+        decimals=test_case.decimals,
+        rule=test_case.rule,
+        rounding=test_case.rounding,
     )
     assert repr(found) == test_case.expected_number
 

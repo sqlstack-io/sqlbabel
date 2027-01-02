@@ -65,6 +65,7 @@ from scripts.form_progress.constants import (
     REPLACES,
     ROUND_DECIMALS,
     ROUND_FLOAT,
+    ROUND_TENS,
     ROUND_TO_BIGINT,
     ROUNDING,
     RULE,
@@ -89,7 +90,7 @@ from scripts.form_progress.models import Allowance, Requirement, Step, Worked, W
 from scripts.form_progress.types import Answer, Operand, Row, Values
 from scripts.form_requirements._helpers.floats import float_of, is_same_float
 from scripts.form_requirements._helpers.rounded import rounded_float, sign_of
-from scripts.form_requirements.constants import GAMMA_IS_ONE, NEAREST
+from scripts.form_requirements.constants import GAMMA_IS_ONE, HALF_AWAY_FROM_ZERO, NEAREST
 from scripts.form_requirements.main.floats.as_float import as_float
 from scripts.form_requirements.main.floats.float_result import float_result
 from scripts.form_requirements.main.floats.maths_result import maths_result
@@ -251,7 +252,7 @@ def worked_float(
             past=past or found_maths.past,
             too_large=too_large,
         )
-    if operand.operation in (ROUND_FLOAT, ROUND_DECIMALS):
+    if operand.operation in (ROUND_FLOAT, ROUND_DECIMALS, ROUND_TENS):
         cut: float = float_of(text=repr(_rounded(step=operand, number=numbers[0])), kind=kind)
         return WorkedFloat(number=cut, errors=errors, past=past, too_large=too_large)
     if operand.operation in FLOAT_DIVIDES and _fails_on_zero(step=operand, numbers=numbers):
@@ -330,12 +331,15 @@ def _root(*, step: Step, number: float) -> tuple[float | None, frozenset[str]]:
 
 
 def _rounded(*, step: Step, number: float) -> float:
-    """To a whole number, or to decimals as the warehouse's own function does it."""
+    """To a whole number, or to decimals or tens as the warehouse's own function does it."""
     keeps_sign: bool = step.settings[ZERO] == KEEPS_SIGN
     if step.operation == ROUND_FLOAT:
         return rounded_float(value=number, rounding=step.settings[ROUNDING], keeps_sign=keeps_sign)
     cut: float = rounded_decimals(
-        value=number, decimals=step.settings[DIGITS], rule=step.settings[RULE]
+        value=number,
+        decimals=step.settings[DIGITS],
+        rule=step.settings[RULE],
+        rounding=step.settings.get(ROUNDING, HALF_AWAY_FROM_ZERO),
     )
     return cut if cut or keeps_sign else 0.0
 

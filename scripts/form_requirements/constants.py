@@ -100,6 +100,19 @@ DOWN: str = "down"
 UP: str = "up"
 HALVES_TESTED: int = 8
 PRODUCTS_TESTED: tuple[int, ...] = (0, 1, 2, 3, 28, 65, 100, 111, 267, 1999, 10_007, 123_456_789)
+TENS_EACH: int = 5
+TENS_TRIED: int = 20
+LARGE_TENS: tuple[str, ...] = (
+    "5e-324",
+    "0.0001",
+    "1e+22",
+    "1e+23",
+    "1e+25",
+    "1e+30",
+    "1.7e+38",
+    "1e+300",
+)
+WHOLE_TENS: tuple[int, ...] = (5, 15, 25, 9007199254740995, 9007199254741005)
 DECIMALS_TESTED: tuple[str, ...] = ("0.29", "2.3", "4.71", "8.2", "180.7")
 SMALL_STEPS_TESTED: tuple[int, ...] = (5, 6)
 LONG_SIDE: str = "long side of a right triangle"

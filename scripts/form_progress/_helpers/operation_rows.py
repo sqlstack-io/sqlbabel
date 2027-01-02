@@ -29,6 +29,7 @@ from scripts.form_progress.constants import (
     MULTIPLY,
     ROUND_DECIMALS,
     ROUND_FLOAT,
+    ROUND_TENS,
     ROUNDING,
     SUBTRACT,
     WHOLE_OPERATIONS,
@@ -47,6 +48,7 @@ from scripts.form_requirements.constants import (
     QUOTIENT,
     SQUARED_LISTS,
     SUM_OF_SQUARES,
+    WHOLE_TENS,
 )
 from scripts.form_requirements.main.decimals.decimal_extremes import decimal_extremes
 from scripts.form_requirements.main.decimals.divide_cases import divide_cases
@@ -64,6 +66,7 @@ from scripts.form_requirements.main.roundings.halfway_steps import halfway_steps
 from scripts.form_requirements.main.roundings.inner_rounding_cases import inner_rounding_cases
 from scripts.form_requirements.main.roundings.rounded_pairs import rounded_pairs
 from scripts.form_requirements.main.roundings.rounded_products import rounded_products
+from scripts.form_requirements.main.roundings.tens_edges import tens_edges
 from scripts.form_requirements.main.wholes.whole_extremes import whole_extremes
 from scripts.form_requirements.main.wholes.whole_pairs import whole_pairs
 from scripts.form_requirements.models import (
@@ -114,6 +117,8 @@ def float_rows(*, requirement: Requirement, step: Step) -> list[Row]:
         return _halfway_rows(requirement=requirement, step=step, place=places[0])
     if step.operation == ROUND_DECIMALS:
         return _decimals_rows(requirement=requirement, step=step)
+    if step.operation == ROUND_TENS:
+        return _tens_rows(requirement=requirement, step=step)
     if step.operation == ROUND_FLOAT:
         return _float_rounding_rows(requirement=requirement, step=step)
     operator: str = FLOAT_OPERATIONS.get(step.operation, "")
@@ -184,6 +189,17 @@ def _decimals_rows(*, requirement: Requirement, step: Step) -> list[Row]:
     beside: tuple[str, ...] = (repr(float(1)),) * (len(kinds) - 1)
     values: tuple[str, ...] = decimal_halves(decimals=step.settings[DIGITS], kind=kinds[0])
     return [(value, *beside) for value in values]
+
+
+def _tens_rows(*, requirement: Requirement, step: Step) -> list[Row]:
+    """The edges of the first column, or whole numbers that floating point moves over a half."""
+    kinds: list[NumberType] = list(requirement.columns.values())
+    alone: bool = column_of(operand=step.operands[0], requirement=requirement) is not None
+    beside: tuple[str, ...] = (repr(float(alone)),) * (len(kinds) - 1)
+    if isinstance(kinds[0], FloatType) and kinds[0] == kinds[-1]:
+        return [(value, *beside) for value in tens_edges(tens=-step.settings[DIGITS])]
+    rows: list[Row] = [(str(sign * number),) for number in WHOLE_TENS for sign in (1, -1)]
+    return [row for row in rows if not beside and are_held(requirement=requirement, row=row)]
 
 
 def _halfway_rows(*, requirement: Requirement, step: Step, place: int | None) -> list[Row]:

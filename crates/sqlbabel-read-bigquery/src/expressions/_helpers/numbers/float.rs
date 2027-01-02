@@ -116,6 +116,29 @@ pub(crate) fn float_round_decimals(
     Ok((node, Kind::Float(width)))
 }
 
+/// Rounding to tens, halves away from zero or toward zero. Up to 9 digits were measured.
+pub(crate) fn float_round_tens(
+    value: Node,
+    width: FloatWidth,
+    digits: i8,
+    rounding: Rounding,
+) -> Result<(Node, Kind), Unread> {
+    let tens = digits.unsigned_abs();
+    if width != FloatWidth::Double || tens > MOST_FLOAT_DECIMALS {
+        return Err(Unread::UnsupportedTypes);
+    }
+    let node = Node::Operation {
+        operation: Operation::FloatRoundTens {
+            tens,
+            rounding,
+            rule: DecimalsRule::Exact,
+            zero: ZeroSign::Kept,
+        },
+        operands: vec![value],
+    };
+    Ok((node, Kind::Float(width)))
+}
+
 /// Rounding to a whole number. Zero keeps its sign. 32-bit numbers are not read yet.
 pub(crate) fn float_round(
     value: Node,

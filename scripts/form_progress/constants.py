@@ -706,6 +706,7 @@ BESIDE_REMAINDER: str = repr(2.0**127)
 NEGATE_FLOAT: str = "negate a floating-point number"
 ROUND_FLOAT: str = "round a floating-point number"
 ROUND_DECIMALS: str = "round a floating-point number to decimals"
+ROUND_TENS: str = "round a floating-point number to tens"
 ROUND_TO_BIGINT: str = "round a floating-point number into a BIGINT"
 ENDS: str = "ends"
 POSSIBLE: str = "possible"
@@ -833,6 +834,7 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     NEGATE_FLOAT: (),
     ROUND_FLOAT: (ROUNDING, ZERO),
     ROUND_DECIMALS: (DIGITS, RULE, ZERO),
+    ROUND_TENS: (DIGITS, ROUNDING, RULE, ZERO),
     ROUND_TO_BIGINT: (ROUNDING,),
     AS_FLOAT: (RULE,),
 }

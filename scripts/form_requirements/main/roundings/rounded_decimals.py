@@ -1,4 +1,4 @@
-"""A floating-point number rounded to decimals as one warehouse's own function does it."""
+"""A floating-point number rounded to decimals or tens as one warehouse's own function does it."""
 
 from __future__ import annotations
 
@@ -9,20 +9,19 @@ from fractions import Fraction
 from scripts.form_requirements._helpers.rounded import rounded
 from scripts.form_requirements.constants import (
     EXACT_NUMBER,
-    HALF_AWAY_FROM_ZERO,
     NEAREST_PRODUCT,
     SHORTEST_TEXT,
 )
 
 
-def rounded_decimals(*, value: float, decimals: int, rule: str) -> float:
-    """Halves go away from zero. A zero keeps the value's sign."""
+def rounded_decimals(*, value: float, decimals: int, rule: str, rounding: str) -> float:
+    """A zero keeps the value's sign. Below none, `decimals` are tens, which two rules round to."""
     if not math.isfinite(value):
         return value
     size: float = abs(value)
     if rule in (EXACT_NUMBER, SHORTEST_TEXT):
         exact: Fraction = Fraction(size) if rule == EXACT_NUMBER else Fraction(repr(size))
-        cut: Fraction = rounded(value=exact, decimals=decimals, rounding=HALF_AWAY_FROM_ZERO)
+        cut: Fraction = rounded(value=exact, decimals=decimals, rounding=rounding)
         return math.copysign(float(cut), value)
     looks: bool = rule != NEAREST_PRODUCT
     if not looks and size >= 2 ** (sys.float_info.mant_dig - 1):

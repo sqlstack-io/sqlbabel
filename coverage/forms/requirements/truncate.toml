@@ -4,23 +4,13 @@
 form = "Truncate"
 
 [not_covered.columns]
-"a BigQuery whole-number column rounded to tens, such as TRUNC(a, -1)" = "answers in floating point, as for a floating-point column; next"
-"a floating-point column rounded to decimals or to tens" = "BigQuery rounds the exact number, Databricks its text and DuckDB looks at the exact product; next"
+"a floating-point column rounded to decimals" = "BigQuery cuts the exact number, and PostgreSQL and Databricks have no short SQL for that; next"
 
 [[left_out]]
-claim = "a BigQuery whole-number column rounded to tens, such as TRUNC(a, -1)"
-warehouse = "bigquery"
-refused = [
-  { sql = "TRUNC(a, -1)", a = "int64" },
-]
-read = { sql = "TRUNC(a)", a = "int64" }
-
-[[left_out]]
-claim = "a floating-point column rounded to decimals or to tens"
+claim = "a floating-point column rounded to decimals"
 warehouse = "bigquery"
 refused = [
   { sql = "TRUNC(a, 2)", a = "float64" },
-  { sql = "TRUNC(a, -1)", a = "float64" },
 ]
 read = { sql = "TRUNC(a)", a = "float64" }
 
@@ -1934,4 +1924,195 @@ worked_out = "always"
 constant_type = "int32"
 types = [
   { a = "float32", inner = "float32", innermost = "float32", result = "float32" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a, -1)"
+operation = "round a floating-point number to tens"
+operands = ["a"]
+digits = -1
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a, -2)"
+operation = "round a floating-point number to tens"
+operands = ["a"]
+digits = -2
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a, -3)"
+operation = "round a floating-point number to tens"
+operands = ["a"]
+digits = -3
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a, -4)"
+operation = "round a floating-point number to tens"
+operands = ["a"]
+digits = -4
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a, -5)"
+operation = "round a floating-point number to tens"
+operands = ["a"]
+digits = -5
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a, -6)"
+operation = "round a floating-point number to tens"
+operands = ["a"]
+digits = -6
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a, -7)"
+operation = "round a floating-point number to tens"
+operands = ["a"]
+digits = -7
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a, -8)"
+operation = "round a floating-point number to tens"
+operands = ["a"]
+digits = -8
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a, -9)"
+operation = "round a floating-point number to tens"
+operands = ["a"]
+digits = -9
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a, -1)"
+operation = "round a floating-point number to tens"
+operands = ["a"]
+digits = -1
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "int64", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a, -2)"
+operation = "round a floating-point number to tens"
+operands = ["a"]
+digits = -2
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "int64", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a + b, -1)"
+operation = "round a floating-point number to tens"
+operands = [{ operation = "add floating-point numbers", operands = ["a", "b"], past = "error or zero" }]
+digits = -1
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a, -2) * b"
+operation = "multiply floating-point numbers"
+operands = [{ operation = "round a floating-point number to tens", operands = ["a"], digits = -2, rounding = "toward zero", rule = "the exact number", zero = "keeps its sign" }, "b"]
+past = "error or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "IEEE_DIVIDE(1, TRUNC(a, -1))"
+operation = "divide floating-point numbers"
+operands = ["1e0", { operation = "round a floating-point number to tens", operands = ["a"], digits = -1, rounding = "toward zero", rule = "the exact number", zero = "keeps its sign" }]
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", inner = "float64", result = "float64" },
 ]

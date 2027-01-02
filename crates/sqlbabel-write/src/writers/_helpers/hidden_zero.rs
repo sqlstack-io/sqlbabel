@@ -59,6 +59,7 @@ pub(crate) fn changes_zero(operation: Operation) -> bool {
         | Operation::TruthAsNumber(_)
         | Operation::FloatRound { .. }
         | Operation::FloatRoundDecimals { .. }
+        | Operation::FloatRoundTens { .. }
         | Operation::FloatToBigint { .. }
         | Operation::ToFloat { .. }
         | Operation::MayHideFailure(_) => false,
@@ -238,6 +239,7 @@ fn large_can_vanish(node: &Node) -> bool {
         | Operation::FloatAbsolute(_)
         | Operation::FloatRound { .. }
         | Operation::FloatRoundDecimals { .. }
+        | Operation::FloatRoundTens { .. }
         | Operation::SquareRoot(_)
         | Operation::ToFloat { .. }
         | Operation::MayHideFailure(_) => false,

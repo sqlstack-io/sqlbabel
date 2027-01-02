@@ -81,6 +81,7 @@ pub fn operation_name(operation: Operation) -> &'static str {
         Operation::FloatReplace { .. } => "replace a floating-point number",
         Operation::FloatRound { .. } => "round a floating-point number",
         Operation::FloatRoundDecimals { .. } => "round a floating-point number to decimals",
+        Operation::FloatRoundTens { .. } => "round a floating-point number to tens",
         Operation::FloatToBigint { .. } => "round a floating-point number into a BIGINT",
         Operation::ToFloat { .. } => "number as floating point",
         Operation::Extreme { pick, value, .. } => match (pick, value) {

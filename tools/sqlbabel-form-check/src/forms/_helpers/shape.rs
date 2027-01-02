@@ -434,12 +434,19 @@ fn operation_shape(operation: Operation) -> Json {
         } => json!({
             "digits": decimals,
             "result": float(width),
-            "rule": match rule {
-                DecimalsRule::Exact => "the exact number",
-                DecimalsRule::ShortestText => "the shortest text",
-                DecimalsRule::Product => "the product",
-                DecimalsRule::NearestProduct => "the nearest product",
-            },
+            "rule": decimals_rule(rule),
+            "zero": zero_name(zero),
+        }),
+        Operation::FloatRoundTens {
+            tens,
+            rounding,
+            rule,
+            zero,
+        } => json!({
+            "digits": -i16::from(tens),
+            "result": float(FloatWidth::Double),
+            "rounding": rounding_name(rounding),
+            "rule": decimals_rule(rule),
             "zero": zero_name(zero),
         }),
         Operation::ToFloat { value, width, rule } => json!({
@@ -681,5 +688,14 @@ fn cast_null(null: CastNull) -> &'static str {
         CastNull::Null => "NULL",
         CastNull::Error => "error",
         CastNull::NullOrError => "NULL or error",
+    }
+}
+
+fn decimals_rule(rule: DecimalsRule) -> &'static str {
+    match rule {
+        DecimalsRule::Exact => "the exact number",
+        DecimalsRule::ShortestText => "the shortest text",
+        DecimalsRule::Product => "the product",
+        DecimalsRule::NearestProduct => "the nearest product",
     }
 }

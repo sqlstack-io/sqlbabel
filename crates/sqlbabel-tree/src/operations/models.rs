@@ -346,6 +346,17 @@ pub enum Operation {
         /// The sign of an answer that is zero.
         zero: ZeroSign,
     },
+    /// A 64-bit floating-point number rounded to a multiple of a power of ten, once, to the nearest 64-bit one. Infinity and NaN stay as they are, and no answer is too large.
+    FloatRoundTens {
+        /// The power of ten, from 1 to 9.
+        tens: u8,
+        /// Halves away from zero, or toward zero.
+        rounding: Rounding,
+        /// Which number is rounded: the exact one or the shortest text. They differ only from 2 to the 53rd on, and never for a power of 1.
+        rule: DecimalsRule,
+        /// The sign of an answer that is zero.
+        zero: ZeroSign,
+    },
     /// A 64-bit floating-point number rounded to a whole one, in a 64-bit whole-number type. One past either end of the type becomes that end, and NaN becomes 0.
     FloatToBigint {
         /// Which way it is rounded, down or up.

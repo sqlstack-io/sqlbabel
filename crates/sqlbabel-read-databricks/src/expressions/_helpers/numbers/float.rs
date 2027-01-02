@@ -149,6 +149,29 @@ pub(crate) fn float_round_decimals(
     Ok((node, Kind::Float(width)))
 }
 
+/// Rounding a 64-bit number to tens, halves away from zero. Up to 9 digits were measured. To the nearest ten the shortest text rounds as the exact number does.
+pub(crate) fn float_round_tens(value: Node, digits: i8) -> Result<(Node, Kind), Unread> {
+    let tens = digits.unsigned_abs();
+    if tens > MOST_FLOAT_DECIMALS {
+        return Err(Unread::UnsupportedTypes);
+    }
+    let rule = if tens == 1 {
+        DecimalsRule::Exact
+    } else {
+        DecimalsRule::ShortestText
+    };
+    let node = Node::Operation {
+        operation: Operation::FloatRoundTens {
+            tens,
+            rounding: Rounding::HalfAwayFromZero,
+            rule,
+            zero: ZeroSign::Dropped,
+        },
+        operands: vec![value],
+    };
+    Ok((node, Kind::Float(FloatWidth::Double)))
+}
+
 /// Rounding a 32-bit number to tens, or halves to even, as far as was measured. A zero has no sign.
 pub(crate) fn single_round(
     value: Node,

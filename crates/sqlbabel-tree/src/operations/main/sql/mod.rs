@@ -6,6 +6,7 @@ pub mod capped_power;
 pub mod digits_sql;
 pub mod extreme_sql;
 pub mod filled;
+pub mod filled_numbers;
 pub mod float_on_zero;
 pub mod guarded_remainder;
 pub mod null_past;
