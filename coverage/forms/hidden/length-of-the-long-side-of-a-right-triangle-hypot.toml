@@ -117,3 +117,21 @@ answers = "03e6dd6028fbcf955a9bf121c3443fad8e1df26145f9affed149266c6f773831"
 source = "86ef3139cf08ab37253c4b3b5d11c0a9762b770cfc07a324af90daf877b66b42"
 readers = { "databricks" = { read = 1 } }
 directions = { "databricks to snowflake" = { known_difference = 1 }, "databricks to databricks" = { known_difference = 1 }, "databricks to bigquery" = { known_difference = 1 }, "databricks to postgres" = { known_difference = 1 }, "databricks to clickhouse" = { known_difference = 1 }, "databricks to duckdb" = { known_difference = 1 } }
+
+[[entry]]
+kind = "attempt"
+sealed = "81ddd4deb437a552c08e1646be27be4245d25306dcb72b64a700e1e7c0641a18"
+head = "db5619a27a5c8483a1be44c97644f5cc0fce90b7"
+source = "55019b1d71583dbc6a76419901eea19e56c7e39a03c70a57b8d89435eaed49bb"
+
+[[entry]]
+kind = "result"
+sealed = "81ddd4deb437a552c08e1646be27be4245d25306dcb72b64a700e1e7c0641a18"
+head = "db5619a27a5c8483a1be44c97644f5cc0fce90b7"
+outcome = "passed"
+problems = 0
+made = "4682166529734aab7b263de4510e276087b57ec0f73f388b0fede40eb814d564"
+answers = "670e9b46076e03ab6580585087f7b2009fdc5d3e5458f3c7359e73b5888f5e2c"
+source = "55019b1d71583dbc6a76419901eea19e56c7e39a03c70a57b8d89435eaed49bb"
+readers = { "databricks" = { read = 1 } }
+directions = { "databricks to snowflake" = { known_difference = 1 }, "databricks to databricks" = { known_difference = 1 }, "databricks to bigquery" = { known_difference = 1 }, "databricks to postgres" = { known_difference = 1 }, "databricks to clickhouse" = { known_difference = 1 }, "databricks to duckdb" = { known_difference = 1 } }

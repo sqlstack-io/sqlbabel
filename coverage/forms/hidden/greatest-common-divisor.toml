@@ -111,3 +111,15 @@ answers = "022e3d73119ba3ec6a31ef21e47fda663903945291fe756b8df520dc82655f96"
 source = "2003553be7276590064fd5d95be81dd63f2bf6a54a0eafa0816aa89909dbe0a4"
 readers = { "postgres" = { read = 1 } }
 directions = { "postgres to snowflake" = { overflow_differs = 1 }, "postgres to databricks" = { exact = 1 }, "postgres to bigquery" = { refused = 1 }, "postgres to postgres" = { exact = 1 }, "postgres to clickhouse" = { exact = 1 }, "postgres to duckdb" = { exact = 1 } }
+
+[[entry]]
+kind = "result"
+sealed = "9782896f9341e6e2a96ed1bcd8f1451734b143963d2430edc1246ef9b3a96dbc"
+head = "db5619a27a5c8483a1be44c97644f5cc0fce90b7"
+outcome = "passed"
+problems = 0
+made = "c694e01352a5d0644fe4c06c8d825fdcd70478b0746da3ba1ce1cb08675376ad"
+answers = "022e3d73119ba3ec6a31ef21e47fda663903945291fe756b8df520dc82655f96"
+source = "0b2d88ef1881c69106a3b23c7cc545f458f68f485d36e39fd313862792ce9041"
+readers = { "postgres" = { read = 1 } }
+directions = { "postgres to snowflake" = { overflow_differs = 1 }, "postgres to databricks" = { exact = 1 }, "postgres to bigquery" = { refused = 1 }, "postgres to postgres" = { exact = 1 }, "postgres to clickhouse" = { exact = 1 }, "postgres to duckdb" = { exact = 1 } }

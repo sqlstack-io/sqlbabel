@@ -111,3 +111,15 @@ answers = "0f0a588e4df13a1edec67effc962c5033f9f47fc34046946014fe3eca6bd1b4a"
 source = "b80ee056b7268370fe4bb73004abc7f7c5960448a70cae680eb32179499d1f68"
 readers = { "duckdb" = { read = 1 } }
 directions = { "duckdb to snowflake" = { exact = 1 }, "duckdb to databricks" = { exact = 1 }, "duckdb to bigquery" = { exact = 1 }, "duckdb to postgres" = { exact = 1 }, "duckdb to clickhouse" = { exact = 1 }, "duckdb to duckdb" = { exact = 1 } }
+
+[[entry]]
+kind = "result"
+sealed = "9e4df0819636d8a85248e5a79c14f8625215703d17e47298df78a51c9c249492"
+head = "db5619a27a5c8483a1be44c97644f5cc0fce90b7"
+outcome = "passed"
+problems = 0
+made = "8ca5db22945fe3a66452c648c12a8eaea838038abe03d5d9124f767aab85e24e"
+answers = "0f0a588e4df13a1edec67effc962c5033f9f47fc34046946014fe3eca6bd1b4a"
+source = "6d63233a396946350b90f77da01d22fcafabe46f8ace9e8c46de6222db6d3947"
+readers = { "duckdb" = { read = 1 } }
+directions = { "duckdb to snowflake" = { exact = 1 }, "duckdb to databricks" = { exact = 1 }, "duckdb to bigquery" = { exact = 1 }, "duckdb to postgres" = { exact = 1 }, "duckdb to clickhouse" = { exact = 1 }, "duckdb to duckdb" = { exact = 1 } }
