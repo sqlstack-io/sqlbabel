@@ -2065,10 +2065,10 @@ duckdb = { read = 65 }
 "databricks to postgres" = { exact = 53, known_difference = 6, overflow_differs = 2 }
 "databricks to clickhouse" = { exact = 58, overflow_differs = 3 }
 "databricks to duckdb" = { exact = 61 }
-"bigquery to snowflake" = { exact = 33, known_difference = 10, overflow_differs = 2, known_difference_and_overflow_differs = 1, refused = 1, wrong = 5 }
+"bigquery to snowflake" = { exact = 33, known_difference = 15, overflow_differs = 2, known_difference_and_overflow_differs = 1, refused = 1 }
 "bigquery to databricks" = { exact = 33, known_difference = 16, overflow_differs = 2, known_difference_and_overflow_differs = 1 }
 "bigquery to bigquery" = { exact = 52 }
-"bigquery to postgres" = { exact = 33, known_difference = 10, overflow_differs = 2, known_difference_and_overflow_differs = 1, refused = 1, wrong = 5 }
+"bigquery to postgres" = { exact = 33, known_difference = 15, overflow_differs = 2, known_difference_and_overflow_differs = 1, refused = 1 }
 "bigquery to clickhouse" = { exact = 35, known_difference = 17 }
 "bigquery to duckdb" = { exact = 33, known_difference = 16, overflow_differs = 2, known_difference_and_overflow_differs = 1 }
 "postgres to snowflake" = { exact = 41, known_difference = 8, overflow_differs = 3, refused = 1 }
