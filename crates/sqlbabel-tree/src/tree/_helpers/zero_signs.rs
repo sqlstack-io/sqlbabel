@@ -201,6 +201,7 @@ fn given(operation: Operation, operands: &[Node]) -> ZeroSigns {
         | Operation::FloatCheck { .. }
         | Operation::TruthAsNumber(_)
         | Operation::FloatToBigint { .. }
+        | Operation::FloatToDecimal { .. }
         | Operation::WholePower { .. }
         | Operation::Bucket { .. } => NONE,
     }

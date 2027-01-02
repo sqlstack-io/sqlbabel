@@ -4,17 +4,30 @@
 form = "Floor"
 
 [not_covered.columns]
-"a Databricks floating-point column given digits, such as floor(a, 2)" = "a cast to a decimal comes first; next"
+"a Databricks 32-bit column given digits, such as floor(a, 2)" = "it is cast to a decimal first, and that cast was not measured for 32 bits"
+"a calculation around or inside Databricks floor(a, 2) of a floating-point column" = "not measured; only a column alone was"
 
 [[left_out]]
-claim = "a Databricks floating-point column given digits, such as floor(a, 2)"
+claim = "a Databricks 32-bit column given digits, such as floor(a, 2)"
 warehouse = "databricks"
 refused = [
-  { sql = "floor(a, 0)", a = "float64" },
-  { sql = "floor(a, 2)", a = "float64" },
-  { sql = "floor(a, -1)", a = "float64" },
+  { sql = "floor(a, 0)", a = "float32" },
+  { sql = "floor(a, 2)", a = "float32" },
+  { sql = "floor(a, -1)", a = "float32" },
 ]
-read = { sql = "floor(a)", a = "float64" }
+read = { sql = "floor(a, 2)", a = "float64" }
+
+[[left_out]]
+claim = "a calculation around or inside Databricks floor(a, 2) of a floating-point column"
+warehouse = "databricks"
+refused = [
+  { sql = "floor(a, 2) + 1", a = "float64" },
+  { sql = "-floor(a, 2)", a = "float64" },
+  { sql = "floor(floor(a, 2), 1)", a = "float64" },
+  { sql = "floor(a / 3, 2)", a = "float64" },
+  { sql = "floor(-a, 2)", a = "float64" },
+]
+read = { sql = "floor(a, 2)", a = "float64" }
 
 [[requirement]]
 warehouse = "snowflake"
@@ -1579,3 +1592,103 @@ constant_type = "int32"
 types = [
   { a = "float32", inner = "float32", innermost = "float32", result = "float32" },
 ]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.floor"]
+sql = "floor(a, 0)"
+operation = "round"
+operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }]
+digits = 0
+rounding = "down"
+types = [{ a = "float64", inner = [30, 15], result = [16, 0] }]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.floor"]
+sql = "floor(a, 1)"
+operation = "round"
+operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }]
+digits = 1
+rounding = "down"
+types = [{ a = "float64", inner = [30, 15], result = [17, 1] }]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.floor"]
+sql = "floor(a, 2)"
+operation = "round"
+operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }]
+digits = 2
+rounding = "down"
+types = [{ a = "float64", inner = [30, 15], result = [18, 2] }]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.floor"]
+sql = "floor(a, 5)"
+operation = "round"
+operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }]
+digits = 5
+rounding = "down"
+types = [{ a = "float64", inner = [30, 15], result = [21, 5] }]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.floor"]
+sql = "floor(a, 9)"
+operation = "round"
+operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }]
+digits = 9
+rounding = "down"
+types = [{ a = "float64", inner = [30, 15], result = [25, 9] }]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.floor"]
+sql = "floor(a, 15)"
+operation = "round"
+operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }]
+digits = 15
+rounding = "down"
+types = [{ a = "float64", inner = [30, 15], result = [31, 15] }]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.floor"]
+sql = "floor(a, 16)"
+operation = "round"
+operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }]
+digits = 16
+rounding = "down"
+types = [{ a = "float64", inner = [30, 15], result = [31, 15] }]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.floor"]
+sql = "floor(a, -1)"
+operation = "round"
+operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }]
+digits = -1
+rounding = "down"
+types = [{ a = "float64", inner = [30, 15], result = [16, 0] }]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.floor"]
+sql = "floor(a, -3)"
+operation = "round"
+operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }]
+digits = -3
+rounding = "down"
+types = [{ a = "float64", inner = [30, 15], result = [16, 0] }]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.floor"]
+sql = "floor(a, -15)"
+operation = "round"
+operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }]
+digits = -15
+rounding = "down"
+types = [{ a = "float64", inner = [30, 15], result = [16, 0] }]

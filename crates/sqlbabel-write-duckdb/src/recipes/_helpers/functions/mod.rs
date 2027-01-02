@@ -7,6 +7,7 @@ pub(crate) mod float_round;
 pub(crate) mod float_round_decimals;
 pub(crate) mod float_round_tens;
 pub(crate) mod float_to_bigint;
+pub(crate) mod float_to_decimal;
 pub(crate) mod gcd_lcm;
 pub(crate) mod list_length;
 pub(crate) mod list_product;

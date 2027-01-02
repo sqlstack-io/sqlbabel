@@ -2,8 +2,9 @@
 
 use sqlbabel_tree::operations::main::sql::float_on_zero::float_on_zero;
 use sqlbabel_tree::operations::models::{
-    BigintEnds, DecimalsRule, FloatOnZero, FloatSource, FloatWidth, NumberType, OnZero, Operation,
-    Operator, PastFloat, Replaces, Rounding, ToFloatRule, WholeType, WorkedOut, ZeroSign,
+    BigintEnds, DecimalType, DecimalsRule, FloatOnZero, FloatSource, FloatWidth, NumberType,
+    OnZero, Operation, Operator, PastFloat, Replaces, Rounding, ToFloatRule, WholeType, WorkedOut,
+    ZeroSign,
 };
 use sqlbabel_tree::tree::main::shapes::float_remainder as remainder_node;
 use sqlbabel_tree::tree::main::shapes::single_round_digits::single_round_digits;
@@ -16,6 +17,11 @@ use crate::expressions::models::Kind;
 pub(crate) const BIGINT: WholeType = WholeType {
     bits: 64,
     signed: true,
+};
+/// What `floor` and `ceil` with digits turn a floating-point number into before they round it.
+const FLOAT_DECIMAL: DecimalType = DecimalType {
+    precision: 30,
+    scale: 15,
 };
 /// The bits of an INT. No quotient of one by another whole number is near an end of a BIGINT.
 const SMALL_BITS: u16 = 32;
@@ -224,6 +230,20 @@ pub(crate) fn float_to_bigint(
         operands: vec![value],
     };
     Ok((node, Kind::Whole(BIGINT)))
+}
+
+/// The decimal in which `floor` and `ceil` with digits round a 64-bit number. Only a column was measured.
+pub(crate) fn float_to_decimal(value: Node) -> Result<(Node, DecimalType), Unread> {
+    if !matches!(value, Node::Column(_)) {
+        return Err(Unread::Unsupported);
+    }
+    let node = Node::Operation {
+        operation: Operation::FloatToDecimal {
+            result: FLOAT_DECIMAL,
+        },
+        operands: vec![value],
+    };
+    Ok((node, FLOAT_DECIMAL))
 }
 
 /// A quotient of two whole numbers stays inside a BIGINT when the first has at most 32 bits, or is signed with at most 64 and the second is written and not 0, 1 or -1. Half the largest unsigned number is already past the end as floating point.

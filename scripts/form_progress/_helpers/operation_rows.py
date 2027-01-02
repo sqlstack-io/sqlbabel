@@ -16,6 +16,7 @@ from scripts.form_progress.constants import (
     BESIDE_ROUNDED,
     BIGINT_LIMIT,
     CAST_DECIMAL,
+    CAST_FLOAT,
     CLICKHOUSE,
     COUNTED,
     DIGITS,
@@ -27,6 +28,7 @@ from scripts.form_progress.constants import (
     LENGTH_OF,
     LIST_PRODUCT,
     MULTIPLY,
+    ROUND,
     ROUND_DECIMALS,
     ROUND_FLOAT,
     ROUND_TENS,
@@ -56,6 +58,7 @@ from scripts.form_requirements.main.decimals.product_pairs import product_pairs
 from scripts.form_requirements.main.decimals.storage_edges import storage_edges
 from scripts.form_requirements.main.decimals.sum_pairs import sum_pairs
 from scripts.form_requirements.main.decimals.turning_points import turning_points
+from scripts.form_requirements.main.floats.decimal_edges import decimal_edges
 from scripts.form_requirements.main.floats.first_ties import first_ties
 from scripts.form_requirements.main.floats.float_extremes import float_extremes
 from scripts.form_requirements.main.floats.float_pairs import float_pairs
@@ -115,6 +118,8 @@ def float_rows(*, requirement: Requirement, step: Step) -> list[Row]:
     ]
     if step.operation == AS_FLOAT:
         return _halfway_rows(requirement=requirement, step=step, place=places[0])
+    if step.operation == ROUND and CAST_FLOAT in [one.operation for one in steps_of(step)]:
+        return [(value,) for value in decimal_edges(digits=step.settings[DIGITS])]
     if step.operation == ROUND_DECIMALS:
         return _decimals_rows(requirement=requirement, step=step)
     if step.operation == ROUND_TENS:

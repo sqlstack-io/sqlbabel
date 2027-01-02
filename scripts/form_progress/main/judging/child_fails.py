@@ -14,6 +14,7 @@ from scripts.form_progress._helpers.steps import (
 from scripts.form_progress.constants import (
     ADD,
     ANSWERS_TOO_LARGE,
+    CAST_FLOAT,
     CAST_WHOLE,
     ERROR,
     EXACT_STEPS,
@@ -42,6 +43,8 @@ def child_fails(
     *, operand: Operand, values: Values, requirement: Requirement, target: str | None = None
 ) -> bool:
     """Whether it must fail, on `target` or the source. Only a marked source misses it by NULL."""
+    if isinstance(operand, Step) and operand.operation == CAST_FLOAT:
+        return worked_out(operand=operand, values=values, requirement=requirement).too_large
     if not isinstance(operand, Step) or any(
         is_float_answer(operand=one, requirement=requirement) for one in operand.operands
     ):

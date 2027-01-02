@@ -651,6 +651,7 @@ FEWEST_LIMITED_BITS: int = 64
 CAST_WHOLE: str = "cast to a whole number"
 CAST_DECIMAL: str = "cast to a decimal"
 CASTS: tuple[str, ...] = (CAST_WHOLE, CAST_DECIMAL)
+CAST_FLOAT: str = "cast a floating-point number to a decimal"
 LIST_LENGTH: str = "length of a list as a vector"
 LIST_PRODUCT: str = "product of a list in order"
 LIST_ANSWERS: tuple[str, ...] = (LIST_LENGTH, LIST_PRODUCT)
@@ -834,6 +835,7 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     **dict.fromkeys(COMMON, (PAST, FAILS)),
     CAST_WHOLE: (PAST, CHECKED_NULL),
     CAST_DECIMAL: (CHECKED_NULL,),
+    CAST_FLOAT: (),
     SEEDED: (SEEDED_FUNCTION,),
     LIST_LENGTH: (LENGTH_OF, PAST, LIST_NULLS),
     LIST_PRODUCT: (EMPTY_PRODUCT, PAST, LIST_NULLS),

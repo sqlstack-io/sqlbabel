@@ -1169,6 +1169,7 @@ pub(crate) fn can_be_too_large(operation: Operation) -> bool {
                 .is_none_or(|exact| !holds_whole(result, exact))
         }
         Operation::WholeAbsolute { value, result } => loses_smallest(value, result),
+        Operation::FloatToDecimal { .. } => true,
         Operation::Common {
             of: CommonOf::Divisor,
             left,

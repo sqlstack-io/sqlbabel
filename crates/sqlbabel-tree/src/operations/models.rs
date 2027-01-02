@@ -366,6 +366,11 @@ pub enum Operation {
         /// Whether the operand can be NaN or past an end.
         ends: BigintEnds,
     },
+    /// A 64-bit floating-point number as a decimal: the shortest text that reads back as the number, rounded once, halves away from zero. NaN, infinity and a number the type does not hold fail.
+    FloatToDecimal {
+        /// The answer's type.
+        result: DecimalType,
+    },
     /// A number as a floating-point one.
     ToFloat {
         /// Its type.

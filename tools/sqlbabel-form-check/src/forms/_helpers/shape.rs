@@ -426,6 +426,7 @@ fn operation_shape(operation: Operation) -> Json {
                 BigintEnds::Never => "never",
             },
         }),
+        Operation::FloatToDecimal { result } => json!({ "result": decimal(result) }),
         Operation::FloatRoundDecimals {
             width,
             decimals,

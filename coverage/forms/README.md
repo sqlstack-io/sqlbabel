@@ -240,6 +240,12 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   says in `ends` whether the number can be NaN or past an end at all. It cannot, so `ends` is `never`, when it is the quotient of
   two whole numbers and the first has at most 32 bits or the second is written and is not 0, 1 or -1. The checker works that out from the
   types itself. The answers are compared as whole numbers, because floating point does not hold 9223372036854775807.
+- `cast a floating-point number to a decimal` has no settings. Databricks's `floor` and `ceil` with digits do it to a 64-bit column
+  before they round, into DECIMAL(30,15). It takes the shortest text that reads back as the number and rounds that once, halves away from
+  zero. So `ceil(5e-16, 0)` is 1, and `floor(999999999999999.9, 2)` ends in .90, where the exact number ends in .875. NaN, infinity and
+  numbers from 1e15 on fail. BigQuery and ClickHouse give the right number for some of those, which is "answer too large for its type".
+  A NULL there is wrong. On rows written in the query Databricks gives NULL for NaN and infinity itself, so its answers are saved from
+  rows that went through a shuffle, as stored ones do.
 - `digits`, `rounding`, `rule` and `zero` of a `round a floating-point number to decimals`. `rounding` is `half away from zero` or `half to even`. `rule` says
   which number is rounded: `the exact number` that is stored, `the shortest text` that reads back as it, or `the product` with a
   power of ten, rounded to 64 bits, where a half goes the way the exact product lies. 2.675 to two decimals is 2.67,
@@ -398,7 +404,8 @@ A greatest and a least are tested on equal numbers and the closest ones either s
 around the number written beside a column. Floating-point columns are tested on both zeros, both infinities, NaN, both ends of the
 type, answers halfway between two numbers and just past it, and answers just past both ends. Rounding one is tested
 on both signs of whole numbers, of halves and of the numbers next to them, near zero and where the numbers stop
-having halves. One that goes into a BIGINT is also tested on both ends of it and the
+having halves. One that becomes a decimal first is tested beside
+multiples of the last digit kept, where the texts have 15, 16 and 17 digits, and beside 5e-16 and 1e15. One that goes into a BIGINT is also tested on both ends of it and the
 next numbers either side, and on quotients of whole numbers that floating point makes a whole number of, such as 9007199254740995 and 3. A whole number that
 becomes floating point before it is rounded is tested on the first ones halfway between two, 9007199254740993 and 9007199254740995. Rounding to decimals or to tens, which scales by a power of ten, rounds and scales back, is tested on numbers whose scaled
 number is at and beside whole numbers and halves, such as `1.005`, `2.675` and `0.29`, and next to both ends of the type. Some of them tell a divide by 10

@@ -61,6 +61,7 @@ pub(crate) fn changes_zero(operation: Operation) -> bool {
         | Operation::FloatRoundDecimals { .. }
         | Operation::FloatRoundTens { .. }
         | Operation::FloatToBigint { .. }
+        | Operation::FloatToDecimal { .. }
         | Operation::ToFloat { .. }
         | Operation::MayHideFailure(_)
         | Operation::MayLoseZeroSign => false,
