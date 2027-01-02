@@ -10,7 +10,7 @@ absolute-value = 174
 add-subtract-and-multiply-null-on-overflow = 335
 add = 484
 bucket-number-from-a-list-of-bounds = 480
-ceiling = 550
+ceiling = 619
 count-the-1-bits-in-a-number = 399
 decimals-with-more-than-38-digits = 172
 divide-0-on-zero-or-null = 532
@@ -21,7 +21,7 @@ divide-infinity-on-zero = 359
 divide-null-on-zero = 624
 divide-whole-number = 683
 error-function-erf = 49
-floor = 551
+floor = 620
 gamma-and-log-gamma = 315
 greatest-common-divisor = 334
 greatest-null-if-any-is-null = 287
@@ -52,7 +52,7 @@ sign = 155
 square-root = 277
 subtract = 493
 the-number-e = 121
-truncate = 611
+truncate = 794
 unsigned-and-128-bit-whole-numbers = 388
 whole-number-to-binary-hex-or-another-base = 674
 
@@ -251,11 +251,12 @@ duckdb = {}
 
 [ceiling.not_covered]
 "a Databricks 32-bit column given more digits before the point than it has, such as ceil(a, -8)" = "the answer is 0 or a number longer than the column holds, and decimals refuse it too"
-"a calculation around or inside Databricks ceil(a, 2) of a floating-point column" = "not measured; only a column alone was"
+"Databricks ceil(a, 2) of a floating-point column beside another column, or inside another function" = "on a row written in the query Databricks gives NULL for NaN and infinity, which then depends on the other column or becomes another answer"
+"a calculation inside Databricks ceil(a, 2) of a floating-point column" = "not measured; only a column alone was"
 
 [ceiling.readers]
 snowflake = { read = 41 }
-databricks = { read = 83 }
+databricks = { read = 93 }
 bigquery = { read = 24 }
 postgres = { read = 32 }
 clickhouse = { read = 83 }
@@ -268,12 +269,12 @@ duckdb = { read = 27 }
 "snowflake to postgres" = { exact = 30, known_difference = 9, overflow_differs = 1, known_difference_and_overflow_differs = 1 }
 "snowflake to clickhouse" = { exact = 38, overflow_differs = 2, known_difference_and_overflow_differs = 1 }
 "snowflake to duckdb" = { exact = 39, overflow_differs = 1, known_difference_and_overflow_differs = 1 }
-"databricks to snowflake" = { exact = 81, overflow_differs = 2 }
-"databricks to databricks" = { exact = 83 }
-"databricks to bigquery" = { exact = 57, known_difference = 1, overflow_differs = 25 }
-"databricks to postgres" = { exact = 82, known_difference = 1 }
-"databricks to clickhouse" = { exact = 58, overflow_differs = 25 }
-"databricks to duckdb" = { exact = 83 }
+"databricks to snowflake" = { exact = 91, overflow_differs = 2 }
+"databricks to databricks" = { exact = 93 }
+"databricks to bigquery" = { exact = 57, known_difference = 1, overflow_differs = 35 }
+"databricks to postgres" = { exact = 92, known_difference = 1 }
+"databricks to clickhouse" = { exact = 58, overflow_differs = 35 }
+"databricks to duckdb" = { exact = 93 }
 "bigquery to snowflake" = { exact = 17, known_difference = 7 }
 "bigquery to databricks" = { exact = 17, known_difference = 7 }
 "bigquery to bigquery" = { exact = 24 }
@@ -794,11 +795,12 @@ duckdb = {}
 
 [floor.not_covered]
 "a Databricks 32-bit column given more digits before the point than it has, such as floor(a, -8)" = "the answer is 0 or a number longer than the column holds, and decimals refuse it too"
-"a calculation around or inside Databricks floor(a, 2) of a floating-point column" = "not measured; only a column alone was"
+"Databricks floor(a, 2) of a floating-point column beside another column, or inside another function" = "on a row written in the query Databricks gives NULL for NaN and infinity, which then depends on the other column or becomes another answer"
+"a calculation inside Databricks floor(a, 2) of a floating-point column" = "not measured; only a column alone was"
 
 [floor.readers]
 snowflake = { read = 41 }
-databricks = { read = 77 }
+databricks = { read = 87 }
 bigquery = { read = 22 }
 postgres = { read = 30 }
 clickhouse = { read = 77 }
@@ -811,12 +813,12 @@ duckdb = { read = 30 }
 "snowflake to postgres" = { exact = 30, known_difference = 9, overflow_differs = 1, known_difference_and_overflow_differs = 1 }
 "snowflake to clickhouse" = { exact = 38, overflow_differs = 2, known_difference_and_overflow_differs = 1 }
 "snowflake to duckdb" = { exact = 39, overflow_differs = 1, known_difference_and_overflow_differs = 1 }
-"databricks to snowflake" = { exact = 75, overflow_differs = 2 }
-"databricks to databricks" = { exact = 77 }
-"databricks to bigquery" = { exact = 51, known_difference = 1, overflow_differs = 25 }
-"databricks to postgres" = { exact = 76, known_difference = 1 }
-"databricks to clickhouse" = { exact = 52, overflow_differs = 25 }
-"databricks to duckdb" = { exact = 77 }
+"databricks to snowflake" = { exact = 85, overflow_differs = 2 }
+"databricks to databricks" = { exact = 87 }
+"databricks to bigquery" = { exact = 51, known_difference = 1, overflow_differs = 35 }
+"databricks to postgres" = { exact = 86, known_difference = 1 }
+"databricks to clickhouse" = { exact = 52, overflow_differs = 35 }
+"databricks to duckdb" = { exact = 87 }
 "bigquery to snowflake" = { exact = 18, known_difference = 4 }
 "bigquery to databricks" = { exact = 18, known_difference = 4 }
 "bigquery to bigquery" = { exact = 22 }
@@ -2357,12 +2359,12 @@ duckdb = {}
 "duckdb to duckdb" = {}
 
 [truncate.not_covered]
-"a calculation inside BigQuery TRUNC(a, 2) of a floating-point number, or more than 9 decimals" = "not measured; only a column alone was, and up to 9 decimals"
+"BigQuery TRUNC(a, 10) or more decimals of a floating-point number" = "only up to 9 decimals were measured"
 
 [truncate.readers]
 snowflake = { read = 47 }
 databricks = {}
-bigquery = { read = 63 }
+bigquery = { read = 70 }
 postgres = { read = 72 }
 clickhouse = { read = 84 }
 duckdb = { read = 68 }
@@ -2380,12 +2382,12 @@ duckdb = { read = 68 }
 "databricks to postgres" = {}
 "databricks to clickhouse" = {}
 "databricks to duckdb" = {}
-"bigquery to snowflake" = { exact = 32, known_difference = 31 }
-"bigquery to databricks" = { exact = 32, known_difference = 31 }
-"bigquery to bigquery" = { exact = 63 }
-"bigquery to postgres" = { exact = 32, known_difference = 31 }
-"bigquery to clickhouse" = { exact = 32, known_difference = 31 }
-"bigquery to duckdb" = { exact = 32, known_difference = 31 }
+"bigquery to snowflake" = { exact = 32, known_difference = 38 }
+"bigquery to databricks" = { exact = 32, known_difference = 38 }
+"bigquery to bigquery" = { exact = 70 }
+"bigquery to postgres" = { exact = 32, known_difference = 38 }
+"bigquery to clickhouse" = { exact = 32, known_difference = 38 }
+"bigquery to duckdb" = { exact = 32, known_difference = 38 }
 "postgres to snowflake" = { exact = 52, known_difference = 16, overflow_differs = 3, refused = 1 }
 "postgres to databricks" = { exact = 55, known_difference = 13, overflow_differs = 1, refused = 3 }
 "postgres to bigquery" = { exact = 47, known_difference = 24, known_difference_and_overflow_differs = 1 }

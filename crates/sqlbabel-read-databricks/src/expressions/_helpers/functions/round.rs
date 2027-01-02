@@ -30,7 +30,7 @@ const FUNCTIONS: [(&str, Rounding); 5] = [
     ("ceiling", Rounding::Up),
 ];
 
-/// Databricks has no function that cuts a number off. `round` and `bround` keep a whole number's type. `floor` and `ceil` make a BIGINT of it, or a decimal when they are given digits. They do the same to a floating-point number, and nothing around that decimal is read. `rint` always answers in 64 bits.
+/// Databricks has no function that cuts a number off. `round` and `bround` keep a whole number's type. `floor` and `ceil` make a BIGINT of it, or a decimal when they are given digits. They do the same to a floating-point number, and `hides_a_cast` says what is read around that decimal. `rint` always answers in 64 bits.
 pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, Kind), Unread> {
     if let ([value], true) = (call.args.as_slice(), is_plain(call, "rint")) {
         return match typed(value, columns)? {
@@ -53,7 +53,6 @@ pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, K
     };
     let (node, kind) = typed(value, columns)?;
     let floors = matches!(rounding, Rounding::Down | Rounding::Up);
-    let is_float = matches!(kind, Kind::Float(_));
     let (node, decimal) = match kind {
         Kind::Decimal(decimal) => (node, decimal),
         Kind::Whole(whole) if !floors => {
@@ -96,9 +95,6 @@ pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, K
         },
         operands: vec![node],
     };
-    if is_float {
-        return Ok((node, Kind::Other));
-    }
     Ok((node, Kind::Decimal(result)))
 }
 

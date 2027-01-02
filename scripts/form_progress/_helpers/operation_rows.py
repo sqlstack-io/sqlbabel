@@ -191,8 +191,11 @@ def _float_rounding_rows(*, requirement: Requirement, step: Step) -> list[Row]:
 
 
 def _decimals_rows(*, requirement: Requirement, step: Step) -> list[Row]:
-    """The halves or cuts in the first column, each beside 1, which changes none of them."""
+    """The halves or cuts in the first column beside 1, which moves none, or a whole one's ties."""
     kinds: list[NumberType] = list(requirement.columns.values())
+    if isinstance(kinds[0], WholeType) and len(kinds) == 1 and isinstance(step.result, FloatType):
+        ties: list[Row] = [(str(number),) for number in first_ties(kind=step.result)]
+        return [row for row in ties if are_held(requirement=requirement, row=row)]
     if not isinstance(kinds[0], FloatType) or kinds[0] != kinds[-1]:
         return []
     beside: tuple[str, ...] = (repr(float(1)),) * (len(kinds) - 1)

@@ -4,16 +4,12 @@
 form = "Truncate"
 
 [not_covered.columns]
-"a calculation inside BigQuery TRUNC(a, 2) of a floating-point number, or more than 9 decimals" = "not measured; only a column alone was, and up to 9 decimals"
+"BigQuery TRUNC(a, 10) or more decimals of a floating-point number" = "only up to 9 decimals were measured"
 
 [[left_out]]
-claim = "a calculation inside BigQuery TRUNC(a, 2) of a floating-point number, or more than 9 decimals"
+claim = "BigQuery TRUNC(a, 10) or more decimals of a floating-point number"
 warehouse = "bigquery"
 refused = [
-  { sql = "TRUNC(a / 3, 2)", a = "float64" },
-  { sql = "TRUNC(-a, 2)", a = "float64" },
-  { sql = "TRUNC(TRUNC(a, 3), 2)", a = "float64" },
-  { sql = "TRUNC(a, 2)", a = "int64" },
   { sql = "TRUNC(a, 10)", a = "float64" },
 ]
 read = { sql = "TRUNC(a, 2)", a = "float64" }
@@ -2270,4 +2266,102 @@ on_zero = "infinity or NaN"
 past = "infinity or zero"
 types = [
   { a = "float64", inner = "float64", as_float = { "1" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a + b, 2)"
+operation = "round a floating-point number to decimals"
+operands = [{ operation = "add floating-point numbers", operands = ["a", "b"], past = "error or zero" }]
+digits = 2
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a * b, 2)"
+operation = "round a floating-point number to decimals"
+operands = [{ operation = "multiply floating-point numbers", operands = ["a", "b"], past = "error or zero" }]
+digits = 2
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a / b, 2)"
+operation = "round a floating-point number to decimals"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error", past = "error or zero" }]
+digits = 2
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(SAFE_DIVIDE(a, b), 2)"
+operation = "round a floating-point number to decimals"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "NULL", past = "NULL or zero" }]
+digits = 2
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(-a, 2)"
+operation = "round a floating-point number to decimals"
+operands = [{ operation = "negate a floating-point number", operands = ["a"] }]
+digits = 2
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(TRUNC(a, 3), 2)"
+operation = "round a floating-point number to decimals"
+operands = [{ operation = "round a floating-point number to decimals", operands = ["a"], digits = 3, rounding = "toward zero", rule = "the exact number", zero = "keeps its sign" }]
+digits = 2
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a, 2)"
+operation = "round a floating-point number to decimals"
+operands = [{ operation = "number as floating point", operands = ["a"], rule = "nearest" }]
+digits = 2
+rounding = "toward zero"
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "int64", inner = "float64", result = "float64" },
 ]

@@ -253,7 +253,10 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   column holds 6.199999809265137. For 32 bits the exact number gives the same decimal as the text. NaN, infinity and numbers from 1e15 on,
   or from 1e7 on, fail. BigQuery and ClickHouse give the right number for some of those, which is "answer too large for its type".
   A NULL there is wrong. On rows written in the query Databricks gives NULL for NaN and infinity itself, so its answers are saved from
-  rows that went through a shuffle, as stored ones do.
+  rows that went through a shuffle, as stored ones do. Around such a `floor(a, 2)` only a minus sign, another rounding, and a
+  calculation with a number written in the query are read. Beside another column, NaN could become NULL or fail depending on that
+  column, and `greatest` or `isnan` would make an answer of that NULL: `greatest(b, floor(a, 2))` was seen to give `b`. Those are
+  refused.
 - `digits`, `rounding`, `rule` and `zero` of a `round a floating-point number to decimals`. `rounding` is `half away from zero`, `half to even` or `toward zero`. `rule` says
   which number is rounded: `the exact number` that is stored, `the shortest text` that reads back as it, or `the product` with a
   power of ten, rounded to 64 bits, where a half goes the way the exact product lies. 2.675 to two decimals is 2.67,
@@ -267,8 +270,9 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   Halves to even are Databricks's `bround`, which rounds the shortest text, and DuckDB's `round_even`, which rounds the product. Only a true
   half goes to the even digit. PostgreSQL, ClickHouse and DuckDB can round the text that way too, so `bround(a, 2)` is exact there. Snowflake and
   BigQuery round the exact number, and every warehouse but DuckDB needs the same known difference for `round_even(a, 2)`.
-  Toward zero is BigQuery's `TRUNC(a, 2)` of a column, which cuts the exact number, so 0.29, which is stored just below, is 0.28. Every
-  other warehouse has SQL that gives the same number.
+  Toward zero is BigQuery's `TRUNC(a, 2)`, which cuts the exact number, so 0.29, which is stored just below, is 0.28. Every
+  other warehouse has SQL that gives the same number. Each cut is made on its own: `TRUNC(TRUNC(a, 3), 2)` of 0.291 is 0.28, and
+  `TRUNC(a, 2)` of it is 0.29.
 - `digits`, `rounding`, `rule` and `zero` of a `round a floating-point number to tens`. `digits` is below zero, from -1 to -9, and
   `rounding` is `half away from zero`, `half to even` or `toward zero`. BigQuery rounds `the exact number`, and turns a whole number into floating
   point first, so `ROUND(9007199254741005, -1)` is 9007199254741000. Databricks rounds `a text of the number`. Below 9007199254740992

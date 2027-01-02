@@ -5,7 +5,8 @@ form = "Floor"
 
 [not_covered.columns]
 "a Databricks 32-bit column given more digits before the point than it has, such as floor(a, -8)" = "the answer is 0 or a number longer than the column holds, and decimals refuse it too"
-"a calculation around or inside Databricks floor(a, 2) of a floating-point column" = "not measured; only a column alone was"
+"Databricks floor(a, 2) of a floating-point column beside another column, or inside another function" = "on a row written in the query Databricks gives NULL for NaN and infinity, which then depends on the other column or becomes another answer"
+"a calculation inside Databricks floor(a, 2) of a floating-point column" = "not measured; only a column alone was"
 
 [[left_out]]
 claim = "a Databricks 32-bit column given more digits before the point than it has, such as floor(a, -8)"
@@ -17,14 +18,23 @@ refused = [
 read = { sql = "floor(a, -7)", a = "float32" }
 
 [[left_out]]
-claim = "a calculation around or inside Databricks floor(a, 2) of a floating-point column"
+claim = "Databricks floor(a, 2) of a floating-point column beside another column, or inside another function"
 warehouse = "databricks"
 refused = [
-  { sql = "floor(a, 2) + 1", a = "float64" },
-  { sql = "-floor(a, 2)", a = "float64" },
-  { sql = "floor(a, 2) + 1", a = "float32" },
+  { sql = "floor(a, 2) * b", a = "float64", b = "float64" },
+  { sql = "b + floor(a, 2)", a = "float32", b = [10, 2] },
+  { sql = "floor(a, 2) / nullif(b, 0)", a = "float64", b = [10, 2] },
+  { sql = "greatest(floor(a, 2), 0)", a = "float64" },
+  { sql = "isnan(floor(a, 2))", a = "float64" },
+  { sql = "try_add(floor(a, 2), 1)", a = "float64" },
+]
+read = { sql = "floor(a, 2) + 1", a = "float64" }
+
+[[left_out]]
+claim = "a calculation inside Databricks floor(a, 2) of a floating-point column"
+warehouse = "databricks"
+refused = [
   { sql = "floor(a / 3, 2)", a = "float32" },
-  { sql = "floor(floor(a, 2), 1)", a = "float64" },
   { sql = "floor(a / 3, 2)", a = "float64" },
   { sql = "floor(-a, 2)", a = "float64" },
 ]
@@ -1750,3 +1760,67 @@ operands = [{ operation = "cast a floating-point number to a decimal", operands 
 digits = -7
 rounding = "down"
 types = [{ a = "float32", inner = [14, 7], result = [8, 0] }]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.floor"]
+sql = "floor(a, 2) + 1"
+operation = "add"
+operands = [{ operation = "round", operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }], digits = 2, rounding = "down" }, "1"]
+constant_type = [1, 0]
+types = [
+  { a = "float64", inner = [18, 2], innermost = [30, 15], result = [19, 2] },
+  { a = "float32", inner = [10, 2], innermost = [14, 7], result = [11, 2] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.floor"]
+sql = "-floor(a, 2)"
+operation = "negate"
+operands = [{ operation = "round", operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }], digits = 2, rounding = "down" }]
+types = [
+  { a = "float64", inner = [18, 2], innermost = [30, 15], result = [18, 2] },
+  { a = "float32", inner = [10, 2], innermost = [14, 7], result = [10, 2] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.floor"]
+sql = "floor(a, 2) / 3"
+operation = "exact divide"
+operands = [{ operation = "round", operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }], digits = 2, rounding = "down" }, "3"]
+constant_type = [1, 0]
+rounding = "half away from zero"
+on_zero = "error"
+types = [
+  { a = "float64", inner = [18, 2], innermost = [30, 15], result = [22, 6] },
+  { a = "float32", inner = [10, 2], innermost = [14, 7], result = [14, 6] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.floor"]
+sql = "floor(floor(a, 2), 1)"
+operation = "round"
+operands = [{ operation = "round", operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }], digits = 2, rounding = "down" }]
+digits = 1
+rounding = "down"
+types = [
+  { a = "float64", inner = [18, 2], innermost = [30, 15], result = [18, 1] },
+  { a = "float32", inner = [10, 2], innermost = [14, 7], result = [10, 1] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.floor"]
+sql = "floor(a, 2) % 3"
+operation = "remainder"
+operands = [{ operation = "round", operands = [{ operation = "cast a floating-point number to a decimal", operands = ["a"] }], digits = 2, rounding = "down" }, "3"]
+constant_type = [1, 0]
+sign = "the dividend's"
+on_zero = "error"
+types = [
+  { a = "float64", inner = [18, 2], innermost = [30, 15], result = [3, 2] },
+  { a = "float32", inner = [10, 2], innermost = [14, 7], result = [3, 2] },
+]
