@@ -60,6 +60,9 @@ pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, K
         Kind::Float(width) if rounding == Rounding::HalfAwayFromZero => {
             return float_round_decimals(node, width, digits);
         }
+        Kind::Float(width @ FloatWidth::Single) => {
+            return float_round_digits((node, width), digits, rounding);
+        }
         _ => return Err(Unread::UnsupportedTypes),
     };
     exact_rounded(decimal, digits, rounding).ok_or(Unread::Unsupported)?;

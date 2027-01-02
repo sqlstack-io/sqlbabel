@@ -170,6 +170,14 @@ class ListStepsTestCase:
 
 
 @dataclass(frozen=True)
+class HalvesTestCase:
+    description: str
+    decimals: int
+    kind: FloatType
+    expected_numbers: set[str]
+
+
+@dataclass(frozen=True)
 class RoundedProductsTestCase:
     description: str
     operator: str

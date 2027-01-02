@@ -1621,3 +1621,29 @@ constant_type = "int32"
 types = [
   { a = "int64", inner = "float64", inner_as_float = { a = "nearest", "-1" = "nearest" }, result = "int64" },
 ]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.ceiling"]
+sql = "ceiling(a, -1)"
+operation = "replace a floating-point number"
+operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = ["a", { operation = "number as floating point", operands = ["10"], rule = "nearest" }], on_zero = "infinity or NaN", past = "infinity or zero" }], rounding = "up", zero = "keeps its sign" }, { operation = "number as floating point", operands = ["10"], rule = "nearest" }], past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "int32"
+types = [
+  { a = "float32", inner = "float32", innermost = "float32", result = "float32" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.ceiling"]
+sql = "ceiling(a, 2)"
+operation = "replace a floating-point number"
+operands = [{ operation = "divide floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = ["a", { operation = "number as floating point", operands = ["100"], rule = "nearest" }], past = "infinity or zero" }], rounding = "up", zero = "keeps its sign" }, { operation = "number as floating point", operands = ["100"], rule = "nearest" }], on_zero = "infinity or NaN", past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "int32"
+types = [
+  { a = "float32", inner = "float32", innermost = "float32", result = "float32" },
+]

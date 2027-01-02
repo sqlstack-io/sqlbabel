@@ -227,6 +227,9 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   which number is rounded: `the exact number` that is stored, `the shortest text` that reads back as it, or `the product` with a
   power of ten, rounded to 64 bits, where a half that the exact product is below goes toward zero. 2.675 to two decimals is 2.67,
   2.68 and 2.67. No answer is too large, and infinity and NaN stay as they are.
+  A 32-bit column always has `the exact number`, as Databricks and DuckDB do there, and the answer is rounded once to 32 bits. Their
+  rounding to tens, halves to even and `trunc` are written as steps in 64 bits with one cast back to 32. ClickHouse takes every step in
+  32 bits, so 1.15, which is stored just below a half, is 1.2 there and 1.1 on the other two. Snowflake and BigQuery have no 32-bit numbers.
   Where the target has no short SQL for the source's rule, it rounds by its own, which is the known difference "halves of a
   floating-point number rounded to decimals", and only where the rounding is the last step. Each side then has to be what its own
   rule gives, on every row. Snowflake's own is `the nearest product`, which does not look at the exact one.

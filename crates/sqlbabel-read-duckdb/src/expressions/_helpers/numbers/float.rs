@@ -5,6 +5,7 @@ use sqlbabel_tree::operations::models::{
     DecimalsRule, FloatOnZero, FloatSource, FloatWidth, NumberType, OnZero, Operation, Operator,
     PastFloat, Rounding, ToFloatRule, ZeroSign,
 };
+use sqlbabel_tree::tree::main::shapes::single_round_digits::single_round_digits;
 use sqlbabel_tree::tree::main::shapes::{
     float_remainder as remainder_node, float_round_digits as rounded_node,
 };
@@ -99,22 +100,25 @@ pub(crate) fn float_negate(value: Node, width: FloatWidth) -> (Node, Kind) {
     (node, Kind::Float(width))
 }
 
-/// Rounding to decimals, halves away from zero. Up to 9 decimals of a 64-bit number were measured.
+/// Rounding to decimals, halves away from zero. Up to 9 decimals were measured. In 32 bits it is the exact number that is rounded.
 pub(crate) fn float_round_decimals(
     value: Node,
     width: FloatWidth,
     digits: i8,
 ) -> Result<(Node, Kind), Unread> {
-    let decimals = match (width, u8::try_from(digits)) {
-        (FloatWidth::Double, Ok(decimals)) if (1..=MOST_FLOAT_DECIMALS).contains(&decimals) => {
-            decimals
-        }
+    let decimals = match u8::try_from(digits) {
+        Ok(decimals) if (1..=MOST_FLOAT_DECIMALS).contains(&decimals) => decimals,
         _ => return Err(Unread::UnsupportedTypes),
+    };
+    let rule = match width {
+        FloatWidth::Double => DecimalsRule::Product,
+        FloatWidth::Single => DecimalsRule::Exact,
     };
     let node = Node::Operation {
         operation: Operation::FloatRoundDecimals {
+            width,
             decimals,
-            rule: DecimalsRule::Product,
+            rule,
             zero: ZeroSign::Kept,
         },
         operands: vec![value],
@@ -122,16 +126,22 @@ pub(crate) fn float_round_decimals(
     Ok((node, Kind::Float(width)))
 }
 
-/// Rounding to tens, and cutting off after decimals, as far as was measured. Only a 64-bit number is read.
+/// Rounding to tens, and cutting off after decimals, as far as was measured.
 pub(crate) fn float_round_digits(
     (value, width): (Node, FloatWidth),
     digits: i8,
     rounding: Rounding,
 ) -> Result<(Node, Kind), Unread> {
-    if width != FloatWidth::Double || !(1..=MOST_FLOAT_DECIMALS).contains(&digits.unsigned_abs()) {
+    if !(1..=MOST_FLOAT_DECIMALS).contains(&digits.unsigned_abs()) {
         return Err(Unread::UnsupportedTypes);
     }
-    let node = rounded_node::float_round_digits(value, digits, rounding);
+    let zero = ZeroSign::Kept;
+    let node = match width {
+        FloatWidth::Double => {
+            rounded_node::float_round_digits((value, width), digits, rounding, zero)
+        }
+        FloatWidth::Single => single_round_digits(value, digits, rounding, zero),
+    };
     Ok((node, Kind::Float(width)))
 }
 

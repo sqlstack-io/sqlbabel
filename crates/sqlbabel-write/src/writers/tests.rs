@@ -10,6 +10,8 @@ mod test_float_to_bigint;
 mod test_hidden_limits;
 #[path = "tests/test_rounded_quotient.rs"]
 mod test_rounded_quotient;
+#[path = "tests/test_single_round.rs"]
+mod test_single_round;
 #[path = "tests/test_types.rs"]
 mod test_types;
 #[path = "tests/test_write.rs"]

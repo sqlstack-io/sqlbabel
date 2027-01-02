@@ -6,6 +6,7 @@ use sqlbabel_tree::operations::models::{
     Operator, PastFloat, Replaces, Rounding, ToFloatRule, WholeType, WorkedOut, ZeroSign,
 };
 use sqlbabel_tree::tree::main::shapes::float_remainder as remainder_node;
+use sqlbabel_tree::tree::main::shapes::single_round_digits::single_round_digits;
 use sqlbabel_tree::tree::models::{Node, Unread, Value};
 
 use crate::expressions::_helpers::operators::hidden::between;
@@ -122,27 +123,43 @@ pub(crate) fn float_negate(value: Node, width: FloatWidth) -> (Node, Kind) {
     (node, Kind::Float(width))
 }
 
-/// Rounding to decimals, halves away from zero. Up to 9 decimals of a 64-bit number were measured.
+/// Rounding to decimals, halves away from zero. Up to 9 decimals were measured. In 32 bits it is the exact number that is rounded.
 pub(crate) fn float_round_decimals(
     value: Node,
     width: FloatWidth,
     digits: i8,
 ) -> Result<(Node, Kind), Unread> {
-    let decimals = match (width, u8::try_from(digits)) {
-        (FloatWidth::Double, Ok(decimals)) if (1..=MOST_FLOAT_DECIMALS).contains(&decimals) => {
-            decimals
-        }
+    let decimals = match u8::try_from(digits) {
+        Ok(decimals) if (1..=MOST_FLOAT_DECIMALS).contains(&decimals) => decimals,
         _ => return Err(Unread::UnsupportedTypes),
+    };
+    let rule = match width {
+        FloatWidth::Double => DecimalsRule::ShortestText,
+        FloatWidth::Single => DecimalsRule::Exact,
     };
     let node = Node::Operation {
         operation: Operation::FloatRoundDecimals {
+            width,
             decimals,
-            rule: DecimalsRule::ShortestText,
+            rule,
             zero: ZeroSign::Dropped,
         },
         operands: vec![value],
     };
     Ok((node, Kind::Float(width)))
+}
+
+/// Rounding a 32-bit number to tens, or halves to even, as far as was measured. A zero has no sign.
+pub(crate) fn single_round(
+    value: Node,
+    digits: i8,
+    rounding: Rounding,
+) -> Result<(Node, Kind), Unread> {
+    if !(1..=MOST_FLOAT_DECIMALS).contains(&digits.unsigned_abs()) {
+        return Err(Unread::UnsupportedTypes);
+    }
+    let node = single_round_digits(value, digits, rounding, ZeroSign::Dropped);
+    Ok((node, Kind::Float(FloatWidth::Single)))
 }
 
 /// Rounding to a whole number. `round` and `bround` give a zero without a sign, and `rint` keeps it.

@@ -106,6 +106,7 @@ pub(crate) fn float_round_decimals(
     };
     let node = Node::Operation {
         operation: Operation::FloatRoundDecimals {
+            width: FloatWidth::Double,
             decimals,
             rule: DecimalsRule::Exact,
             zero: ZeroSign::Kept,

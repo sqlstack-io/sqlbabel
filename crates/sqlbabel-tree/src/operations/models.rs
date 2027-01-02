@@ -326,8 +326,10 @@ pub enum Operation {
         /// The sign of an answer that is zero.
         zero: ZeroSign,
     },
-    /// A 64-bit floating-point number rounded to a written number of decimals, halves away from zero, as one warehouse's own function does it. Infinity and NaN stay as they are, and no answer is too large.
+    /// A floating-point number rounded to a written number of decimals, halves away from zero, as one warehouse's own function does it. Infinity and NaN stay as they are, and no answer is too large.
     FloatRoundDecimals {
+        /// The width of the operand and of the answer. In 32 bits only the exact number is rounded, and the answer once.
+        width: FloatWidth,
         /// How many decimals are kept, from 1 to 9.
         decimals: u8,
         /// Which number is rounded.
@@ -703,6 +705,8 @@ pub enum FloatSource {
     Exact(NumberType),
     /// A 32-bit floating-point number.
     Single,
+    /// A 64-bit floating-point number, which 32 bits round to the nearest.
+    Double,
 }
 
 /// How an exact number becomes a floating-point one.

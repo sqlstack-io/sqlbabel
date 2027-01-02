@@ -6,7 +6,6 @@ form = "Round, halves away from zero"
 [not_covered.columns]
 "a BigQuery whole-number column rounded to tens, such as ROUND(a, -1)" = "answers in floating point, as for a floating-point column; next"
 "a floating-point column rounded to decimals or to tens" = "BigQuery rounds the exact number, Databricks its text and DuckDB looks at the exact product; next"
-"a 32-bit floating-point column rounded to decimals" = "next, with its own rows"
 
 [[left_out]]
 claim = "a BigQuery whole-number column rounded to tens, such as ROUND(a, -1)"
@@ -31,22 +30,6 @@ refused = [
   { sql = "ROUND(a, -1)", a = "float64" },
 ]
 read = { sql = "ROUND(a)", a = "float64" }
-
-[[left_out]]
-claim = "a 32-bit floating-point column rounded to decimals"
-warehouse = "databricks"
-refused = [
-  { sql = "round(a, 2)", a = "float32" },
-]
-read = { sql = "round(a, 2)", a = "float64" }
-
-[[left_out]]
-claim = "a 32-bit floating-point column rounded to decimals"
-warehouse = "duckdb"
-refused = [
-  { sql = "round(a, 2)", a = "float32" },
-]
-read = { sql = "round(a, 2)", a = "float64" }
 
 [[requirement]]
 warehouse = "snowflake"
@@ -2341,4 +2324,202 @@ digits = -5
 rounding = "half away from zero"
 types = [
   { a = [19, 0], b = [15, 0], inner = "by value", result = [21, 0], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.round"]
+sql = "round(a, 1)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 1
+rule = "the exact number"
+zero = "has no sign"
+types = [
+  { a = "float32", result = "float32" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round"]
+sql = "round(a, 1)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 1
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float32", result = "float32" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.round"]
+sql = "round(a, 2)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 2
+rule = "the exact number"
+zero = "has no sign"
+types = [
+  { a = "float32", result = "float32" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round"]
+sql = "round(a, 2)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 2
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float32", result = "float32" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.round"]
+sql = "round(a, 4)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 4
+rule = "the exact number"
+zero = "has no sign"
+types = [
+  { a = "float32", result = "float32" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round"]
+sql = "round(a, 4)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 4
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float32", result = "float32" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.round"]
+sql = "round(a, 9)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 9
+rule = "the exact number"
+zero = "has no sign"
+types = [
+  { a = "float32", result = "float32" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round"]
+sql = "round(a, 9)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 9
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float32", result = "float32" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.round"]
+sql = "round(a, 2) + b"
+operation = "add floating-point numbers"
+operands = [{ operation = "round a floating-point number to decimals", operands = ["a"], digits = 2, rule = "the exact number", zero = "has no sign" }, "b"]
+past = "infinity or zero"
+types = [
+  { a = "float32", b = "float32", inner = "float32", result = "float32" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round"]
+sql = "round(a, 2) + b"
+operation = "add floating-point numbers"
+operands = [{ operation = "round a floating-point number to decimals", operands = ["a"], digits = 2, rule = "the exact number", zero = "keeps its sign" }, "b"]
+past = "infinity or zero"
+types = [
+  { a = "float32", b = "float32", inner = "float32", result = "float32" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.round"]
+sql = "round(a, -1)"
+operation = "number as floating point"
+operands = [{ operation = "replace a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = [{ operation = "number as floating point", operands = ["a"], rule = "nearest" }, "1e1"], on_zero = "infinity or NaN", past = "infinity or zero" }], rounding = "half away from zero", zero = "has no sign" }, "1e1"], past = "infinity or zero" }, { operation = "number as floating point", operands = ["a"], rule = "nearest" }], replaces = "NaN, infinity and NULL", worked_out = "always" }]
+rule = "nearest"
+constant_type = "float64"
+types = [
+  { a = "float32", inner = "float64", innermost = "float64", result = "float32" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round"]
+sql = "round(a, -1)"
+operation = "number as floating point"
+operands = [{ operation = "replace a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = [{ operation = "number as floating point", operands = ["a"], rule = "nearest" }, "1e1"], on_zero = "infinity or NaN", past = "infinity or zero" }], rounding = "half away from zero", zero = "keeps its sign" }, "1e1"], past = "infinity or zero" }, { operation = "number as floating point", operands = ["a"], rule = "nearest" }], replaces = "NaN, infinity and NULL", worked_out = "always" }]
+rule = "nearest"
+constant_type = "float64"
+types = [
+  { a = "float32", inner = "float64", innermost = "float64", result = "float32" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.round"]
+sql = "round(a, -3)"
+operation = "number as floating point"
+operands = [{ operation = "replace a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = [{ operation = "number as floating point", operands = ["a"], rule = "nearest" }, "1e3"], on_zero = "infinity or NaN", past = "infinity or zero" }], rounding = "half away from zero", zero = "has no sign" }, "1e3"], past = "infinity or zero" }, { operation = "number as floating point", operands = ["a"], rule = "nearest" }], replaces = "NaN, infinity and NULL", worked_out = "always" }]
+rule = "nearest"
+constant_type = "float64"
+types = [
+  { a = "float32", inner = "float64", innermost = "float64", result = "float32" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round"]
+sql = "round(a, -3)"
+operation = "number as floating point"
+operands = [{ operation = "replace a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = [{ operation = "number as floating point", operands = ["a"], rule = "nearest" }, "1e3"], on_zero = "infinity or NaN", past = "infinity or zero" }], rounding = "half away from zero", zero = "keeps its sign" }, "1e3"], past = "infinity or zero" }, { operation = "number as floating point", operands = ["a"], rule = "nearest" }], replaces = "NaN, infinity and NULL", worked_out = "always" }]
+rule = "nearest"
+constant_type = "float64"
+types = [
+  { a = "float32", inner = "float64", innermost = "float64", result = "float32" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.round"]
+sql = "round(a, -9)"
+operation = "number as floating point"
+operands = [{ operation = "replace a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = [{ operation = "number as floating point", operands = ["a"], rule = "nearest" }, "1e9"], on_zero = "infinity or NaN", past = "infinity or zero" }], rounding = "half away from zero", zero = "has no sign" }, "1e9"], past = "infinity or zero" }, { operation = "number as floating point", operands = ["a"], rule = "nearest" }], replaces = "NaN, infinity and NULL", worked_out = "always" }]
+rule = "nearest"
+constant_type = "float64"
+types = [
+  { a = "float32", inner = "float64", innermost = "float64", result = "float32" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round"]
+sql = "round(a, -9)"
+operation = "number as floating point"
+operands = [{ operation = "replace a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = [{ operation = "number as floating point", operands = ["a"], rule = "nearest" }, "1e9"], on_zero = "infinity or NaN", past = "infinity or zero" }], rounding = "half away from zero", zero = "keeps its sign" }, "1e9"], past = "infinity or zero" }, { operation = "number as floating point", operands = ["a"], rule = "nearest" }], replaces = "NaN, infinity and NULL", worked_out = "always" }]
+rule = "nearest"
+constant_type = "float64"
+types = [
+  { a = "float32", inner = "float64", innermost = "float64", result = "float32" },
 ]

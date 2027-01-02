@@ -139,7 +139,9 @@ pub(crate) fn rounded_once(
     };
     let rule = match value {
         FloatSource::Exact(NumberType::Decimal(_)) => ToFloatRule::DigitsThenDivide,
-        FloatSource::Exact(NumberType::Whole(_)) | FloatSource::Single => ToFloatRule::Nearest,
+        FloatSource::Exact(NumberType::Whole(_)) | FloatSource::Single | FloatSource::Double => {
+            ToFloatRule::Nearest
+        }
     };
     let other = Operation::ToFloat { value, width, rule };
     recipe(other).map(|_| (other, LONG_DIGITS))
@@ -150,7 +152,10 @@ pub(crate) fn rounded_elsewhere(
     operation: Operation,
     recipe: fn(Operation) -> Option<Vec<Piece>>,
 ) -> Option<(Operation, KnownDifference)> {
-    let Operation::FloatRoundDecimals { decimals, .. } = operation else {
+    let Operation::FloatRoundDecimals {
+        width, decimals, ..
+    } = operation
+    else {
         return None;
     };
     [
@@ -160,6 +165,7 @@ pub(crate) fn rounded_elsewhere(
     ]
     .into_iter()
     .map(|(rule, zero)| Operation::FloatRoundDecimals {
+        width,
         decimals,
         rule,
         zero,
@@ -281,6 +287,10 @@ fn is_written_and_not_zero(node: &Node) -> bool {
                 Operation::ToFloat {
                     value: FloatSource::Exact(_),
                     width: FloatWidth::Double,
+                    ..
+                }
+                | Operation::ToFloat {
+                    value: FloatSource::Exact(NumberType::Whole(_)),
                     ..
                 },
             operands,

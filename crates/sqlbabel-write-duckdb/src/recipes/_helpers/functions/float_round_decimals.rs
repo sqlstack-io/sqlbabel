@@ -1,23 +1,24 @@
 //! `float_round_decimals`: DuckDB's SQL for rounding a floating-point number to decimals.
 
-use sqlbabel_tree::operations::models::{DecimalsRule, ZeroSign};
+use sqlbabel_tree::operations::models::{DecimalsRule, FloatWidth, ZeroSign};
 use sqlbabel_tree::writing::models::Piece;
 
 /// Its `round` rounds the product. `format` rounds the exact number, halves to even, so half a last decimal is added to an exact half first. A number too large for the decimal has no decimals to round.
 pub(crate) fn float_round_decimals(
+    width: FloatWidth,
     decimals: u8,
     rule: DecimalsRule,
     zero: ZeroSign,
 ) -> Option<Vec<Piece>> {
-    let pieces = match (rule, zero) {
-        (DecimalsRule::Product, ZeroSign::Kept) => vec![
+    let pieces = match (width, rule, zero) {
+        (FloatWidth::Double, DecimalsRule::Product, ZeroSign::Kept) => vec![
             Piece::Sql("round("),
             Piece::Operand(0),
             Piece::Sql(", "),
             Piece::Number(decimals.into()),
             Piece::Sql(")"),
         ],
-        (DecimalsRule::ShortestText, ZeroSign::Dropped) => vec![
+        (FloatWidth::Double, DecimalsRule::ShortestText, ZeroSign::Dropped) => vec![
             Piece::Sql("coalesce(CAST(TRY_CAST(CAST("),
             Piece::Operand(0),
             Piece::Sql(" AS VARCHAR) AS DECIMAL(38, "),
@@ -26,7 +27,7 @@ pub(crate) fn float_round_decimals(
             Piece::Operand(0),
             Piece::Sql(")"),
         ],
-        (DecimalsRule::Exact, ZeroSign::Kept) => vec![
+        (FloatWidth::Double, DecimalsRule::Exact, ZeroSign::Kept) => vec![
             Piece::Sql("CAST(format('{:."),
             Piece::Number(decimals.into()),
             Piece::Sql("f}', CASE WHEN abs("),
@@ -42,6 +43,20 @@ pub(crate) fn float_round_decimals(
             Piece::Sql(" ELSE "),
             Piece::Operand(0),
             Piece::Sql(" END) AS DOUBLE)"),
+        ],
+        (FloatWidth::Single, DecimalsRule::Exact, ZeroSign::Kept) => vec![
+            Piece::Sql("round("),
+            Piece::Operand(0),
+            Piece::Sql(", "),
+            Piece::Number(decimals.into()),
+            Piece::Sql(")"),
+        ],
+        (FloatWidth::Single, DecimalsRule::Exact, ZeroSign::Dropped) => vec![
+            Piece::Sql("round("),
+            Piece::Operand(0),
+            Piece::Sql(", "),
+            Piece::Number(decimals.into()),
+            Piece::Sql(") + 0"),
         ],
         _ => return None,
     };

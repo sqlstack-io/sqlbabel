@@ -23,10 +23,11 @@ pub(crate) fn float_function(operation: Operation) -> Option<Vec<Piece>> {
             zero,
         } => float_round(width, rounding, zero),
         Operation::FloatRoundDecimals {
+            width,
             decimals,
             rule,
             zero,
-        } => float_round_decimals(decimals, rule, zero),
+        } => float_round_decimals(width, decimals, rule, zero),
         Operation::FloatToBigint { rounding, ends } => float_to_bigint(rounding, ends),
         Operation::FloatCheck { .. } | Operation::TruthAsNumber(_) => float_check(operation),
         Operation::FloatReplace {

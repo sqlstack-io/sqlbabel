@@ -123,7 +123,7 @@ pub(crate) fn to_float(
             decimal.precision <= AGREED_PRECISION && width == FloatWidth::Double
         }
         FloatSource::Exact(NumberType::Whole(whole)) => whole.bits <= ONCE_ROUNDED_BITS,
-        FloatSource::Single => true,
+        FloatSource::Single | FloatSource::Double => true,
     };
     let digits_rounded_once = match value {
         FloatSource::Exact(NumberType::Decimal(decimal)) => {

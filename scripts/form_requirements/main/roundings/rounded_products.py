@@ -6,6 +6,7 @@ import math
 from fractions import Fraction
 
 from scripts.form_requirements._helpers.floats import (
+    both_beside,
     float_of,
     largest_float,
     nearest_float,
@@ -33,7 +34,7 @@ def rounded_products(*, operator: str, constant: Fraction, kind: FloatType) -> t
     for answer in answers:
         nearest: float = nearest_float(value=answer / scale, kind=kind)
         if math.isfinite(nearest):
-            found += [math.nextafter(nearest, 0), nearest, math.nextafter(nearest, math.inf)]
+            found += both_beside(number=nearest, kind=kind)
     signed: list[str] = []
     for number in found:
         signed += [repr(number), repr(-number)]

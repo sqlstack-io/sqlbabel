@@ -210,7 +210,9 @@ def worked_float(
         return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)
     if operand.operation in (AS_FLOAT, NEGATE_FLOAT):
         return WorkedFloat(
-            number=-numbers[0] if operand.operation == NEGATE_FLOAT else numbers[0],
+            number=-numbers[0]
+            if operand.operation == NEGATE_FLOAT
+            else float_of(text=repr(numbers[0]), kind=kind),
             errors=errors,
             past=past,
             too_large=too_large,
@@ -250,7 +252,7 @@ def worked_float(
             too_large=too_large,
         )
     if operand.operation in (ROUND_FLOAT, ROUND_DECIMALS):
-        cut: float = _rounded(step=operand, number=numbers[0])
+        cut: float = float_of(text=repr(_rounded(step=operand, number=numbers[0])), kind=kind)
         return WorkedFloat(number=cut, errors=errors, past=past, too_large=too_large)
     if operand.operation in FLOAT_DIVIDES and _fails_on_zero(step=operand, numbers=numbers):
         errors |= {DIVIDE_BY_ZERO}

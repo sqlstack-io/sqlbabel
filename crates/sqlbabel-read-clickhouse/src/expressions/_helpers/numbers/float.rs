@@ -182,10 +182,15 @@ pub(crate) fn float_round_digits(
     digits: i8,
     rounding: Rounding,
 ) -> Result<(Node, Kind), Unread> {
-    if width != FloatWidth::Double || !(1..=MOST_FLOAT_DECIMALS).contains(&digits.unsigned_abs()) {
+    if !(1..=MOST_FLOAT_DECIMALS).contains(&digits.unsigned_abs()) {
         return Err(Unread::UnsupportedTypes);
     }
-    let node = rounded_node::float_round_digits(value, digits, halves_to_even(rounding));
+    let node = rounded_node::float_round_digits(
+        (value, width),
+        digits,
+        halves_to_even(rounding),
+        ZeroSign::Kept,
+    );
     Ok((node, Kind::Float(width)))
 }
 

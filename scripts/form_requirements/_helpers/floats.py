@@ -68,6 +68,12 @@ def float_beside(*, number: float, steps: int, kind: FloatType) -> float:
     return float(found)
 
 
+def both_beside(*, number: float, kind: FloatType) -> list[float]:
+    """A number of `kind` that is not below zero, between the ones on either side of it."""
+    below: float = float_beside(number=number, steps=-1, kind=kind) if number else number
+    return [below, number, float_beside(number=number, steps=1, kind=kind)]
+
+
 def is_same_float(*, left: float, right: float) -> bool:
     """The same number with the same sign, zero's included. Every NaN is the same."""
     if math.isnan(left) or math.isnan(right):

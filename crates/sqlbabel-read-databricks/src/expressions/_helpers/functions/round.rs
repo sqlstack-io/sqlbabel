@@ -10,7 +10,7 @@ use sqlbabel_tree::operations::models::{
 use sqlbabel_tree::tree::models::{Node, TypedColumn, Unread};
 
 use crate::expressions::_helpers::numbers::float::{
-    BIGINT, float_round, float_round_decimals, float_to_bigint, to_float,
+    BIGINT, float_round, float_round_decimals, float_to_bigint, single_round, to_float,
 };
 use crate::expressions::_helpers::numbers::whole::{whole_as_decimal, whole_round};
 use crate::expressions::_helpers::reading::typed::{is_plain, typed};
@@ -66,6 +66,11 @@ pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, K
         }
         Kind::Float(width) if !floors && digits == 0 => {
             return float_round(node, width, rounding, ZeroSign::Dropped);
+        }
+        Kind::Float(FloatWidth::Single)
+            if !floors && (digits < 0 || rounding == Rounding::HalfToEven) =>
+        {
+            return single_round(node, digits, rounding);
         }
         Kind::Float(width) if rounding == Rounding::HalfAwayFromZero => {
             return float_round_decimals(node, width, digits);

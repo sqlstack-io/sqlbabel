@@ -12,3 +12,4 @@ pub mod is_plain_arithmetic;
 pub mod is_root_of_column;
 pub mod needs_parentheses;
 pub mod regroups;
+pub mod single_round_digits;

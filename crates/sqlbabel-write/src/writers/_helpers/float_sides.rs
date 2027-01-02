@@ -128,6 +128,7 @@ fn converts_itself(
         (FloatSource::Exact(NumberType::Whole(whole)), FloatWidth::Double) => {
             warehouse != Warehouse::ClickHouse || whole.bits <= ONCE_ROUNDED_BITS
         }
+        (FloatSource::Double, _) => false,
         (_, FloatWidth::Single) => warehouse == Warehouse::DuckDb,
     }
 }

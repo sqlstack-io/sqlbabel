@@ -231,6 +231,7 @@ NEAREST_PRODUCT: str = "the nearest product"
 DIGITS_BESIDE_HALVES: tuple[int, ...] = (3, 8, 15, 16, 17)
 HALVES_EACH: int = 12
 SPREAD: int = 7_368_787
+HALVES_ALWAYS: dict[int, tuple[int, ...]] = {32: (115,), 64: ()}
 PROMOTED_QUOTIENTS: tuple[tuple[str | None, str | None], ...] = (
     ("9007199254740995", "3"),
     ("-9007199254740995", "3"),
